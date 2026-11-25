@@ -155,13 +155,48 @@ class TestStageIIIAgentic(unittest.TestCase):
             [
                 sys.executable,
                 "-c",
-                "import sys, webar_bbo.stage_iii_agent; assert not ({'numpy', 'torch', 'mujoco'} & set(sys.modules))",
+                "import sys, webar_bbo.stage_iii_agent, webar_bbo.autobio_evaluator; "
+                "assert not ({'numpy', 'torch', 'mujoco'} & set(sys.modules))",
             ],
             capture_output=True,
             text=True,
             check=True,
         )
         self.assertEqual(proc.returncode, 0)
+
+    def test_grasp_zone_and_pad_contact_mode_classification(self) -> None:
+        from webar_bbo.autobio_evaluator import (
+            classify_grasp_contact_mode,
+            classify_grasp_height_zone,
+        )
+
+        self.assertEqual(classify_grasp_height_zone(0.085), "body_zone")
+        self.assertEqual(classify_grasp_height_zone(0.10724), "body_zone")
+        self.assertEqual(classify_grasp_height_zone(0.10725), "cap_zone")
+        self.assertEqual(classify_grasp_height_zone(0.11465), "cap_zone")
+        self.assertEqual(classify_grasp_height_zone(0.11965), "cap_zone")
+        self.assertEqual(classify_grasp_height_zone(0.11966), "cap_top_envelope")
+
+        self.assertEqual(
+            classify_grasp_contact_mode(120, 0, pad_body_peak_N=12.4, pad_cap_peak_N=0.0),
+            "body",
+        )
+        self.assertEqual(
+            classify_grasp_contact_mode(0, 85, pad_body_peak_N=0.0, pad_cap_peak_N=9.1),
+            "cap",
+        )
+        self.assertEqual(
+            classify_grasp_contact_mode(40, 25, pad_body_peak_N=11.0, pad_cap_peak_N=4.5),
+            "mixed",
+        )
+        self.assertEqual(
+            classify_grasp_contact_mode(5, 0, pad_body_peak_N=0.2, pad_cap_peak_N=0.0),
+            "none",
+        )
+        self.assertEqual(
+            classify_grasp_contact_mode(50, 12, pad_body_peak_N=14.0, pad_cap_peak_N=0.3),
+            "body",
+        )
 
     def test_regex_negation_trap_vs_semlang_compiler(self) -> None:
         utterance = "Tall 19 cm shield today: do not skim low, do not grip loosely, and don't pull fast."

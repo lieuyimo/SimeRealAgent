@@ -115,6 +115,30 @@ def run_v3_audit(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     if missing_tokens:
         errors.append(f"v3 manuscript missing verified stat tokens: {missing_tokens}")
 
+    cap_audit_path = repo_root / "experiments" / "cap_body_audit" / "cap_body_audit_summary.json"
+    if cap_audit_path.is_file():
+        ca = json.loads(cap_audit_path.read_text(encoding="utf-8"))
+        s3z = ca["historical_zone_audit"]["stage_iii_agentic"]["main_agent_first_success_zones"]
+        pa = ca["constrained_pilots"]["pilot_a_strict_body_only"]["aggregates"]
+        pb = ca["constrained_pilots"]["pilot_b_cluttered_wet_sub105"]["aggregates"]
+        cap_tokens = [
+            r"\label{tab:cap_body_audit}",
+            str(s3z["body_zone"]),
+            str(s3z["cap_zone"]),
+            str(s3z["cap_top_envelope"]),
+            f"{pa['stage_i_rule']['compliant_successes']}/{pa['stage_i_rule']['count']}",
+            f"{pa['stage_ii_rule_wm']['compliant_successes']}/{pa['stage_ii_rule_wm']['count']}",
+            f"{pa['stage_i_rule']['cap_pad_contact_trials']}/{pa['stage_i_rule']['total_trials']}",
+            f"{pa['stage_ii_rule_wm']['cap_pad_contact_trials']}/{pa['stage_ii_rule_wm']['total_trials']}",
+            f"{pb['stage_i_rule']['compliant_successes']}/{pb['stage_i_rule']['count']}",
+            f"{pb['stage_ii_rule_wm']['compliant_successes']}/{pb['stage_ii_rule_wm']['count']}",
+            f"{pb['stage_i_rule']['cap_pad_contact_trials']}/{pb['stage_i_rule']['total_trials']}",
+            f"{pb['stage_ii_rule_wm']['cap_pad_contact_trials']}/{pb['stage_ii_rule_wm']['total_trials']}",
+        ]
+        missing_cap = [tok for tok in cap_tokens if tok not in main_text]
+        if missing_cap:
+            errors.append(f"v3 manuscript missing cap-vs-body audit tokens: {missing_cap}")
+
     zip_path = repo_root / "dist" / "webar_bbo_v3_overleaf.zip"
     zip_names: list[str] = []
     if not zip_path.is_file():

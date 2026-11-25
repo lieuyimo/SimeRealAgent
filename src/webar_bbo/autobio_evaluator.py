@@ -57,6 +57,41 @@ AUTOBIO_HARD_7D_TASK_CONTEXT = TaskContext(
 )
 
 
+TUBE_CAP_LOWER_LIP_M = 0.10725
+TUBE_CAP_TOP_M = 0.11965
+
+
+def classify_grasp_height_zone(grasp_height_m: float) -> str:
+    """Partition commanded grasp_height against the AutoBio 50 mL body/cap STL geometry."""
+    h = float(grasp_height_m)
+    if h < TUBE_CAP_LOWER_LIP_M:
+        return "body_zone"
+    if h <= TUBE_CAP_TOP_M:
+        return "cap_zone"
+    return "cap_top_envelope"
+
+
+def classify_grasp_contact_mode(
+    pad_body_hits: int,
+    pad_cap_hits: int,
+    *,
+    pad_body_peak_N: float = 0.0,
+    pad_cap_peak_N: float = 0.0,
+    force_threshold_N: float = 0.5,
+) -> str:
+    """Classify realized finger-pad contact geometry during grasp/lift into body/cap/mixed/none."""
+    thr = float(force_threshold_N)
+    has_body = int(pad_body_hits) > 0 and float(pad_body_peak_N) >= thr
+    has_cap = int(pad_cap_hits) > 0 and float(pad_cap_peak_N) >= thr
+    if has_body and has_cap:
+        return "mixed"
+    if has_body:
+        return "body"
+    if has_cap:
+        return "cap"
+    return "none"
+
+
 def _tilt_deg_from_quat(quat_wxyz: Any) -> float:
     _w, x, y, _z = [float(v) for v in quat_wxyz]
     zz = max(-1.0, min(1.0, 1.0 - 2.0 * (x * x + y * y)))
@@ -286,6 +321,9 @@ class AutoBioMuJoCoEvaluator(BlackBoxEvaluator):
                 expert_self._tube_z_dof = expert_self.model.joint("centrifuge_50ml_screw_body").dofadr.item() + 2
                 expert_self._f6 = self._np.zeros(6, dtype=self._np.float64)
                 tube_geoms: set[int] = set()
+                tube_body_geoms: set[int] = set()
+                tube_cap_geoms: set[int] = set()
+                gripper_pad_geoms: set[int] = set()
                 geom_kinds: list[str] = []
                 for gid in range(expert_self.model.ngeom):
                     gname = self._mujoco.mj_id2name(expert_self.model, self._mujoco.mjtObj.mjOBJ_GEOM, gid) or ""
@@ -299,8 +337,18 @@ class AutoBioMuJoCoEvaluator(BlackBoxEvaluator):
                     )
                     if "centrifuge_50ml" in bname or "centrifuge_50ml" in gname:
                         tube_geoms.add(gid)
-                    geom_kinds.append(_classify_contact_geom_name(f"{gname}|{bname}"))
+                    if "centrifuge_50ml_screw_body" in bname or "centrifuge_50ml_screw_body" in gname:
+                        tube_body_geoms.add(gid)
+                    elif "centrifuge_50ml_screw_cap" in bname or "centrifuge_50ml_screw_cap" in gname:
+                        tube_cap_geoms.add(gid)
+                    kind = _classify_contact_geom_name(f"{gname}|{bname}")
+                    if kind == "gripper" and "pad" in gname.lower():
+                        gripper_pad_geoms.add(gid)
+                    geom_kinds.append(kind)
                 expert_self._tube_geom_ids = frozenset(tube_geoms)
+                expert_self._tube_body_geom_ids = frozenset(tube_body_geoms)
+                expert_self._tube_cap_geom_ids = frozenset(tube_cap_geoms)
+                expert_self._gripper_pad_geom_ids = frozenset(gripper_pad_geoms)
                 expert_self._geom_kinds = tuple(geom_kinds)
                 expert_self._tele_reset()
 
@@ -310,6 +358,11 @@ class AutoBioMuJoCoEvaluator(BlackBoxEvaluator):
                 expert_self._tele_stage = stage
                 expert_self._tele_pinch_eef = None
                 expert_self._tele_pinch_body = None
+                expert_self._pad_body_hits = 0
+                expert_self._pad_cap_hits = 0
+                expert_self._pad_body_peak_N = 0.0
+                expert_self._pad_cap_peak_N = 0.0
+                expert_self._nonpad_cap_hits = 0
                 expert_self._tele_scalars: dict[str, Any] = {}
                 expert_self._tele_peaks: dict[str, dict[str, float]] = {
                     st: {
@@ -381,6 +434,20 @@ class AutoBioMuJoCoEvaluator(BlackBoxEvaluator):
                     if kind == "gripper":
                         g_norm += fn
                         g_tang += ft
+                        if expert_self._tele_stage in ("grasp", "lift"):
+                            tube_gid = g1 if t1 else g2
+                            other_gid = g2 if t1 else g1
+                            if other_gid in expert_self._gripper_pad_geom_ids:
+                                if tube_gid in expert_self._tube_body_geom_ids:
+                                    expert_self._pad_body_hits += 1
+                                    if fn > expert_self._pad_body_peak_N:
+                                        expert_self._pad_body_peak_N = fn
+                                elif tube_gid in expert_self._tube_cap_geom_ids:
+                                    expert_self._pad_cap_hits += 1
+                                    if fn > expert_self._pad_cap_peak_N:
+                                        expert_self._pad_cap_peak_N = fn
+                            elif tube_gid in expert_self._tube_cap_geom_ids:
+                                expert_self._nonpad_cap_hits += 1
                     elif kind == "barrier":
                         b_force += math.hypot(fn, ft)
                     elif kind == "rack":
@@ -410,14 +477,29 @@ class AutoBioMuJoCoEvaluator(BlackBoxEvaluator):
                     }
                     for st, vals in expert_self._tele_peaks.items()
                 }
+                mode = classify_grasp_contact_mode(
+                    expert_self._pad_body_hits,
+                    expert_self._pad_cap_hits,
+                    pad_body_peak_N=expert_self._pad_body_peak_N,
+                    pad_cap_peak_N=expert_self._pad_cap_peak_N,
+                )
                 scalars = {
                     k: (round(float(v), 3) if isinstance(v, (int, float)) else v)
                     for k, v in expert_self._tele_scalars.items()
                 }
+                scalars["realized_contact_mode"] = mode
                 return {
                     "sample_hz": 50,
                     "scalars": scalars,
                     "stage_peaks": peaks,
+                    "contact_summary": {
+                        "realized_contact_mode": mode,
+                        "pad_body_hits": int(expert_self._pad_body_hits),
+                        "pad_cap_hits": int(expert_self._pad_cap_hits),
+                        "pad_body_peak_N": round(float(expert_self._pad_body_peak_N), 3),
+                        "pad_cap_peak_N": round(float(expert_self._pad_cap_peak_N), 3),
+                        "nonpad_cap_hits": int(expert_self._nonpad_cap_hits),
+                    },
                 }
 
             def step_and_log(expert_self, info: dict) -> None:
@@ -457,6 +539,8 @@ class AutoBioMuJoCoEvaluator(BlackBoxEvaluator):
                 ToppCls = self._Topp
                 collect_tel = bool(expert_self._outer.collect_telemetry)
                 expert_self._tele_reset(active=collect_tel, stage="grasp")
+                if collect_tel:
+                    expert_self._tele_scalars["grasp_height_zone"] = classify_grasp_height_zone(float(params.grasp_height))
 
                 expert_self.arm.ik.initial_qpos = expert_self.data.qpos[expert_self.arm.jnt_span]
                 start_body = expert_self.object.get_body_pose(expert_self.data)
