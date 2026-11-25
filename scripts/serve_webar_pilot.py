@@ -606,10 +606,29 @@ def record_studio3d_annotation(payload: dict[str, Any], *, studio3d_dir: Path) -
     return {"status": "ok", "stored_target": STUDIO3D_ANNOTATIONS_JSONL, "annotation": entry}
 
 
+def _get_cached_portable_wm(ckpt_path: Path) -> Any | None:
+    """Cache PortableStageWorldModel by resolved path & mtime for millisecond belief queries."""
+    from webar_bbo.world_model import PortableStageWorldModel
+
+    resolved = ckpt_path.resolve()
+    if not resolved.is_file():
+        return None
+    mtime = float(resolved.stat().st_mtime)
+    key = str(resolved)
+    cached = _WM_MODEL_CACHE.get(key)
+    if cached is not None and cached[0] == mtime:
+        return cached[1]
+    wm = PortableStageWorldModel.from_json_file(resolved)
+    _WM_MODEL_CACHE[key] = (mtime, wm)
+    return wm
+
+
+_WM_MODEL_CACHE: dict[str, tuple[float, Any]] = {}
+
+
 def predict_studio3d_world_model(payload: dict[str, Any], *, studio3d_dir: Path) -> dict[str, Any]:
     from webar_bbo.protocol import SkillParams
     from webar_bbo.virtual_space import VirtualSceneSpec
-    from webar_bbo.world_model import PortableStageWorldModel
 
     if not isinstance(payload, dict) or not isinstance(payload.get("scene_spec"), dict):
         raise ValueError("Payload must include scene_spec object")
@@ -626,14 +645,14 @@ def predict_studio3d_world_model(payload: dict[str, Any], *, studio3d_dir: Path)
     ).clamp()
 
     ckpt_path = studio3d_dir / "models" / "stage_wm_portable.json"
-    if not ckpt_path.is_file():
+    wm = _get_cached_portable_wm(ckpt_path)
+    if wm is None:
         return {
             "status": "no_checkpoint",
             "message": f"Trained World Model checkpoint not found at {ckpt_path}; run train_world_model.py first.",
             "scene_feature_dim": len(spec.feature_vector()),
             "prediction": None,
         }
-    wm = PortableStageWorldModel.from_json_file(ckpt_path)
     pred = wm.predict(spec.feature_vector(), params.to_unit())
     return {
         "status": "ok",
@@ -696,7 +715,6 @@ def compile_studio3d_semlang(
     from webar_bbo.spatial_guidance import compile_webar_hints_to_prior
     from webar_bbo.stage_iii_agent import RegexKeywordCompiler, SemLangCompiler
     from webar_bbo.virtual_space import VirtualSceneSpec
-    from webar_bbo.world_model import PortableStageWorldModel
 
     if not isinstance(payload, dict):
         raise ValueError("Payload must be a JSON object")
@@ -729,9 +747,9 @@ def compile_studio3d_semlang(
 
     wm_preview: dict[str, Any] | None = None
     ckpt_path = studio3d_dir / "models" / "stage_wm_portable.json"
-    if isinstance(payload.get("scene_spec"), dict) and ckpt_path.is_file():
+    wm = _get_cached_portable_wm(ckpt_path) if isinstance(payload.get("scene_spec"), dict) else None
+    if isinstance(payload.get("scene_spec"), dict) and wm is not None:
         spec = VirtualSceneSpec.from_dict(payload["scene_spec"], check_split_guard=False)
-        wm = PortableStageWorldModel.from_json_file(ckpt_path)
         sp = SkillParams(
             grasp_height=recommended["grasp_height"],
             approach_offset=recommended["approach_offset"],
@@ -769,6 +787,42 @@ def compile_studio3d_semlang(
         "hint_count": len(hints),
         "wm_preview": wm_preview,
     }
+
+
+def compute_studio3d_belief_view(payload: dict[str, Any], *, studio3d_dir: Path) -> dict[str, Any]:
+    """Compute trust-weighted 4-stage PoF, epistemic uncertainty, height ribbon & counterfactuals."""
+    from webar_bbo.belief_view import compute_belief_view
+    from webar_bbo.protocol import SkillParams
+    from webar_bbo.virtual_space import VirtualSceneSpec
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("scene_spec"), dict):
+        raise ValueError("Payload must include scene_spec object")
+    spec = VirtualSceneSpec.from_dict(payload["scene_spec"], check_split_guard=False)
+    raw_params = payload.get("params") or {}
+    params = SkillParams(
+        grasp_height=float(raw_params.get("grasp_height", 0.112)),
+        approach_offset=float(raw_params.get("approach_offset", 0.055)),
+        grip_width=float(raw_params.get("grip_width", 0.016)),
+        lift_speed=float(raw_params.get("lift_speed", 0.15)),
+        pre_place_height=float(raw_params.get("pre_place_height", 0.19)),
+        insert_speed=float(raw_params.get("insert_speed", 0.14)),
+        release_height=float(raw_params.get("release_height", 0.006)),
+    ).clamp()
+
+    ckpt_path = studio3d_dir / "models" / "stage_wm_portable.json"
+    wm = _get_cached_portable_wm(ckpt_path)
+    out = compute_belief_view(
+        wm,
+        spec,
+        params,
+        wm_stage_trust=payload.get("wm_stage_trust"),
+        contact_mode_pref=str(payload.get("contact_mode_pref") or "any"),
+        vision_pred=payload.get("vision_pred") if isinstance(payload.get("vision_pred"), dict) else None,
+        last_surprise=payload.get("last_surprise") if isinstance(payload.get("last_surprise"), dict) else None,
+        hard_bounds=payload.get("hard_bounds") if isinstance(payload.get("hard_bounds"), dict) else None,
+    )
+    out["status"] = "ok" if wm is not None else "no_checkpoint"
+    return out
 
 
 def record_studio3d_interaction(
@@ -998,6 +1052,7 @@ def make_handler(
                 "/api/studio3d/scenes",
                 "/api/studio3d/annotations",
                 "/api/studio3d/predict_wm",
+                "/api/studio3d/belief_view",
                 "/api/studio3d/semlang_compile",
                 "/api/studio3d/interactions",
             )
@@ -1027,6 +1082,8 @@ def make_handler(
                     result = record_studio3d_annotation(payload, studio3d_dir=studio3d_dir)
                 elif parsed.path == "/api/studio3d/predict_wm":
                     result = predict_studio3d_world_model(payload, studio3d_dir=studio3d_dir)
+                elif parsed.path == "/api/studio3d/belief_view":
+                    result = compute_studio3d_belief_view(payload, studio3d_dir=studio3d_dir)
                 elif parsed.path == "/api/studio3d/semlang_compile":
                     result = compile_studio3d_semlang(payload, studio3d_dir=studio3d_dir)
                     record_studio3d_interaction(

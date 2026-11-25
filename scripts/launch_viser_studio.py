@@ -47,6 +47,7 @@ from webar_bbo.autobio_evaluator import (  # noqa: E402
     AutoBioMuJoCoEvaluator,
     AutoBioWebARHumanOracle,
 )
+from webar_bbo.belief_view import compute_belief_view  # noqa: E402
 from webar_bbo.protocol import PARAM_BOUNDS, SkillEvalResult, SkillParams, StageName, TaskContext  # noqa: E402
 from webar_bbo.spatial_guidance import compile_webar_hints_to_prior  # noqa: E402
 from webar_bbo.stage_iii_agent import (  # noqa: E402
@@ -308,11 +309,18 @@ class ViserLabStudio:
         self.last_semlang_compile: dict[str, Any] | None = None
         self.last_stage_iii_episode: dict[str, Any] | None = None
         self.active_wm_trust: dict[StageName, float] = {st: 1.0 for st in StageName}
+        self.belief_view_enabled: bool = True
+        self.contact_mode_pref: str = "any"
+        self.last_belief_view: dict[str, Any] | None = None
         self.gizmo_handle: Any | None = None
         self._trust_label_handle: Any | None = None
+        self._belief_ribbon_handle: Any | None = None
+        self._belief_cf_handle: Any | None = None
+        self._belief_label_handle: Any | None = None
         self.status_md: Any | None = None
         self.ann_md: Any | None = None
         self.s3_md: Any | None = None
+        self.belief_md: Any | None = None
         self._rng = random.Random(20261124)
 
         self.rebuild_count = 0
@@ -323,6 +331,12 @@ class ViserLabStudio:
         vis_npz = self.studio3d_dir / "models" / "vision_grounding_portable.npz"
         self.vision_model: PortableVisionGroundingModel | None = (
             PortableVisionGroundingModel.from_npz_file(vis_npz) if vis_npz.is_file() else None
+        )
+        wm_ckpt = self.studio3d_dir / "models" / "stage_wm_portable.json"
+        if not wm_ckpt.is_file():
+            wm_ckpt = DEFAULT_STUDIO3D_DIR / "models" / "stage_wm_portable.json"
+        self.stage_wm: PortableStageWorldModel | None = (
+            PortableStageWorldModel.from_json_file(wm_ckpt) if wm_ckpt.is_file() else None
         )
 
         self.server = viser.ViserServer(host=host, port=int(port), label="WebAR AutoBio 3D Studio")
@@ -361,6 +375,8 @@ class ViserLabStudio:
         self.s3_mode_dd: Any = None
         self.s3_budget_sl: Any = None
         self.s3_utterance_txt: Any = None
+        self.belief_cb: Any = None
+        self.belief_contact_dd: Any = None
 
         if bind_gui:
             self._build_gui(initial_preset=preset_key)
@@ -487,6 +503,7 @@ class ViserLabStudio:
             finally:
                 self._syncing_ui = False
             self._sync_ui_from_spec()
+            self.refresh_belief_view(redraw=False)
             self._draw_overlays()
             self.log_interaction_event("preset_loaded", {"preset": preset_name, "scene_spec": self.current_spec.to_dict()})
             self._set_s3_readout(
@@ -563,6 +580,14 @@ class ViserLabStudio:
             self.preview_hints = hints
             out["compiler_stats"] = compiler.client.stats() if compiler_kind == "qwen" else {}
             self.last_semlang_compile = out
+            rec_p = out.get("recommended_params") if isinstance(out.get("recommended_params"), dict) else None
+            if rec_p:
+                self._belief_extra_params = {
+                    k: float(rec_p[k])
+                    for k in ("approach_offset", "lift_speed", "insert_speed", "release_height")
+                    if k in rec_p
+                }
+            self.refresh_belief_view(redraw=False)
             self._draw_overlays()
             tau = out["wm_stage_trust"]
             self._set_s3_readout(
@@ -701,6 +726,8 @@ class ViserLabStudio:
             wall_ms = round((time.perf_counter() - t0) * 1000.0, 1)
             self.active_wm_trust = {StageName(k): float(v) for k, v in ep["wm_stage_trust"].items()}
             self.last_stage_iii_episode = ep
+            last_surp = ep.get("last_surprise") if isinstance(ep.get("last_surprise"), dict) else None
+            self.refresh_belief_view(last_surprise=last_surp, redraw=False)
 
             self._draw_overlays()
 
@@ -1013,10 +1040,25 @@ class ViserLabStudio:
             ],
             dtype=np.float32,
         )
+        traj_colors: Any = (167, 139, 250)
+        if self.belief_view_enabled and isinstance(self.last_belief_view, dict):
+            scols = (
+                (self.last_belief_view.get("counterfactuals") or {})
+                .get("current", {})
+                .get("stage_colors_rgb")
+            )
+            if isinstance(scols, dict) and all(st in scols for st in ("lift", "transport", "insert")):
+                c_lift = [int(c) for c in scols["lift"]]
+                c_trans = [int(c) for c in scols["transport"]]
+                c_ins = [int(c) for c in scols["insert"]]
+                traj_colors = np.asarray(
+                    [[c_lift, c_lift], [c_trans, c_trans], [c_ins, c_ins]],
+                    dtype=np.uint8,
+                )
         self.server.scene.add_line_segments(
             "/webar_overlay/candidate_traj",
             points=segs,
-            colors=(167, 139, 250),
+            colors=traj_colors,
             thickness=0.004,
             thickness_units="world",
         )
@@ -1063,7 +1105,251 @@ class ViserLabStudio:
             self._trust_label_handle.remove()
             self._trust_label_handle = None
 
+        if self.belief_view_enabled and isinstance(self.last_belief_view, dict):
+            bv = self.last_belief_view
+            cur_p = self._current_skill_params()
+            tube_base_z = float(grasp_z) - float(cur_p.grasp_height)
+            ribbon = bv.get("height_ribbon") or []
+            if len(ribbon) >= 2:
+                rx = float(sx) + 0.022
+                ry = float(sy)
+                rib_pts = []
+                rib_cols = []
+                for idx in range(len(ribbon) - 1):
+                    z0 = tube_base_z + float(ribbon[idx]["h_mm"]) / 1000.0
+                    z1 = tube_base_z + float(ribbon[idx + 1]["h_mm"]) / 1000.0
+                    c_rgb = [int(c) for c in ribbon[idx]["rgb"]]
+                    rib_pts.append([[rx, ry, z0], [rx, ry, z1]])
+                    rib_cols.append([c_rgb, c_rgb])
+                self._belief_ribbon_handle = self.server.scene.add_line_segments(
+                    "/webar_overlay/belief_ribbon",
+                    points=np.asarray(rib_pts, dtype=np.float32),
+                    colors=np.asarray(rib_cols, dtype=np.uint8),
+                    thickness=0.006,
+                    thickness_units="world",
+                )
+
+            rec = str(bv.get("recommended_action", "PROCEED"))
+            if rec in ("REALIGN", "REPICK"):
+                cf_p = ((bv.get("counterfactuals") or {}).get(rec.lower()) or {}).get("params") or {}
+                cf_gz = tube_base_z + float(cf_p.get("grasp_height", cur_p.grasp_height))
+                cf_pre_z = float(pre_z) + (
+                    float(cf_p.get("pre_place_height", cur_p.pre_place_height)) - float(cur_p.pre_place_height)
+                )
+                cf_rel_z = float(rel_z) + (
+                    float(cf_p.get("release_height", cur_p.release_height)) - float(cur_p.release_height)
+                )
+                cf_segs = np.asarray(
+                    [
+                        [[sx, sy, cf_gz], [sx, sy, cf_pre_z]],
+                        [[sx, sy, cf_pre_z], [dx, dy, cf_pre_z]],
+                        [[dx, dy, cf_pre_z], [dx, dy, cf_rel_z]],
+                    ],
+                    dtype=np.float32,
+                )
+                cf_rgb = [34, 211, 238] if rec == "REALIGN" else [52, 211, 153]
+                cf_cols = np.asarray([[cf_rgb, cf_rgb]] * 3, dtype=np.uint8)
+                self._belief_cf_handle = self.server.scene.add_line_segments(
+                    "/webar_overlay/belief_counterfactual",
+                    points=cf_segs,
+                    colors=cf_cols,
+                    thickness=0.0045,
+                    thickness_units="world",
+                )
+            elif self._belief_cf_handle is not None:
+                self._belief_cf_handle.remove()
+                self._belief_cf_handle = None
+
+            cur_cf = (bv.get("counterfactuals") or {}).get("current") or {}
+            lbl_txt = (
+                f"Belief {rec} | PoF={float(cur_cf.get('eff_joint_pof', 0.0)):.2f} "
+                f"std={float(cur_cf.get('epistemic_std', 0.0)):.2f} "
+                f"bn={cur_cf.get('bottleneck_stage', '?')}"
+            )
+            self._belief_label_handle = self.server.scene.add_label(
+                "/webar_overlay/belief_label",
+                text=lbl_txt,
+                position=(float(sx) + 0.025, float(sy), tube_base_z + 0.145),
+            )
+        else:
+            if self._belief_ribbon_handle is not None:
+                self._belief_ribbon_handle.remove()
+                self._belief_ribbon_handle = None
+            if self._belief_cf_handle is not None:
+                self._belief_cf_handle.remove()
+                self._belief_cf_handle = None
+            if self._belief_label_handle is not None:
+                self._belief_label_handle.remove()
+                self._belief_label_handle = None
+
         self._update_gizmo()
+
+    def _current_skill_params(self) -> Any:
+        from webar_bbo.protocol import SkillParams as _SkillParams
+
+        rec_p = (
+            self.last_semlang_compile.get("recommended_params")
+            if isinstance(getattr(self, "last_semlang_compile", None), dict)
+            else None
+        ) or {}
+        extra = getattr(self, "_belief_extra_params", None) or {}
+        gh = float(self.grasp_h_sl.value) / 1000.0 if self.grasp_h_sl is not None else 0.112
+        pre = float(self.pre_place_sl.value) / 1000.0 if self.pre_place_sl is not None else 0.190
+        gw = float(self.grip_w_sl.value) / 1000.0 if self.grip_w_sl is not None else 0.016
+        lspd = (
+            float(self.lift_spd_sl.value)
+            if self.lift_spd_sl is not None
+            else float(extra.get("lift_speed", rec_p.get("lift_speed", 0.15)))
+        )
+        ispd = (
+            float(self.ins_spd_sl.value)
+            if self.ins_spd_sl is not None
+            else float(extra.get("insert_speed", rec_p.get("insert_speed", 0.14)))
+        )
+        rel_h = (
+            float(self.rel_h_sl.value) / 1000.0
+            if self.rel_h_sl is not None
+            else float(extra.get("release_height", rec_p.get("release_height", 0.006)))
+        )
+        return _SkillParams(
+            grasp_height=gh,
+            approach_offset=float(extra.get("approach_offset", rec_p.get("approach_offset", 0.055))),
+            grip_width=gw,
+            lift_speed=lspd,
+            pre_place_height=pre,
+            insert_speed=ispd,
+            release_height=rel_h,
+        ).clamp()
+
+    def _sync_skill_sliders(self, params: dict[str, float]) -> None:
+        self._belief_extra_params = {
+            k: float(params[k])
+            for k in ("approach_offset", "lift_speed", "insert_speed", "release_height")
+            if k in params
+        }
+        prev_sync = self._syncing_ui
+        self._syncing_ui = True
+        try:
+            if self.grasp_h_sl is not None and "grasp_height" in params:
+                self.grasp_h_sl.value = round(max(20.0, min(140.0, float(params["grasp_height"]) * 1000.0)))
+            if self.pre_place_sl is not None and "pre_place_height" in params:
+                self.pre_place_sl.value = round(max(30.0, min(220.0, float(params["pre_place_height"]) * 1000.0)))
+            if self.grip_w_sl is not None and "grip_width" in params:
+                self.grip_w_sl.value = round(max(12.0, min(55.0, float(params["grip_width"]) * 1000.0)))
+            if self.lift_spd_sl is not None and "lift_speed" in params:
+                self.lift_spd_sl.value = round(max(0.05, min(0.60, float(params["lift_speed"]))), 2)
+            if self.ins_spd_sl is not None and "insert_speed" in params:
+                self.ins_spd_sl.value = round(max(0.02, min(0.45, float(params["insert_speed"]))), 2)
+            if self.rel_h_sl is not None and "release_height" in params:
+                self.rel_h_sl.value = round(max(2.0, min(50.0, float(params["release_height"]) * 1000.0)))
+        finally:
+            self._syncing_ui = prev_sync
+
+    def _format_belief_markdown(self, bv: dict[str, Any]) -> str:
+        cur = (bv.get("counterfactuals") or {}).get("current") or {}
+        realign = (bv.get("counterfactuals") or {}).get("realign") or {}
+        repick = (bv.get("counterfactuals") or {}).get("repick") or {}
+        gs = bv.get("grounding_summary") or {}
+        trust = bv.get("wm_stage_trust") or {}
+        eff_s = cur.get("eff_stage_pof") or {}
+        m_mean = cur.get("stage_margin_mean") or {}
+        m_std = cur.get("stage_margin_std") or {}
+        stage_lines = [
+            f"- {st}: eff={float(eff_s.get(st, 0.5)):.2f}, "
+            f"margin={float(m_mean.get(st, 0.0)):+.2f}+/-{float(m_std.get(st, 0.0)):.2f}, "
+            f"tau={float(trust.get(st, 1.0)):.2f}"
+            for st in ("grasp", "lift", "transport", "insert")
+        ]
+        warns = bv.get("ood_warnings") or []
+        warn_txt = "; ".join(str(w) for w in warns) if warns else "none"
+        model_tag = "PortableWM" if bv.get("model_loaded") else "Heuristic"
+        return "\n".join(
+            [
+                f"**Action: {bv.get('recommended_action', 'PROCEED')}** "
+                f"| Joint PoF={float(cur.get('eff_joint_pof', 0.0)):.2f} "
+                f"(raw {float(cur.get('raw_joint_pof', 0.0)):.2f}) "
+                f"| std={float(cur.get('epistemic_std', 0.0)):.2f} "
+                f"| zone={bv.get('contact_zone', '?')} | {model_tag}",
+                "",
+                f"Reason: {bv.get('recommendation_reason', '')}",
+                "",
+                f"Grounding: drift={float(gs.get('drift_offset_mm', 0.0)):+.1f}mm, "
+                f"PnP={float(gs.get('pnp_reproj_err_px', 0.0)):.1f}px, "
+                f"risk={gs.get('grounding_risk_level', 'low')}",
+                "",
+                *stage_lines,
+                "",
+                f"Warnings: {warn_txt}",
+                "",
+                f"REALIGN: {realign.get('summary', '')}",
+                f"REPICK: {repick.get('summary', '')}",
+            ]
+        )
+
+    def refresh_belief_view(
+        self,
+        *,
+        last_surprise: dict[str, Any] | None = None,
+        redraw: bool = True,
+    ) -> dict[str, Any]:
+        params = self._current_skill_params()
+        trust = getattr(self, "active_wm_trust", None)
+        if not trust and isinstance(getattr(self, "last_semlang_compile", None), dict):
+            trust = self.last_semlang_compile.get("wm_stage_trust")
+        hard_bounds = (
+            self.last_semlang_compile.get("hard_bounds")
+            if isinstance(getattr(self, "last_semlang_compile", None), dict)
+            else None
+        )
+        bv = compute_belief_view(
+            getattr(self, "stage_wm", None),
+            self.current_spec,
+            params,
+            wm_stage_trust=trust,
+            contact_mode_pref=str(getattr(self, "contact_mode_pref", "any")),
+            last_surprise=last_surprise,
+            hard_bounds=hard_bounds,
+        )
+        self.last_belief_view = bv
+        if getattr(self, "belief_md", None) is not None:
+            self.belief_md.content = self._format_belief_markdown(bv)
+        if redraw and self.evaluator is not None:
+            self._draw_overlays()
+        return bv
+
+    def apply_belief_counterfactual(self, kind: str) -> dict[str, Any]:
+        key = str(kind).strip().lower()
+        if key not in ("realign", "repick"):
+            raise ValueError(f"Unsupported counterfactual kind: {kind!r}")
+        if not isinstance(self.last_belief_view, dict):
+            self.refresh_belief_view(redraw=False)
+        bv_before = self.last_belief_view or {}
+        cf = ((bv_before.get("counterfactuals") or {}).get(key)) or {}
+        cf_params = cf.get("params") or {}
+        before_snapshot = {
+            "recommended_action": bv_before.get("recommended_action"),
+            "eff_joint_pof": ((bv_before.get("counterfactuals") or {}).get("current") or {}).get("eff_joint_pof"),
+            "drift_offset_mm": float(self.current_spec.grounding.drift_offset_mm),
+            "params": self._current_skill_params().to_dict(),
+        }
+        if key == "realign":
+            self.current_spec.grounding.drift_offset_mm = 0.0
+            self.current_spec.grounding.pnp_reproj_err_px = 1.5
+            self.current_spec.grounding.is_low_residual_fn = False
+            self._sync_ui_from_spec()
+        if cf_params:
+            self._sync_skill_sliders(cf_params)
+        bv_after = self.refresh_belief_view(redraw=True)
+        self.log_interaction_event(
+            f"belief_decision_{key}",
+            {
+                "before": before_snapshot,
+                "after_params": cf_params,
+                "delta_joint_pof": cf.get("delta_joint_pof"),
+                "after_joint_pof": ((bv_after.get("counterfactuals") or {}).get("current") or {}).get("eff_joint_pof"),
+            },
+        )
+        return bv_after
 
     def _register_click_handler(self) -> None:
         self.server.scene.remove_click_callback("all")
@@ -1096,6 +1382,9 @@ class ViserLabStudio:
             self.server.scene.reset()
             self.gizmo_handle = None
             self._trust_label_handle = None
+            self._belief_ribbon_handle = None
+            self._belief_cf_handle = None
+            self._belief_label_handle = None
             vscene = ViserMujocoScene(server=self.server, mj_model=ev._expert.model, num_envs=1)
             vscene.update_from_mjdata(ev._expert.data)
             old_evaluator = self.evaluator
@@ -1107,6 +1396,7 @@ class ViserLabStudio:
             self._sync_ui_from_spec()
 
             self._register_click_handler()
+            self.refresh_belief_view(redraw=False)
             self._draw_overlays()
             self._set_ann_readout("Click directly on the 50mL centrifuge tube in 3D to annotate.")
             self._set_status(
@@ -1208,7 +1498,13 @@ class ViserLabStudio:
             self.log_interaction_event("tube_click", ann)
             self.last_annotation = ann
             if self.grasp_h_sl is not None:
-                self.grasp_h_sl.value = round(max(20.0, min(140.0, h_cyl_mm)))
+                prev_sync = self._syncing_ui
+                self._syncing_ui = True
+                try:
+                    self.grasp_h_sl.value = round(max(20.0, min(140.0, h_cyl_mm)))
+                finally:
+                    self._syncing_ui = prev_sync
+            self.refresh_belief_view(redraw=False)
             self._draw_overlays()
             self._set_ann_readout(
                 f"**Tube Hit (`{mj_hit_name}`)**: `h_true={h_cyl_mm:.2f} mm` | "
@@ -1298,6 +1594,17 @@ class ViserLabStudio:
             run_s3_btn = self.server.gui.add_button("Run Stage III Closed-Loop Demo", color="green")
             self.s3_md = self.server.gui.add_markdown("Stage III idle. Load a scenario or enter natural language above.")
 
+        with self.server.gui.add_folder("5. Human-Readable Belief View", expand_by_default=True):
+            self.belief_cb = self.server.gui.add_checkbox("Belief View Overlay", initial_value=True)
+            self.belief_contact_dd = self.server.gui.add_dropdown(
+                "Contact Mode Pref",
+                options=("any", "body_only"),
+                initial_value="any",
+            )
+            apply_realign_btn = self.server.gui.add_button("Apply Recommended REALIGN", color="cyan")
+            apply_repick_btn = self.server.gui.add_button("Apply Recommended REPICK", color="green")
+            self.belief_md = self.server.gui.add_markdown("Belief View loading...")
+
         self._sync_ui_from_spec()
 
         @load_s3_preset_btn.on_click
@@ -1357,6 +1664,8 @@ class ViserLabStudio:
             if self._syncing_ui:
                 return
             self.update_barrier_height_in_place(float(self.barrier_sl.value) / 1000.0)
+            with self.lock:
+                self.refresh_belief_view()
 
         for sl in (self.friction_sl, self.mass_sl):
             @sl.on_update
@@ -1364,12 +1673,16 @@ class ViserLabStudio:
                 if self._syncing_ui:
                     return
                 self.update_tube_physics_in_place()
+                with self.lock:
+                    self.refresh_belief_view()
 
         @self.drift_dd.on_update
         def _(_) -> None:
             if self._syncing_ui:
                 return
             self.update_grounding_in_place()
+            with self.lock:
+                self.refresh_belief_view()
 
         @rebuild_btn.on_click
         def _(_) -> None:
@@ -1377,12 +1690,44 @@ class ViserLabStudio:
                 self._pull_ui_into_spec()
                 self.rebuild_scene()
 
-        for sl in (self.grasp_h_sl, self.pre_place_sl, self.grip_w_sl):
+        for sl in (self.grasp_h_sl, self.pre_place_sl, self.grip_w_sl, self.lift_spd_sl, self.ins_spd_sl, self.rel_h_sl):
             @sl.on_update
             def _(_) -> None:
+                if self._syncing_ui:
+                    return
                 with self.lock:
                     if self.evaluator is not None:
-                        self._draw_overlays()
+                        self.refresh_belief_view()
+
+        @self.belief_cb.on_update
+        def _(_) -> None:
+            with self.lock:
+                self.belief_view_enabled = bool(self.belief_cb.value)
+                self.log_interaction_event("belief_view_toggle", {"enabled": self.belief_view_enabled})
+                if self.evaluator is not None:
+                    self._draw_overlays()
+
+        @self.belief_contact_dd.on_update
+        def _(_) -> None:
+            if self._syncing_ui:
+                return
+            with self.lock:
+                self.contact_mode_pref = str(self.belief_contact_dd.value)
+                self.log_interaction_event("belief_contact_mode", {"contact_mode_pref": self.contact_mode_pref})
+                if self.evaluator is not None:
+                    self.refresh_belief_view()
+
+        @apply_realign_btn.on_click
+        def _(_) -> None:
+            with self.lock:
+                if self.evaluator is not None:
+                    self.apply_belief_counterfactual("realign")
+
+        @apply_repick_btn.on_click
+        def _(_) -> None:
+            with self.lock:
+                if self.evaluator is not None:
+                    self.apply_belief_counterfactual("repick")
 
         @wm_btn.on_click
         def _(_) -> None:
@@ -1645,9 +1990,36 @@ def run_smoke(autobio_dir: Path) -> dict[str, Any]:
             studio.apply_stage_iii_preset("Custom (Current Scene)")
             assert studio._trust_label_handle is None
 
+            assert studio.last_belief_view is not None
+            assert len(studio.last_belief_view["height_ribbon"]) == 15
+            assert studio._belief_ribbon_handle is not None
+            studio.belief_view_enabled = False
+            studio._draw_overlays()
+            assert studio._belief_ribbon_handle is None
+            assert studio._belief_cf_handle is None
+            assert studio._belief_label_handle is None
+            studio.belief_view_enabled = True
+            studio._draw_overlays()
+            assert studio._belief_ribbon_handle is not None
+            bv_after = studio.apply_belief_counterfactual("repick")
+            assert bv_after is not None and len(bv_after["height_ribbon"]) == 15
+            assert studio._belief_ribbon_handle is not None
+
+            studio.current_spec.grounding.drift_offset_mm = 26.0
+            studio.current_spec.grounding.pnp_reproj_err_px = 1.6
+            studio.current_spec.grounding.is_low_residual_fn = True
+            bv_drifted = studio.refresh_belief_view(last_surprise={"drift_suspected_by_wm": True})
+            assert bv_drifted["recommended_action"] == "REALIGN"
+            bv_realigned = studio.apply_belief_counterfactual("realign")
+            assert bv_realigned is not None
+            assert studio.current_spec.grounding.drift_offset_mm == 0.0
+            assert studio.drift_dd.value == "Accurate (0.0 mm, PnP 1.5 px)"
+
             session_log = tmp / "interactive_sessions" / "viser_studio_sessions.jsonl"
             session_lines = [ln for ln in session_log.read_text(encoding="utf-8").splitlines() if ln.strip()]
-            assert len(session_lines) >= 3
+            assert len(session_lines) >= 5
+            assert any("belief_decision_repick" in ln for ln in session_lines)
+            assert any("belief_decision_realign" in ln for ln in session_lines)
 
             return {
                 "ok": True,

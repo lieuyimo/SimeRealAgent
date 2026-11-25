@@ -16,7 +16,19 @@
     .btn-secondary { background: #e2e8f0; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
     .telemetry-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; font-family: monospace; font-size: 12px; white-space: pre-wrap; margin-top: 10px; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #dbeafe; color: #1e40af; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
     .section-h { margin: 12px 0 8px; font-size: 14px; font-weight: 700; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+    .belief-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-top: 8px; font-size: 12px; }
+    .belief-bars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; margin: 6px 0; }
+    .belief-bar-row { font-size: 12px; }
+    .belief-bar-track { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 2px; }
+    .belief-bar-fill { height: 100%; border-radius: 999px; transition: width 0.15s ease; }
+    .cf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .cf-card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px; font-size: 11px; }
+    .cf-card-rec { border-color: #2563eb; background: #eff6ff; }
+    .warn-chip { display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 999px; padding: 1px 7px; font-size: 11px; margin: 2px 4px 2px 0; }
   </style>
 </head>
 <body>
@@ -34,12 +46,20 @@
 
   <main class="studio-grid">
     <section class="panel-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
         <div>
           <span class="badge" id="sceneIdBadge">preset_cluttered_wet_s0</span>
-          <span style="font-size:12px;color:#475569;margin-left:8px;">Left-click tube to annotate 3D grasp | Drag background to orbit | Wheel to zoom</span>
+          <span class="badge badge-ok" id="beliefActionBadge" style="margin-left:4px;">PROCEED</span>
+          <span style="font-size:12px;color:#475569;margin-left:8px;">Click tube to annotate 3D grasp | Drag background to orbit | Wheel to zoom</span>
         </div>
-        <div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <label style="font-size:12px;font-weight:600;color:#0f172a;display:flex;align-items:center;gap:4px;">
+            <input id="beliefViewToggle" type="checkbox" checked /> Belief View Overlay
+          </label>
+          <select id="contactModeSelect" style="font-size:12px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;">
+            <option value="any">Contact: Any (Cap + Body)</option>
+            <option value="body_only">Contact: Body-Only (&le; 82mm)</option>
+          </select>
           <button id="camFrontBtn" class="btn-secondary">Front</button>
           <button id="camLeftBtn" class="btn-secondary">Left</button>
           <button id="camTopBtn" class="btn-secondary">Oblique 45°</button>
@@ -48,7 +68,7 @@
       <div class="canvas-wrap">
         <canvas id="studioCanvas" width="840" height="560"></canvas>
       </div>
-      <div class="telemetry-box" id="clickReadout">Click anywhere on the 3D centrifuge tube barrel to compute exact ray-cylinder vs. planar-raycast 3D coordinates (mm).</div>
+      <div class="telemetry-box" id="clickReadout">Click anywhere on the 3D centrifuge tube assembly to compute exact ray-cylinder vs. planar-raycast 3D coordinates (mm).</div>
     </section>
 
     <section class="panel-card">
@@ -114,6 +134,21 @@
         <label for="thetaGripW">grip_width (mm)</label>
         <input id="thetaGripW" type="range" min="12" max="55" step="1" value="16" />
         <span id="thetaGripWVal">16</span>
+      </div>
+
+      <div class="belief-card" id="beliefPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Human-Readable Belief View</strong>
+          <span id="beliefMetaSummary" style="color:#475569;">Querying world model...</span>
+        </div>
+        <div class="belief-bars" id="beliefStageBars"></div>
+        <div id="beliefWarnings"></div>
+        <div id="beliefRecReason" style="margin-top:4px;color:#1e293b;"></div>
+        <div class="cf-grid" id="beliefCounterfactuals"></div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="applyRealignBtn" class="btn-secondary" type="button">Apply REALIGN</button>
+          <button id="applyRepickBtn" class="btn-primary" type="button">Apply REPICK</button>
+        </div>
       </div>
 
       <div class="btn-row">

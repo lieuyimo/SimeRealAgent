@@ -10,6 +10,9 @@
   let lastAnnotation = null;
   let lastCompiledSemlang = null;
   let compileVersion = 0;
+  let lastBeliefView = null;
+  let beliefRequestSeq = 0;
+  let beliefDebounceTimer = null;
   const sessionId = "web_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
   let interactionStartMs = Date.now();
   let camYaw = 0.0;
@@ -170,12 +173,100 @@
     ctx.fillStyle = "rgba(37, 99, 235, 0.72)";
     ctx.fill();
 
-    // Virtual 2F-85 Gripper Ghost at candidate grasp_height
+    // Virtual 2F-85 Gripper Ghost at candidate grasp_height (colored by grasp stage PoF when Belief View active)
     const gz = basePos[2] + ghostGripH;
     const hw = Math.max(0.008, ghostWidth * 0.5);
-    drawBox3D(basePos[0] - hw - 0.004, basePos[1], gz, 0.004, 0.012, 0.014, "rgba(16, 185, 129, 0.5)", "#10b981");
-    drawBox3D(basePos[0] + hw + 0.004, basePos[1], gz, 0.004, 0.012, 0.014, "rgba(16, 185, 129, 0.5)", "#10b981");
-    drawLine3D([basePos[0] - hw, basePos[1], gz], [basePos[0] + hw, basePos[1], gz], "#34d399", 2.0);
+    const graspCol = getStageColorRgb("grasp", [16, 185, 129]);
+    const graspHex = rgbHex(graspCol);
+    const graspFill = rgbRgba(graspCol, 0.50);
+    drawBox3D(basePos[0] - hw - 0.004, basePos[1], gz, 0.004, 0.012, 0.014, graspFill, graspHex);
+    drawBox3D(basePos[0] + hw + 0.004, basePos[1], gz, 0.004, 0.012, 0.014, graspFill, graspHex);
+    drawLine3D([basePos[0] - hw, basePos[1], gz], [basePos[0] + hw, basePos[1], gz], graspHex, 2.0);
+  }
+
+  function rgbHex(rgb) {
+    return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+  }
+
+  function rgbRgba(rgb, alpha) {
+    return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(2)})`;
+  }
+
+  function getStageColorRgb(stageName, fallbackRgb) {
+    const show = $("beliefViewToggle") && $("beliefViewToggle").checked;
+    if (!show || !lastBeliefView || !lastBeliefView.counterfactuals) return fallbackRgb;
+    const cols = lastBeliefView.counterfactuals.current.stage_colors_rgb;
+    return (cols && cols[stageName]) ? cols[stageName] : fallbackRgb;
+  }
+
+  function drawBeliefOverlays3D(src, dst, tz) {
+    const show = $("beliefViewToggle") && $("beliefViewToggle").checked;
+    if (!show || !lastBeliefView) return;
+    const ribbon = lastBeliefView.height_ribbon || [];
+    const rx = src[0] + currentSpec.tube.radius_m + 0.018;
+    const ry = src[1];
+    // Draw 15-point grasp-height feasibility ribbon + uncertainty halo beside tube
+    for (let i = 0; i < ribbon.length - 1; i++) {
+      const a = ribbon[i];
+      const b = ribbon[i + 1];
+      const z0 = tz + a.h_mm / 1000.0;
+      const z1 = tz + b.h_mm / 1000.0;
+      const haloAlpha = Math.max(0.15, Math.min(0.65, Number(a.epistemic_std || 0.2)));
+      drawLine3D([rx, ry, z0], [rx, ry, z1], rgbRgba(a.rgb, haloAlpha), 11);
+      drawLine3D([rx, ry, z0], [rx, ry, z1], rgbHex(a.rgb), 5);
+    }
+    // Ticks for 82mm pure-body ceiling and 107.25mm screw-cap lower lip
+    const p82 = projectPoint([rx + 0.008, ry, tz + 0.082], currentSpec.camera);
+    drawLine3D([rx - 0.006, ry, tz + 0.082], [rx + 0.008, ry, tz + 0.082], "#38bdf8", 1.5, [2, 2]);
+    if (p82) {
+      ctx.font = "600 10px monospace";
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillText("82mm body", p82.u + 4, p82.v + 3);
+    }
+    const pCap = projectPoint([rx + 0.008, ry, tz + 0.10725], currentSpec.camera);
+    drawLine3D([rx - 0.006, ry, tz + 0.10725], [rx + 0.008, ry, tz + 0.10725], "#fb923c", 1.5, [2, 2]);
+    if (pCap) {
+      ctx.font = "600 10px monospace";
+      ctx.fillStyle = "#fed7aa";
+      ctx.fillText("107mm cap", pCap.u + 4, pCap.v + 3);
+    }
+
+    // Counterfactual ghost trajectory for recommended REALIGN / REPICK
+    const rec = lastBeliefView.recommended_action;
+    if (rec === "REALIGN" || rec === "REPICK") {
+      const cf = rec === "REALIGN"
+        ? lastBeliefView.counterfactuals.realign
+        : lastBeliefView.counterfactuals.repick;
+      if (cf && cf.params) {
+        const cfColor = rec === "REALIGN" ? "#22d3ee" : "#34d399";
+        const cGh = cf.params.grasp_height;
+        const cPre = cf.params.pre_place_height;
+        const cRel = cf.params.release_height;
+        drawLine3D([src[0], src[1], tz + cGh], [src[0], src[1], tz + cPre], cfColor, 2.5);
+        drawLine3D([src[0], src[1], tz + cPre], [dst[0], dst[1], tz + cPre], cfColor, 2.5);
+        drawLine3D([dst[0], dst[1], tz + cPre], [dst[0], dst[1], tz + cRel], cfColor, 2.5);
+        const pMid = projectPoint([(src[0] + dst[0]) * 0.5, (src[1] + dst[1]) * 0.5, tz + cPre], currentSpec.camera);
+        if (pMid) {
+          ctx.font = "700 11px monospace";
+          ctx.fillStyle = cfColor;
+          ctx.fillText(`${rec} -> PoF ${(cf.eff_joint_pof * 100).toFixed(0)}%`, pMid.u + 6, pMid.v - 8);
+        }
+      }
+    }
+
+    // Bottleneck callout tag in 3D view
+    const cur = lastBeliefView.counterfactuals.current;
+    const pTop = projectPoint([src[0], src[1], tz + Number($("thetaPrePlace").value) / 1000.0 + 0.025], currentSpec.camera);
+    if (pTop) {
+      ctx.font = "700 11px monospace";
+      ctx.fillStyle = "#f8fafc";
+      const bn = cur.bottleneck_stage;
+      ctx.fillText(
+        `Joint PoF ${(cur.eff_joint_pof * 100).toFixed(0)}% (std ${cur.epistemic_std.toFixed(2)}) | Bottleneck: ${bn} ${(cur.eff_stage_pof[bn] * 100).toFixed(0)}%`,
+        Math.max(12, pTop.u - 110),
+        Math.max(20, pTop.v - 10)
+      );
+    }
   }
 
   function render() {
@@ -217,12 +308,16 @@
     const graspM = Number($("thetaGraspH").value) / 1000.0;
     const gripW = Number($("thetaGripW").value) / 1000.0;
 
-    // Candidate transport trajectory arc preview
-    drawLine3D([src[0], src[1], tz + graspM], [src[0], src[1], tz + prePlaceM], "#a78bfa", 2, [4, 4]);
-    drawLine3D([src[0], src[1], tz + prePlaceM], [dst[0], dst[1], tz + prePlaceM], "#a78bfa", 2, [4, 4]);
-    drawLine3D([dst[0], dst[1], tz + prePlaceM], [dst[0], dst[1], tz + 0.01], "#a78bfa", 2, [4, 4]);
+    // Candidate transport trajectory arc preview (stage-colored by Belief View when active)
+    const liftCol = rgbHex(getStageColorRgb("lift", [167, 139, 250]));
+    const transCol = rgbHex(getStageColorRgb("transport", [167, 139, 250]));
+    const insCol = rgbHex(getStageColorRgb("insert", [167, 139, 250]));
+    drawLine3D([src[0], src[1], tz + graspM], [src[0], src[1], tz + prePlaceM], liftCol, 2.4, [4, 4]);
+    drawLine3D([src[0], src[1], tz + prePlaceM], [dst[0], dst[1], tz + prePlaceM], transCol, 2.4, [4, 4]);
+    drawLine3D([dst[0], dst[1], tz + prePlaceM], [dst[0], dst[1], tz + 0.01], insCol, 2.4, [4, 4]);
 
     drawTube3D(src, currentSpec.tube.radius_m, currentSpec.tube.height_m, graspM, gripW);
+    drawBeliefOverlays3D(src, dst, tz);
 
     if (lastAnnotation) {
       const pt = lastAnnotation.hit_3d_m
@@ -266,12 +361,291 @@
     $("thetaPrePlaceVal").textContent = $("thetaPrePlace").value;
     $("thetaGripWVal").textContent = $("thetaGripW").value;
     render();
+    scheduleBeliefRefresh();
   }
 
   function invalidateCompile() {
     compileVersion++;
     lastCompiledSemlang = null;
     renderTrustReadout(null);
+  }
+
+  let activeExtraParams = {
+    approach_offset: 0.055,
+    lift_speed: 0.15,
+    insert_speed: 0.14,
+    release_height: 0.006,
+  };
+
+  function escHtml(text) {
+    return String(text ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function currentParamsObj() {
+    const base = (lastCompiledSemlang && lastCompiledSemlang.recommended_params) || {};
+    return {
+      grasp_height: Number($("thetaGraspH").value) / 1000.0,
+      approach_offset: Number(activeExtraParams.approach_offset ?? base.approach_offset ?? 0.055),
+      grip_width: Number($("thetaGripW").value) / 1000.0,
+      lift_speed: Number(activeExtraParams.lift_speed ?? base.lift_speed ?? 0.15),
+      pre_place_height: Number($("thetaPrePlace").value) / 1000.0,
+      insert_speed: Number(activeExtraParams.insert_speed ?? base.insert_speed ?? 0.14),
+      release_height: Number(activeExtraParams.release_height ?? base.release_height ?? 0.006),
+    };
+  }
+
+  function renderBeliefPanel(bv) {
+    const badge = $("beliefActionBadge");
+    const metaEl = $("beliefMetaSummary");
+    const barsEl = $("beliefStageBars");
+    const warnEl = $("beliefWarnings");
+    const reasonEl = $("beliefRecReason");
+    const cfEl = $("beliefCounterfactuals");
+    const realignBtn = $("applyRealignBtn");
+    const repickBtn = $("applyRepickBtn");
+    if (!bv || !bv.counterfactuals || !bv.counterfactuals.current) {
+      if (badge) {
+        badge.classList.remove("badge-ok", "badge-warn", "badge-danger");
+        badge.classList.add("badge-warn");
+        badge.textContent = "BELIEF: --";
+      }
+      if (metaEl) metaEl.textContent = "Waiting for Belief View evaluation...";
+      if (barsEl) barsEl.innerHTML = "";
+      if (warnEl) warnEl.innerHTML = "";
+      if (reasonEl) reasonEl.textContent = "";
+      if (cfEl) cfEl.innerHTML = "";
+      if (realignBtn) realignBtn.disabled = true;
+      if (repickBtn) repickBtn.disabled = true;
+      return;
+    }
+
+    const cur = bv.counterfactuals.current;
+    const realign = bv.counterfactuals.realign;
+    const repick = bv.counterfactuals.repick;
+    const gs = bv.grounding_summary || {};
+    const rec = bv.recommended_action || "PROCEED";
+    const overlayOn = !$("beliefViewToggle") || $("beliefViewToggle").checked;
+
+    if (badge) {
+      badge.classList.remove("badge-ok", "badge-warn", "badge-danger");
+      if (rec === "PROCEED") {
+        badge.classList.add("badge-ok");
+      } else if (rec === "REPICK" && Number(cur.eff_joint_pof) < 0.45) {
+        badge.classList.add("badge-danger");
+      } else {
+        badge.classList.add("badge-warn");
+      }
+      badge.textContent = `BELIEF: ${rec} (${(Number(cur.eff_joint_pof) * 100).toFixed(0)}%)`;
+    }
+
+    if (metaEl) {
+      const modelTag = bv.model_loaded ? "PortableWM" : "Heuristic";
+      metaEl.textContent =
+        `Joint PoF ${(cur.eff_joint_pof * 100).toFixed(1)}% (raw ${(cur.raw_joint_pof * 100).toFixed(1)}%) | ` +
+        `std=${Number(cur.epistemic_std).toFixed(2)} | bottleneck=${cur.bottleneck_stage} | ` +
+        `zone=${bv.contact_zone} | mode=${bv.contact_mode_pref} | ${modelTag} | ` +
+        `drift=${Number(gs.drift_offset_mm ?? 0).toFixed(1)}mm PnP=${Number(gs.pnp_reproj_err_px ?? 0).toFixed(1)}px (${gs.grounding_risk_level || "low"})` +
+        (overlayOn ? "" : " | 3D overlay OFF");
+    }
+
+    if (barsEl) {
+      const stages = ["grasp", "lift", "transport", "insert"];
+      barsEl.innerHTML = stages
+        .map((st) => {
+          const eff = Number((cur.eff_stage_pof && cur.eff_stage_pof[st]) ?? 0.5);
+          const raw = Number((cur.raw_stage_pof && cur.raw_stage_pof[st]) ?? 0.5);
+          const margin = Number((cur.stage_margin_mean && cur.stage_margin_mean[st]) ?? 0.0);
+          const mstd = Number((cur.stage_margin_std && cur.stage_margin_std[st]) ?? 0.0);
+          const tau = Number((bv.wm_stage_trust && bv.wm_stage_trust[st]) ?? 1.0);
+          const rgb = (cur.stage_colors_rgb && cur.stage_colors_rgb[st]) || [148, 163, 184];
+          const pct = Math.max(2, Math.min(100, Math.round(eff * 100)));
+          const colorCss = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+          const rawPct = (raw * 100).toFixed(0);
+          const effPct = (eff * 100).toFixed(0);
+          return `<div class="belief-bar-row" style="display:flex;align-items:center;gap:8px;margin:3px 0;font-size:11px;">` +
+            `<span style="width:68px;text-transform:uppercase;font-weight:600;">${escHtml(st)}</span>` +
+            `<div style="flex:1;height:8px;background:rgba(148,163,184,0.22);border-radius:4px;overflow:hidden;">` +
+            `<div style="width:${pct}%;height:100%;background:${colorCss};"></div></div>` +
+            `<span style="min-width:210px;text-align:right;font-variant-numeric:tabular-nums;">` +
+            `${effPct}% (raw ${rawPct}%) | m=${margin.toFixed(2)}±${mstd.toFixed(2)} | τ=${tau.toFixed(2)}</span></div>`;
+        })
+        .join("");
+    }
+
+    if (warnEl) {
+      const warns = Array.isArray(bv.ood_warnings) ? bv.ood_warnings : [];
+      warnEl.innerHTML = warns
+        .map((w) => `<span class="warn-chip">${escHtml(w)}</span>`)
+        .join(" ");
+    }
+
+    if (reasonEl) {
+      reasonEl.textContent = `${rec}: ${bv.recommendation_reason || ""}`;
+    }
+
+    if (cfEl) {
+      const cards = [
+        {
+          key: "current",
+          title: "CURRENT (Execute As-Is)",
+          isRec: rec === "PROCEED",
+          pof: cur.eff_joint_pof,
+          delta: null,
+          std: cur.epistemic_std,
+          bottleneck: cur.bottleneck_stage,
+          summary: `h=${((cur.params?.grasp_height ?? 0) * 1000).toFixed(1)}mm (exec ${((cur.executed_params?.grasp_height ?? cur.params?.grasp_height ?? 0) * 1000).toFixed(1)}mm), pre=${((cur.params?.pre_place_height ?? 0) * 1000).toFixed(0)}mm`,
+        },
+        {
+          key: "realign",
+          title: "REALIGN (Vision / Re-Anchor)",
+          isRec: rec === "REALIGN",
+          pof: realign?.eff_joint_pof ?? cur.eff_joint_pof,
+          delta: realign?.delta_joint_pof ?? 0,
+          std: realign?.epistemic_std ?? cur.epistemic_std,
+          bottleneck: realign?.bottleneck_stage ?? cur.bottleneck_stage,
+          summary: realign?.summary || "",
+        },
+        {
+          key: "repick",
+          title: "REPICK (Re-Plan Skill Params)",
+          isRec: rec === "REPICK",
+          pof: repick?.eff_joint_pof ?? cur.eff_joint_pof,
+          delta: repick?.delta_joint_pof ?? 0,
+          std: repick?.epistemic_std ?? cur.epistemic_std,
+          bottleneck: repick?.bottleneck_stage ?? cur.bottleneck_stage,
+          summary: repick?.summary || "",
+        },
+      ];
+      cfEl.innerHTML = `<div class="cf-grid">${cards
+        .map((c) => {
+          const cls = c.isRec ? "cf-card cf-card-rec" : "cf-card";
+          const dStr = c.delta === null ? "" : ` (${c.delta >= 0 ? "+" : ""}${(c.delta * 100).toFixed(0)}%)`;
+          return `<div class="${cls}">` +
+            `<div style="font-weight:700;font-size:11px;">${escHtml(c.title)}${c.isRec ? " ★" : ""}</div>` +
+            `<div style="font-size:12px;margin:2px 0;">PoF <b>${(Number(c.pof) * 100).toFixed(0)}%</b>${escHtml(dStr)} · std=${Number(c.std).toFixed(2)} · bn=${escHtml(c.bottleneck)}</div>` +
+            `<div style="font-size:11px;opacity:0.9;">${escHtml(c.summary)}</div>` +
+            `</div>`;
+        })
+        .join("")}</div>`;
+    }
+
+    if (realignBtn) realignBtn.disabled = !realign;
+    if (repickBtn) repickBtn.disabled = !repick;
+  }
+
+  function scheduleBeliefRefresh() {
+    if (beliefDebounceTimer) clearTimeout(beliefDebounceTimer);
+    beliefDebounceTimer = setTimeout(() => {
+      beliefDebounceTimer = null;
+      refreshBeliefView();
+    }, 90);
+  }
+
+  async function refreshBeliefView(extra = {}) {
+    if (!currentSpec) return null;
+    const seq = ++beliefRequestSeq;
+    try {
+      const payload = {
+        scene_spec: currentSpec,
+        params: currentParamsObj(),
+        wm_stage_trust: (lastCompiledSemlang && lastCompiledSemlang.wm_stage_trust) || null,
+        contact_mode_pref: $("contactModeSelect") ? $("contactModeSelect").value : "any",
+        hard_bounds: (lastCompiledSemlang && lastCompiledSemlang.hard_bounds) || null,
+        last_surprise: extra.last_surprise || null,
+      };
+      const res = await fetch("/api/studio3d/belief_view", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      if (seq !== beliefRequestSeq) return null;
+      if (!res.ok || !out || !out.counterfactuals) {
+        renderBeliefPanel(null);
+        return null;
+      }
+      lastBeliefView = out;
+      renderBeliefPanel(out);
+      render();
+      return out;
+    } catch (err) {
+      if (seq === beliefRequestSeq) {
+        console.warn("Belief view refresh failed:", err);
+      }
+      return null;
+    }
+  }
+
+  async function logBeliefDecision(eventType, extra = {}) {
+    if (!currentSpec) return null;
+    try {
+      const payload = {
+        participant_id: "studio3d_web",
+        session_id: "belief_view",
+        event_type: eventType,
+        elapsed_sec: Math.max(0, Number(((Date.now() - interactionStartMs) / 1000.0).toFixed(3))),
+        scene_id: currentSpec.scene_id || "",
+        scene_spec: currentSpec,
+        params: currentParamsObj(),
+        compile_result: extra,
+        notes: String((extra && extra.notes) || ""),
+      };
+      const res = await fetch("/api/studio3d/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      return await res.json();
+    } catch (err) {
+      console.warn("Belief decision log failed:", err);
+      return null;
+    }
+  }
+
+  async function applyCounterfactualDecision(kind) {
+    if (!lastBeliefView || !lastBeliefView.counterfactuals) return null;
+    const cf = lastBeliefView.counterfactuals[kind];
+    if (!cf || !cf.params) return null;
+    const before = {
+      recommended_action: lastBeliefView.recommended_action,
+      eff_joint_pof: lastBeliefView.counterfactuals.current?.eff_joint_pof,
+      drift_offset_mm: currentSpec?.grounding?.drift_offset_mm,
+      params: currentParamsObj(),
+    };
+    const p = cf.params;
+    activeExtraParams = {
+      approach_offset: Number(p.approach_offset ?? activeExtraParams.approach_offset),
+      lift_speed: Number(p.lift_speed ?? activeExtraParams.lift_speed),
+      insert_speed: Number(p.insert_speed ?? activeExtraParams.insert_speed),
+      release_height: Number(p.release_height ?? activeExtraParams.release_height),
+    };
+    if (kind === "realign") {
+      if ($("driftSelect")) $("driftSelect").value = "0.0|1.5|0";
+      if (currentSpec && currentSpec.grounding) {
+        currentSpec.grounding.drift_offset_mm = 0.0;
+        currentSpec.grounding.pnp_reproj_err_px = 1.5;
+        currentSpec.grounding.is_low_residual_fn = false;
+      }
+    }
+    $("thetaGraspH").value = Math.round(Number(p.grasp_height) * 1000.0);
+    $("thetaPrePlace").value = Math.round(Number(p.pre_place_height) * 1000.0);
+    $("thetaGripW").value = Math.round(Number(p.grip_width) * 1000.0);
+    applyUiToSpec();
+    await logBeliefDecision(`belief_decision_${kind}`, {
+      before,
+      after_params: p,
+      delta_joint_pof: cf.delta_joint_pof,
+      notes: cf.summary || "",
+    });
+    const updated = await refreshBeliefView();
+    if ($("studioStatus")) {
+      $("studioStatus").textContent = `Applied Belief ${kind.toUpperCase()}: ${cf.summary || ""}`;
+    }
+    return updated;
   }
 
   function loadSpecIntoUi(spec) {
@@ -524,12 +898,19 @@
       if (!res.ok) throw new Error(out.error || res.statusText);
       lastCompiledSemlang = out;
       if (out.recommended_params) {
+        activeExtraParams = {
+          approach_offset: Number(out.recommended_params.approach_offset ?? activeExtraParams.approach_offset),
+          lift_speed: Number(out.recommended_params.lift_speed ?? activeExtraParams.lift_speed),
+          insert_speed: Number(out.recommended_params.insert_speed ?? activeExtraParams.insert_speed),
+          release_height: Number(out.recommended_params.release_height ?? activeExtraParams.release_height),
+        };
         $("thetaGraspH").value = Math.round(out.recommended_params.grasp_height * 1000.0);
         $("thetaPrePlace").value = Math.round(out.recommended_params.pre_place_height * 1000.0);
         $("thetaGripW").value = Math.round(out.recommended_params.grip_width * 1000.0);
         applyUiToSpec();
       }
       renderTrustReadout(out.wm_stage_trust);
+      scheduleBeliefRefresh();
       $("studioStatus").textContent = JSON.stringify(out, null, 2);
     } catch (err) {
       if (version === compileVersion) $("studioStatus").textContent = `Compilation failed: ${err.message}`;
@@ -563,11 +944,41 @@
     $("studioStatus").textContent = JSON.stringify(out, null, 2);
   };
 
+  function wireBeliefControls() {
+    if ($("beliefViewToggle")) {
+      $("beliefViewToggle").addEventListener("change", () => {
+        const enabled = Boolean($("beliefViewToggle").checked);
+        renderBeliefPanel(lastBeliefView);
+        render();
+        logBeliefDecision("belief_view_toggle", { enabled });
+      });
+    }
+    if ($("contactModeSelect")) {
+      $("contactModeSelect").addEventListener("change", () => {
+        const contact_mode_pref = $("contactModeSelect").value;
+        refreshBeliefView();
+        logBeliefDecision("belief_contact_mode", { contact_mode_pref });
+      });
+    }
+    if ($("applyRealignBtn")) {
+      $("applyRealignBtn").addEventListener("click", () => {
+        applyCounterfactualDecision("realign");
+      });
+    }
+    if ($("applyRepickBtn")) {
+      $("applyRepickBtn").addEventListener("click", () => {
+        applyCounterfactualDecision("repick");
+      });
+    }
+  }
+
   async function init() {
+    wireBeliefControls();
     const res = await fetch("/api/studio3d/presets");
     const data = await res.json();
     presets = data.presets || {};
     if (presets.cluttered_wet_s0) loadSpecIntoUi(presets.cluttered_wet_s0);
+    await refreshBeliefView();
     $("studioStatus").textContent = `Loaded presets (${Object.keys(presets).length}). Saved scenes=${data.saved_scenes_count}, annotations=${data.saved_annotations_count}, WM checkpoint=${data.wm_checkpoint_available}`;
   }
 

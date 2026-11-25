@@ -36,7 +36,7 @@ under bounded simulation rollout budget $B$ and human interaction budget $H$.
   1. **`SemLangCompiler` (`suite1_semlang`, $H=0$)**: compiles negated and idiomatic operator instructions into stage-scoped 7D priors/bounds and initial $\tau_s$.
   2. **`SpokenConflictVerifier` (`suite2_spoken_conflict`, $H=2$)**: arbitrates natural-language diagnosis against 50 Hz contact/slip telemetry and WM surprise (`REALIGN`, `APPLY_SPOKEN_REFINEMENT`, `OVERRIDE_WITH_PHYSICAL_REFINEMENT`).
   3. **`ImpactWorldModelAgent` (`suite3_ood_impact`, $H=0$)**: detects unannounced OOD physics mismatches (tall shields, icy friction, heavy tubes) and scores counterfactual region hypotheses under trust-weighted WM prediction.
-- Delivered alongside interactive **Viser + MuJoCo 3D Studio** (`scripts/launch_viser_studio.py`), **Browser 3D Studio** (`web/webar_pilot/studio_3d.html`), and unified Springer Nature **`v3` manuscript** (`paper/latex_v3/`).
+- Delivered alongside interactive **Viser + MuJoCo 3D Studio** (`scripts/launch_viser_studio.py`), **Browser 3D Studio** (`web/webar_pilot/studio_3d.html`), **Human-Readable Belief View** overlays (`src/webar_bbo/belief_view.py`, `POST /api/studio3d/belief_view`, 4-stage PoF/uncertainty ribbons & `REALIGN`/`REPICK` counterfactuals), and unified Springer Nature **`v3` manuscript** (`paper/latex_v3/`).
 - Post-v3 physical-contact audit & journal-submission roadmap (real webcam calibration, human-subject evaluation, external `robosuite` benchmark): tracked in [paper/stage_ii_revision_plan.md](paper/stage_ii_revision_plan.md).
 
 ---
@@ -105,11 +105,13 @@ VR-webAR/
 │       ├── world_model.py                  # Pure-NumPy/Python K=5 4-stage WM & surprise detector
 │       ├── vision_grounding.py             # Pure-NumPy PnP-dropout DualHeadGroundingNet inference
 │       ├── wm_optimizer.py                 # Residual GP + WM counterfactual screening + surprise arbitration
-│       └── stage_iii_agent.py              # SemLangCompiler, SpokenConflictVerifier, ImpactWorldModelAgent
+│       ├── stage_iii_agent.py              # SemLangCompiler, SpokenConflictVerifier, ImpactWorldModelAgent
+│       └── belief_view.py                  # Pure-stdlib Human-Readable Belief View & REALIGN/REPICK engine
 ├── tests/
 │   ├── test_webar_bbo.py                   # Core protocol, GP, guidance, transfer & Stage I regression tests
 │   ├── test_stage_ii_world_model.py        # Virtual space, Stage II WM, vision grounding & studio tests
-│   └── test_stage_iii_agentic.py           # Pure-stdlib boundary, Stage III agent, endpoints & smoke tests
+│   ├── test_stage_iii_agentic.py           # Pure-stdlib boundary, Stage III agent, endpoints & smoke tests
+│   └── test_belief_view.py                 # Belief View engine, Eq. 5 trust fusion, OOD warnings & HTTP tests
 ├── third_party/
 │   ├── AutoBio/                            # AutoBio MuJoCo 3.3.0 benchmark scenes & assets (git-ignored)
 │   └── .venv_autobio/                      # Pinned Python 3.12 + mujoco 3.3.0 + numpy + viser env (git-ignored)
@@ -132,7 +134,7 @@ PYTHONPATH=src python3 scripts/audit_v3_manuscript.py
 ### 2. Full NumPy / MuJoCo 3.3.0 / Viser Environment Tests
 
 ```bash
-PYTHONPATH=src third_party/.venv_autobio/bin/python -m unittest tests.test_stage_ii_world_model tests.test_stage_iii_agentic -v
+PYTHONPATH=src third_party/.venv_autobio/bin/python -m unittest tests.test_belief_view tests.test_stage_ii_world_model tests.test_stage_iii_agentic -v
 MUJOCO_GL=egl OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   PYTHONPATH=src third_party/.venv_autobio/bin/python scripts/launch_viser_studio.py --smoke
 ```
