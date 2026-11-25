@@ -4,16 +4,21 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+from functools import lru_cache
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
+import os
 from pathlib import Path
 import re
+import threading
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 import webbrowser
 
+from webar_bbo.hri_backdrop import load_backdrop
+from webar_bbo.hri_rehearsal import HriRehearsal
 from webar_bbo.pilot_log import (
     PilotActionType,
     PilotFailedStage,
@@ -516,6 +521,20 @@ def record_route_a_camera_oblique(
         "projection_mode": str(payload.get("projection_mode", "cylinder_aware")).strip(),
         "notes": str(payload.get("notes") or "").strip(),
     }
+    if "click_px" in payload:
+        frame_size = payload.get("frame_size_px")
+        click = payload["click_px"]
+        if (not isinstance(frame_size, list) or len(frame_size) != 2
+                or any(type(v) is not int or v <= 0 for v in frame_size)
+                or not isinstance(click, list) or len(click) != 2):
+            raise ValueError("Expected click_px and frame_size_px coordinate pairs")
+        entry["click_px"] = [
+            _require_finite_float(v, "click_px", minimum=0, maximum=size)
+            for v, size in zip(click, frame_size)
+        ]
+        entry["frame_size_px"] = frame_size
+        for name in ("fovy_deg", "cylinder_mm", "planar_mm"):
+            entry[name] = _require_finite_float(payload.get(name), name, minimum=0)
     cam_dir.mkdir(parents=True, exist_ok=True)
     out_path = cam_dir / ROUTE_A_CAM_JSONL
     with out_path.open("a", encoding="utf-8") as fh:
@@ -789,7 +808,53 @@ def compile_studio3d_semlang(
     }
 
 
-def compute_studio3d_belief_view(payload: dict[str, Any], *, studio3d_dir: Path) -> dict[str, Any]:
+class StudioVision:
+    """Render AutoBio RGB on demand for Web Studio clicks."""
+
+    def __init__(self, autobio_dir: Path, studio3d_dir: Path) -> None:
+        from webar_bbo.vision_grounding import PortableVisionGroundingModel
+
+        self.autobio_dir = autobio_dir.resolve()
+        self.model = PortableVisionGroundingModel.from_npz_file(studio3d_dir / "models/vision_grounding_portable.npz")
+        self.lock = threading.Lock()
+
+    def predict(self, spec: Any, raw_hit: Any) -> dict[str, float]:
+        if not isinstance(raw_hit, list) or len(raw_hit) != 3:
+            raise ValueError("vision_hit_m must contain three coordinates")
+        hit = tuple(_require_finite_float(coord, "vision_hit_m coordinate") for coord in raw_hit)
+        base = spec.source_pos_m
+        radius = math.hypot(hit[0] - base[0], hit[1] - base[1])
+        if abs(radius - spec.tube.radius_m) > 0.002 or not 0 <= hit[2] - base[2] <= spec.tube.height_m + 0.001:
+            raise ValueError("Vision hit must be on the tube barrel")
+        with self.lock:
+            return self._predict(json.dumps(spec.to_dict(), sort_keys=True), hit)
+
+    @lru_cache(maxsize=8)
+    def _predict(self, encoded_spec: str, hit: tuple[float, ...]) -> dict[str, float]:
+        from webar_bbo.autobio_evaluator import AutoBioMuJoCoEvaluator
+        from webar_bbo.virtual_space import VirtualSceneSpec
+        from webar_bbo.vision_grounding import predict_rendered_click
+
+        raw = json.loads(encoded_spec)
+        spec = VirtualSceneSpec.from_dict(raw, check_split_guard=False)
+        os.environ.setdefault("MUJOCO_GL", "egl")
+        cwd = Path.cwd()
+        evaluator = None
+        try:
+            evaluator = AutoBioMuJoCoEvaluator(self.autobio_dir, spec.env_seed, spec.variant, scene_spec=raw)
+            evaluator._expert.reset(seed=spec.env_seed)
+            base = tuple(evaluator.scene_geometry["source_pos_m"])
+            world_hit = tuple(v + a - b for v, a, b in zip(hit, base, spec.source_pos_m))
+            return predict_rendered_click(self.model, evaluator, spec, world_hit, base)
+        finally:
+            os.chdir(cwd)
+            if evaluator is not None:
+                evaluator.close()
+
+
+def compute_studio3d_belief_view(
+    payload: dict[str, Any], *, studio3d_dir: Path, studio_vision: StudioVision | None = None
+) -> dict[str, Any]:
     """Compute trust-weighted 4-stage PoF, epistemic uncertainty, height ribbon & counterfactuals."""
     from webar_bbo.belief_view import compute_belief_view
     from webar_bbo.protocol import SkillParams
@@ -811,17 +876,29 @@ def compute_studio3d_belief_view(payload: dict[str, Any], *, studio3d_dir: Path)
 
     ckpt_path = studio3d_dir / "models" / "stage_wm_portable.json"
     wm = _get_cached_portable_wm(ckpt_path)
+    vision_pred = payload.get("vision_pred") if isinstance(payload.get("vision_pred"), dict) else None
+    vision_status = "configured" if studio_vision else "disabled"
+    if studio_vision and payload.get("vision_hit_m") is not None:
+        try:
+            vision_pred = studio_vision.predict(spec, payload["vision_hit_m"])
+        except (ValueError, RuntimeError, OSError) as exc:
+            vision_pred = None
+            vision_status = "unavailable"
+            print(f"Studio grounding unavailable: {exc}", flush=True)
+        else:
+            vision_status = "rendered_rgb"
     out = compute_belief_view(
         wm,
         spec,
         params,
         wm_stage_trust=payload.get("wm_stage_trust"),
         contact_mode_pref=str(payload.get("contact_mode_pref") or "any"),
-        vision_pred=payload.get("vision_pred") if isinstance(payload.get("vision_pred"), dict) else None,
+        vision_pred=vision_pred,
         last_surprise=payload.get("last_surprise") if isinstance(payload.get("last_surprise"), dict) else None,
         hard_bounds=payload.get("hard_bounds") if isinstance(payload.get("hard_bounds"), dict) else None,
     )
     out["status"] = "ok" if wm is not None else "no_checkpoint"
+    out["grounding_summary"]["vision_status"] = vision_status
     return out
 
 
@@ -870,8 +947,22 @@ def make_handler(
     route_a_cam_dir: Path = DEFAULT_ROUTE_A_CAM_DIR,
     studio3d_dir: Path = DEFAULT_STUDIO3D_DIR,
     stage_iii_dir: Path = DEFAULT_STAGE_III_DIR,
+    studio_vision: StudioVision | None = None,
+    hri_rehearsal_dir: Path | None = None,
+    hri_backdrop_dir: Path | None = None,
 ) -> type[SimpleHTTPRequestHandler]:
     """Bind pilot_dir, web_dir & robocoin split dirs into a thread-safe HTTP handler."""
+    pilot_dir = pilot_dir.resolve()
+    web_dir = web_dir.resolve()
+    route_a_cam_dir = route_a_cam_dir.resolve()
+    studio3d_dir = studio3d_dir.resolve()
+    stage_iii_dir = stage_iii_dir.resolve()
+    backdrop = load_backdrop(hri_backdrop_dir) if hri_backdrop_dir else None
+    rehearsal = HriRehearsal(hri_rehearsal_dir.resolve(), backdrop=backdrop) if hri_rehearsal_dir else None
+    backdrop_files = {}
+    if rehearsal and backdrop:
+        config = backdrop.client_config()
+        backdrop_files = {config["splat_url"]: backdrop.splat, config["photo_url"]: backdrop.photo}
     split_dirs = {
         "demo5": robocoin_dir.resolve(),
         "formal10": formal10_dir.resolve(),
@@ -885,6 +976,10 @@ def make_handler(
     class WebARPilotHandler(SimpleHTTPRequestHandler):
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             super().__init__(*args, directory=str(web_dir), **kwargs)
+
+        def translate_path(self, path: str) -> str:
+            file = backdrop_files.get(urlparse(path).path)
+            return str(file) if file else super().translate_path(path)
 
         def end_headers(self) -> None:
             self.send_header("Cache-Control", "no-store")
@@ -1055,8 +1150,9 @@ def make_handler(
                 "/api/studio3d/belief_view",
                 "/api/studio3d/semlang_compile",
                 "/api/studio3d/interactions",
+                "/api/studio3d/rehearsal",
             )
-            if parsed.path not in valid_posts:
+            if parsed.path not in valid_posts or (parsed.path == "/api/studio3d/rehearsal" and rehearsal is None):
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint {parsed.path}"})
                 return
             try:
@@ -1083,7 +1179,7 @@ def make_handler(
                 elif parsed.path == "/api/studio3d/predict_wm":
                     result = predict_studio3d_world_model(payload, studio3d_dir=studio3d_dir)
                 elif parsed.path == "/api/studio3d/belief_view":
-                    result = compute_studio3d_belief_view(payload, studio3d_dir=studio3d_dir)
+                    result = compute_studio3d_belief_view(payload, studio3d_dir=studio3d_dir, studio_vision=studio_vision)
                 elif parsed.path == "/api/studio3d/semlang_compile":
                     result = compile_studio3d_semlang(payload, studio3d_dir=studio3d_dir)
                     record_studio3d_interaction(
@@ -1093,6 +1189,8 @@ def make_handler(
                     )
                 elif parsed.path == "/api/studio3d/interactions":
                     result = record_studio3d_interaction(payload, stage_iii_dir=stage_iii_dir)
+                elif parsed.path == "/api/studio3d/rehearsal":
+                    result = rehearsal.advance(payload)
                 else:
                     result = record_webar_ui_trial(payload, pilot_dir=pilot_dir)
                 self._send_json(HTTPStatus.OK, result)
@@ -1121,13 +1219,23 @@ def main() -> None:
         help="Prepared RoboCOIN formal10 unseen media dir",
     )
     parser.add_argument("--open", action="store_true", help="Open browser tab after startup")
+    parser.add_argument("--studio3d-dir", type=Path, default=DEFAULT_STUDIO3D_DIR)
+    parser.add_argument("--studio3d-autobio-dir", type=Path, help="Enable live Studio RGB grounding with AutoBio")
+    parser.add_argument("--hri-rehearsal-dir", type=Path, help="Enable synthetic HRI rehearsal and store its logs here")
+    parser.add_argument("--hri-backdrop-dir", type=Path, help="Use a registered image and Gaussian splat from scene.json")
     args = parser.parse_args()
+    if args.hri_backdrop_dir and not args.hri_rehearsal_dir:
+        parser.error("--hri-backdrop-dir requires --hri-rehearsal-dir")
 
     handler_cls = make_handler(
         args.pilot_dir,
         args.web_dir,
         robocoin_dir=args.robocoin_dir,
         formal10_dir=args.formal10_dir,
+        studio3d_dir=args.studio3d_dir.resolve(),
+        studio_vision=StudioVision(args.studio3d_autobio_dir, args.studio3d_dir) if args.studio3d_autobio_dir else None,
+        hri_rehearsal_dir=args.hri_rehearsal_dir,
+        hri_backdrop_dir=args.hri_backdrop_dir,
     )
     server = ThreadingHTTPServer((args.host, args.port), handler_cls)
     url = f"http://{args.host}:{args.port}/"

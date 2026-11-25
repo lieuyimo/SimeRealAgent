@@ -26,6 +26,8 @@ EXPECTED_V3_SOURCES: list[str] = [
     "figures/fig1_webar_bbo_loop.tex",
     "figures/fig2_stage_credit_and_prior.tex",
     "figures/robocoin_replay.jpg",
+    "figures/belief_web.png",
+    "figures/belief_viser.png",
     "figures/fig1_world_model_stage_eval.pdf",
     "figures/fig2_vision_grounding_parallax.pdf",
     "figures/fig3_closed_loop_ood_comparison.pdf",

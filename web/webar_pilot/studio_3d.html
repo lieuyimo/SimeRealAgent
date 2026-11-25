@@ -9,7 +9,8 @@
     .studio-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; max-width: 1440px; margin: 16px auto; padding: 0 16px; }
     .panel-card { background: #ffffff; border: 1px solid #d7e0ea; border-radius: 10px; padding: 14px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); }
     .canvas-wrap { position: relative; background: #0f172a; border-radius: 8px; overflow: hidden; }
-    #studioCanvas { width: 100%; height: auto; display: block; cursor: crosshair; }
+    #studioCanvas { position: relative; width: 100%; height: auto; display: block; cursor: crosshair; }
+    .studio-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .control-row { display: grid; grid-template-columns: 150px 1fr 64px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .btn-primary { background: #1d4ed8; color: #fff; border: none; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
@@ -29,6 +30,20 @@
     .cf-card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px; font-size: 11px; }
     .cf-card-rec { border-color: #2563eb; background: #eff6ff; }
     .warn-chip { display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 999px; padding: 1px 7px; font-size: 11px; margin: 2px 4px 2px 0; }
+    #rehearsalPanel { margin: 16px auto; width: min(880px, calc(100% - 32px)); }
+    #rehearsalPanel button, #rehearsalPanel input { margin: 4px; }
+    #rehearsalRatings label { display: inline-block; margin: 4px 8px 4px 0; }
+    #rehearsalRatings input { width: 4em; }
+    .rehearsal .studio-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+    .rehearsal header, .rehearsal #sceneToolbar { display: none !important; }
+    .rehearsal:not(.round-active) .studio-grid,
+    .rehearsal .studio-grid > section:last-child > :not(#beliefPanel),
+    .rehearsal #beliefPanel .btn-row, .rehearsal #clickReadout { display: none; }
+    .rehearsal:not(.show-belief) .studio-grid > section:last-child { visibility: hidden; }
+    @media (max-width: 720px) {
+      .rehearsal .studio-grid { grid-template-columns: minmax(0, 1fr); }
+      .rehearsal:not(.show-belief) .studio-grid > section:last-child { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -44,9 +59,39 @@
     </div>
   </header>
 
+  <section class="panel-card" id="rehearsalPanel" hidden>
+    <h1>Spatial guidance rehearsal</h1>
+    <form id="rehearsalJoin">
+      <label>Rehearsal code <input id="rehearsalCode" required pattern="R[0-9]{3}" placeholder="R000" autocomplete="off" /></label>
+      <button class="btn-primary">Open session</button>
+    </form>
+    <p id="rehearsalStatus" role="status">Use a rehearsal code assigned for this software check.</p>
+    <button id="rehearsalStart" class="btn-primary" type="button" hidden>Start round</button>
+    <div id="rehearsalActions" hidden>
+      <p>Place the gripper in the yellow band on the source tube. Click to indicate a grasp.</p>
+      <span id="rehearsalCameraHelp"></span>
+      <span id="rehearsalClock" aria-label="Time remaining"></span>
+      <div class="btn-row">
+        <button id="rehearsalRealign" class="btn-secondary" type="button">Realign</button>
+        <button id="rehearsalRepick" class="btn-secondary" type="button">Repick</button>
+        <button id="rehearsalStop" class="btn-secondary" type="button">End round</button>
+      </div>
+    </div>
+    <form id="rehearsalRatings" hidden>
+      <p>Rate each aspect from 0 to 100. For performance, 0 means perfect and 100 means failure.</p>
+      <label>Mental demand <input name="mental" type="number" min="0" max="100" required /></label>
+      <label>Physical demand <input name="physical" type="number" min="0" max="100" required /></label>
+      <label>Temporal demand <input name="temporal" type="number" min="0" max="100" required /></label>
+      <label>Performance <input name="performance" type="number" min="0" max="100" required /></label>
+      <label>Effort <input name="effort" type="number" min="0" max="100" required /></label>
+      <label>Frustration <input name="frustration" type="number" min="0" max="100" required /></label>
+      <button class="btn-primary">Save ratings</button>
+    </form>
+  </section>
+
   <main class="studio-grid">
     <section class="panel-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+      <div id="sceneToolbar" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
         <div>
           <span class="badge" id="sceneIdBadge">preset_cluttered_wet_s0</span>
           <span class="badge badge-ok" id="beliefActionBadge" style="margin-left:4px;">PROCEED</span>
@@ -66,6 +111,8 @@
         </div>
       </div>
       <div class="canvas-wrap">
+        <img class="studio-backdrop" id="studioFixedImage" alt="" hidden />
+        <canvas class="studio-backdrop" id="studioSplatCanvas" hidden></canvas>
         <canvas id="studioCanvas" width="840" height="560"></canvas>
       </div>
       <div class="telemetry-box" id="clickReadout">Click anywhere on the 3D centrifuge tube assembly to compute exact ray-cylinder vs. planar-raycast 3D coordinates (mm).</div>
@@ -186,6 +233,16 @@
       <div class="telemetry-box" id="studioStatus">Studio ready. Stage I frozen logs isolated.</div>
     </section>
   </main>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./splat_runtime/node_modules/three/build/three.module.js",
+        "three/addons/": "./splat_runtime/node_modules/three/examples/jsm/",
+        "@sparkjsdev/spark": "./splat_runtime/node_modules/@sparkjsdev/spark/dist/spark.module.min.js"
+      }
+    }
+  </script>
+  <script src="hri_rehearsal.js"></script>
   <script src="studio_3d.js"></script>
 </body>
 </html>

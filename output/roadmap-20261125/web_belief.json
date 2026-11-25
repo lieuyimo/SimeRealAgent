@@ -1,0 +1,385 @@
+{
+  "status": "ok",
+  "model_loaded": true,
+  "scene_id": "preset_cluttered_wet_s0",
+  "contact_mode_pref": "any",
+  "contact_zone": "cap_top_envelope",
+  "wm_stage_trust": {
+    "grasp": 1,
+    "lift": 1,
+    "transport": 1,
+    "insert": 1
+  },
+  "grounding_summary": {
+    "drift_offset_mm": 26,
+    "pnp_reproj_err_px": 1.6,
+    "vision_p_drift": 0.638,
+    "vision_h_pred_mm": 122.609,
+    "vision_sigma_h_mm": 7.962,
+    "wm_drift_suspected": false,
+    "grounding_risk_level": "high",
+    "vision_status": "rendered_rgb"
+  },
+  "ood_warnings": [],
+  "recommended_action": "REALIGN",
+  "recommendation_reason": "Vision flags grounding drift (p=0.64, PnP=1.6 px). Inspect alignment before executing the candidate.",
+  "counterfactuals": {
+    "current": {
+      "params": {
+        "grasp_height": 0.104,
+        "approach_offset": 0.055,
+        "grip_width": 0.016,
+        "lift_speed": 0.15,
+        "pre_place_height": 0.19,
+        "insert_speed": 0.14,
+        "release_height": 0.006
+      },
+      "executed_params": {
+        "grasp_height": 0.13,
+        "approach_offset": 0.055,
+        "grip_width": 0.016,
+        "lift_speed": 0.15,
+        "pre_place_height": 0.19,
+        "insert_speed": 0.14,
+        "release_height": 0.006
+      },
+      "raw_stage_pof": {
+        "grasp": 0.4874,
+        "lift": 0.9673,
+        "transport": 0.8584,
+        "insert": 0.1515
+      },
+      "eff_stage_pof": {
+        "grasp": 0.4874,
+        "lift": 0.9673,
+        "transport": 0.8584,
+        "insert": 0.1515
+      },
+      "raw_joint_pof": 0.0613,
+      "eff_joint_pof": 0.0613,
+      "stage_margin_mean": {
+        "grasp": -0.2394,
+        "lift": 0.1971,
+        "transport": 0.3393,
+        "insert": -0.7004
+      },
+      "stage_margin_std": {
+        "grasp": 0.1094,
+        "lift": 0.1226,
+        "transport": 0.1536,
+        "insert": 0.1661
+      },
+      "epistemic_std": 0.1379,
+      "objective_mean": -1.6021,
+      "bottleneck_stage": "insert",
+      "stage_colors_rgb": {
+        "grasp": [
+          221,
+          161,
+          23
+        ],
+        "lift": [
+          20,
+          184,
+          127
+        ],
+        "transport": [
+          35,
+          183,
+          119
+        ],
+        "insert": [
+          240,
+          88,
+          56
+        ]
+      },
+      "tele_pred": {
+        "pred_grip_N": 29.51,
+        "pred_lift_rise_mm": 169.47,
+        "pred_lift_slip_mm": 12.45,
+        "pred_barrier_N": 0,
+        "pred_rack_N": 8.34,
+        "pred_tilt_deg": 10.22,
+        "pred_horiz_err_mm": 156.4,
+        "pred_z_dev_mm": 11.34
+      }
+    },
+    "realign": {
+      "params": {
+        "grasp_height": 0.12261,
+        "approach_offset": 0.055,
+        "grip_width": 0.016,
+        "lift_speed": 0.15,
+        "pre_place_height": 0.19,
+        "insert_speed": 0.14,
+        "release_height": 0.006
+      },
+      "delta_joint_pof": 0.1544,
+      "eff_joint_pof": 0.2157,
+      "epistemic_std": 0.1662,
+      "objective_mean": -1.0789,
+      "bottleneck_stage": "insert",
+      "eff_stage_pof": {
+        "grasp": 0.5924,
+        "lift": 0.9824,
+        "transport": 0.9648,
+        "insert": 0.3842
+      },
+      "summary": "Clear drift -> h=122.6mm (PoF 0.22, +0.15)"
+    },
+    "repick": {
+      "params": {
+        "grasp_height": 0.118,
+        "approach_offset": 0.055,
+        "grip_width": 0.018,
+        "lift_speed": 0.12,
+        "pre_place_height": 0.214,
+        "insert_speed": 0.14,
+        "release_height": 0.006
+      },
+      "delta_joint_pof": 0.2448,
+      "eff_joint_pof": 0.3061,
+      "epistemic_std": 0.1283,
+      "objective_mean": -0.8067,
+      "bottleneck_stage": "insert",
+      "eff_stage_pof": {
+        "grasp": 0.6826,
+        "lift": 0.9899,
+        "transport": 0.9918,
+        "insert": 0.4568
+      },
+      "changed_params": {
+        "grasp_height": {
+          "from": 0.104,
+          "to": 0.118
+        },
+        "grip_width": {
+          "from": 0.016,
+          "to": 0.018
+        },
+        "lift_speed": {
+          "from": 0.15,
+          "to": 0.12
+        },
+        "pre_place_height": {
+          "from": 0.19,
+          "to": 0.214
+        }
+      },
+      "summary": "h=118.0mm, pre=214mm (PoF 0.31, +0.24)"
+    }
+  },
+  "height_ribbon": [
+    {
+      "h_mm": 65,
+      "zone": "body_zone",
+      "raw_joint_pof": 0,
+      "eff_joint_pof": 0,
+      "grasp_pof": 0.0023,
+      "epistemic_std": 0.0475,
+      "pure_body_feasible": false,
+      "rgb": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "h_mm": 70,
+      "zone": "body_zone",
+      "raw_joint_pof": 0,
+      "eff_joint_pof": 0,
+      "grasp_pof": 0.0031,
+      "epistemic_std": 0.0472,
+      "pure_body_feasible": false,
+      "rgb": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "h_mm": 75,
+      "zone": "body_zone",
+      "raw_joint_pof": 0,
+      "eff_joint_pof": 0,
+      "grasp_pof": 0.0048,
+      "epistemic_std": 0.047,
+      "pure_body_feasible": false,
+      "rgb": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "h_mm": 80,
+      "zone": "body_zone",
+      "raw_joint_pof": 0,
+      "eff_joint_pof": 0,
+      "grasp_pof": 0.0089,
+      "epistemic_std": 0.0473,
+      "pure_body_feasible": false,
+      "rgb": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "h_mm": 82,
+      "zone": "body_zone",
+      "raw_joint_pof": 0,
+      "eff_joint_pof": 0,
+      "grasp_pof": 0.0123,
+      "epistemic_std": 0.0477,
+      "pure_body_feasible": false,
+      "rgb": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "h_mm": 85,
+      "zone": "body_zone",
+      "raw_joint_pof": 0,
+      "eff_joint_pof": 0,
+      "grasp_pof": 0.022,
+      "epistemic_std": 0.0491,
+      "pure_body_feasible": false,
+      "rgb": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "h_mm": 90,
+      "zone": "body_zone",
+      "raw_joint_pof": 0,
+      "eff_joint_pof": 0,
+      "grasp_pof": 0.0758,
+      "epistemic_std": 0.0584,
+      "pure_body_feasible": false,
+      "rgb": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "h_mm": 95,
+      "zone": "body_zone",
+      "raw_joint_pof": 0.0001,
+      "eff_joint_pof": 0.0001,
+      "grasp_pof": 0.2792,
+      "epistemic_std": 0.093,
+      "pure_body_feasible": false,
+      "rgb": [
+        239,
+        68,
+        68
+      ]
+    },
+    {
+      "h_mm": 100,
+      "zone": "body_zone",
+      "raw_joint_pof": 0.0053,
+      "eff_joint_pof": 0.0053,
+      "grasp_pof": 0.5905,
+      "epistemic_std": 0.1435,
+      "pure_body_feasible": false,
+      "rgb": [
+        239,
+        69,
+        68
+      ]
+    },
+    {
+      "h_mm": 105,
+      "zone": "body_zone",
+      "raw_joint_pof": 0.1857,
+      "eff_joint_pof": 0.1857,
+      "grasp_pof": 0.7355,
+      "epistemic_std": 0.1675,
+      "pure_body_feasible": false,
+      "rgb": [
+        241,
+        92,
+        53
+      ]
+    },
+    {
+      "h_mm": 110,
+      "zone": "cap_zone",
+      "raw_joint_pof": 0.1603,
+      "eff_joint_pof": 0.1603,
+      "grasp_pof": 0.7489,
+      "epistemic_std": 0.1225,
+      "pure_body_feasible": false,
+      "rgb": [
+        240,
+        89,
+        55
+      ]
+    },
+    {
+      "h_mm": 115,
+      "zone": "cap_zone",
+      "raw_joint_pof": 0.2294,
+      "eff_joint_pof": 0.2294,
+      "grasp_pof": 0.7036,
+      "epistemic_std": 0.1362,
+      "pure_body_feasible": false,
+      "rgb": [
+        241,
+        98,
+        49
+      ]
+    },
+    {
+      "h_mm": 120,
+      "zone": "cap_top_envelope",
+      "raw_joint_pof": 0.2665,
+      "eff_joint_pof": 0.2665,
+      "grasp_pof": 0.6326,
+      "epistemic_std": 0.1649,
+      "pure_body_feasible": false,
+      "rgb": [
+        241,
+        103,
+        46
+      ]
+    },
+    {
+      "h_mm": 125,
+      "zone": "cap_top_envelope",
+      "raw_joint_pof": 0.1475,
+      "eff_joint_pof": 0.1475,
+      "grasp_pof": 0.5562,
+      "epistemic_std": 0.1625,
+      "pure_body_feasible": false,
+      "rgb": [
+        240,
+        87,
+        56
+      ]
+    },
+    {
+      "h_mm": 130,
+      "zone": "cap_top_envelope",
+      "raw_joint_pof": 0.0613,
+      "eff_joint_pof": 0.0613,
+      "grasp_pof": 0.4874,
+      "epistemic_std": 0.1379,
+      "pure_body_feasible": false,
+      "rgb": [
+        240,
+        76,
+        63
+      ]
+    }
+  ]
+}

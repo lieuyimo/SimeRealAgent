@@ -370,6 +370,8 @@ class _QwenJsonClient:
     ) -> dict[str, Any]:
         assert_no_oracle_leak(user_payload)
         self.calls += 1
+        started = time.perf_counter()
+        initial_prompt, initial_completion = self.prompt_tokens, self.completion_tokens
         payload: dict[str, Any] = {
             "model": self.model,
             "seed": self.seed + self.calls,
@@ -390,6 +392,14 @@ class _QwenJsonClient:
         }
         if self.disable_thinking:
             payload["chat_template_kwargs"] = {"enable_thinking": False}
+
+        def record_metrics() -> dict[str, Any]:
+            return {
+                "schema": schema_name,
+                "elapsed_ms": round(1000 * (time.perf_counter() - started), 2),
+                "prompt_tokens": self.prompt_tokens - initial_prompt,
+                "completion_tokens": self.completion_tokens - initial_completion,
+            }
 
         last_err: str | None = None
         for base in self.base_urls:
@@ -415,7 +425,7 @@ class _QwenJsonClient:
                 norm = normalize_fn(parsed)
                 if norm.get("_downgraded"):
                     self.downgrade_count += 1
-                self.trace.append({"schema": schema_name, "finish_reason": finish_reason, **norm})
+                self.trace.append({**record_metrics(), "finish_reason": finish_reason, **norm})
                 return norm
             except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:
                 last_err = f"{type(exc).__name__}(finish_reason={finish_reason}): {exc}"
@@ -424,7 +434,7 @@ class _QwenJsonClient:
         self.api_error_count += 1
         self.fallback_count += 1
         fb = fallback_fn(last_err or "all_endpoints_failed")
-        self.trace.append({"schema": schema_name, **fb})
+        self.trace.append({**record_metrics(), **fb})
         return fb
 
     def stats(self) -> dict[str, Any]:
@@ -436,6 +446,10 @@ class _QwenJsonClient:
             "downgrade_count": self.downgrade_count,
             "prompt_tokens": self.prompt_tokens,
             "completion_tokens": self.completion_tokens,
+            "per_decision": [
+                {k: entry.get(k) for k in ("schema", "elapsed_ms", "prompt_tokens", "completion_tokens", "_used_fallback", "_downgraded")}
+                for entry in self.trace
+            ],
         }
 
 
@@ -1310,6 +1324,7 @@ def run_stage_iii_agentic_episode(
     human_budget: int = 0,
     seed: int = 0,
     on_trial: Callable[[dict[str, Any]], None] | None = None,
+    required_bounds: dict[str, tuple[float, float]] | None = None,
 ) -> dict[str, Any]:
     """Run one Stage III 7D closed-loop episode across Suite 1 / Suite 2 / Suite 3 modes."""
     valid_modes = {
@@ -1328,10 +1343,25 @@ def run_stage_iii_agentic_episode(
     rng = random.Random(seed)
     scene_feat = scene_spec.feature_vector()
 
+    global_bounds = dict(PARAM_BOUNDS)
+    for name, (low, high) in (required_bounds or {}).items():
+        lower, upper = PARAM_BOUNDS[name]
+        if not lower <= low < high <= upper:
+            raise ValueError(f"Invalid required bound for {name}: {(low, high)}")
+        global_bounds[name] = low, high
+
+    def constrain(bounds: dict[str, tuple[float, float]]) -> dict[str, tuple[float, float]]:
+        for name, (low, high) in (required_bounds or {}).items():
+            preferred_low, preferred_high = bounds[name]
+            fitted = max(low, preferred_low), min(high, preferred_high)
+            # A disjoint language hint cannot relax a task constraint.
+            bounds[name] = fitted if fitted[1] - fitted[0] >= 0.0001 else (low, high)
+        return bounds
+
     active_hints = copy.deepcopy(initial_hints)
     compiled_bounds, valid_hints = compile_webar_hints_to_prior(active_hints, min_confidence_for_hard_bounds=0.35)
     agent_bound_overrides: dict[str, tuple[float, float]] = {}
-    eff_bounds = _compose_effective_bounds(compiled_bounds, agent_bound_overrides)
+    eff_bounds = constrain(_compose_effective_bounds(compiled_bounds, agent_bound_overrides))
     seed_center = _seed_center_from_hints(valid_hints)
     wm_stage_trust: dict[StageName, float] = dict(initial_wm_trust) if initial_wm_trust else {st: 1.0 for st in StageName}
 
@@ -1379,7 +1409,7 @@ def run_stage_iii_agentic_episode(
                     bounds_dict=eff_bounds,
                     local_centers=[seed_center] if seed_center else None,
                 )
-                glo_box = sample_candidates(128, len(PARAM_NAMES), rng, bounds_dict=PARAM_BOUNDS)
+                glo_box = sample_candidates(128, len(PARAM_NAMES), rng, bounds_dict=global_bounds)
                 ranked, _ = _rank_candidates_trust_weighted(
                     wm,
                     scene_feat,
@@ -1556,7 +1586,7 @@ def run_stage_iii_agentic_episode(
                     compiled_bounds, valid_hints = compile_webar_hints_to_prior(
                         active_hints, min_confidence_for_hard_bounds=0.35
                     )
-                    eff_bounds = _compose_effective_bounds(compiled_bounds, agent_bound_overrides)
+                    eff_bounds = constrain(_compose_effective_bounds(compiled_bounds, agent_bound_overrides))
                     seed_center = _seed_center_from_hints(valid_hints)
                     if agent_bound_overrides:
                         adj_center = list(seed_center) if seed_center else [0.5] * len(PARAM_NAMES)
@@ -1607,7 +1637,7 @@ def run_stage_iii_agentic_episode(
                         active_hints, min_confidence_for_hard_bounds=0.35
                     )
                     eff_bounds = _compose_effective_bounds(compiled_bounds, selected_bounds)
-                    eff_bounds = _compose_effective_bounds(eff_bounds, agent_bound_overrides)
+                    eff_bounds = constrain(_compose_effective_bounds(eff_bounds, agent_bound_overrides))
                     seed_center = _seed_center_from_hints(valid_hints)
                     if best_hyp.get("anchor_mode") == "farthest_from_failure":
                         anchor_u = select_farthest_anchor(X, eff_bounds, rng)
@@ -1675,6 +1705,9 @@ def run_stage_iii_agentic_episode(
                         u_next = u
 
         params = SkillParams.from_unit(u_next)
+        if any(not low - 1e-9 <= getattr(params, name) <= high + 1e-9
+               for name, (low, high) in (required_bounds or {}).items()):
+            raise RuntimeError("Candidate violates a mandatory search bound")
         pred_before = wm.predict(scene_feat, u_next) if wm is not None else None
         res = evaluator.evaluate(ctx, params, is_verification=is_verify)
         tele = getattr(evaluator, "last_telemetry", None)
@@ -1693,7 +1726,7 @@ def run_stage_iii_agentic_episode(
             if active_hints:
                 active_hints = update_hint_reliabilities(active_hints, params, res)
                 compiled_bounds, valid_hints = compile_webar_hints_to_prior(active_hints, min_confidence_for_hard_bounds=0.35)
-                eff_bounds = _compose_effective_bounds(compiled_bounds, agent_bound_overrides)
+                eff_bounds = constrain(_compose_effective_bounds(compiled_bounds, agent_bound_overrides))
                 seed_center = _seed_center_from_hints(valid_hints)
 
         if pred_before is not None:
@@ -1761,9 +1794,6 @@ def run_stage_iii_agentic_episode(
         "prompt_tokens": 0,
         "completion_tokens": 0,
     }
-    if initial_llm_stats:
-        for k in llm_stats:
-            llm_stats[k] += int(initial_llm_stats.get(k, 0))
     active_client: _QwenJsonClient | None = None
     if mode == "qwen_verified_wm" and spoken_verifier is not None:
         active_client = spoken_verifier.client
@@ -1771,10 +1801,11 @@ def run_stage_iii_agentic_episode(
         active_client = naive_parser.client
     elif mode == "qwen_impact_wm" and impact_agent is not None:
         active_client = impact_agent.client
-    if active_client is not None:
-        cstats = active_client.stats()
-        for k in llm_stats:
-            llm_stats[k] += int(cstats.get(k, 0))
+    reported_stats = [initial_llm_stats or {}, active_client.stats() if active_client else {}]
+    for key in llm_stats:
+        llm_stats[key] = sum(int(report.get(key, 0)) for report in reported_stats)
+    llm_stats["per_decision"] = [decision for report in reported_stats for decision in report.get("per_decision", [])]
+    llm_stats["model"] = next((report["model"] for report in reported_stats if "model" in report), None)
 
     return {
         "env_seed": scene_spec.env_seed,

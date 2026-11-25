@@ -1,0 +1,4846 @@
+{
+  "suite": "suite1_semlang",
+  "model": "qwen38",
+  "body_only": true,
+  "cryo_collar": false,
+  "env_seeds": [
+    1,
+    126
+  ],
+  "scenarios": [
+    "negated_combined"
+  ],
+  "budget": 12,
+  "aggregates": {
+    "nolang_wm": {
+      "count": 2,
+      "successes": 2,
+      "mean_first_success_trial": 5.0,
+      "mean_capped_round": 5.0,
+      "mean_best_objective": 0.4027,
+      "total_human_queries": 0,
+      "total_realign_calls": 0,
+      "total_override_calls": 0,
+      "total_impact_refines": 0,
+      "total_runtime_errors": 0,
+      "total_llm_calls": 0,
+      "total_llm_fallbacks": 0,
+      "total_llm_errors": 0,
+      "total_llm_downgrades": 0,
+      "total_prompt_tokens": 0,
+      "total_completion_tokens": 0
+    },
+    "regex_wm": {
+      "count": 2,
+      "successes": 0,
+      "mean_first_success_trial": null,
+      "mean_capped_round": 13.0,
+      "mean_best_objective": null,
+      "total_human_queries": 0,
+      "total_realign_calls": 0,
+      "total_override_calls": 0,
+      "total_impact_refines": 0,
+      "total_runtime_errors": 0,
+      "total_llm_calls": 0,
+      "total_llm_fallbacks": 0,
+      "total_llm_errors": 0,
+      "total_llm_downgrades": 0,
+      "total_prompt_tokens": 0,
+      "total_completion_tokens": 0
+    },
+    "qwen_semlang_wm": {
+      "count": 2,
+      "successes": 2,
+      "mean_first_success_trial": 2.0,
+      "mean_capped_round": 2.0,
+      "mean_best_objective": 0.4387,
+      "total_human_queries": 0,
+      "total_realign_calls": 0,
+      "total_override_calls": 0,
+      "total_impact_refines": 0,
+      "total_runtime_errors": 0,
+      "total_llm_calls": 2,
+      "total_llm_fallbacks": 0,
+      "total_llm_errors": 0,
+      "total_llm_downgrades": 0,
+      "total_prompt_tokens": 2204,
+      "total_completion_tokens": 1158
+    }
+  },
+  "by_scenario": {
+    "negated_combined": {
+      "nolang_wm": {
+        "count": 2,
+        "successes": 2,
+        "mean_first_success_trial": 5.0,
+        "mean_capped_round": 5.0,
+        "mean_best_objective": 0.4027,
+        "total_human_queries": 0,
+        "total_realign_calls": 0,
+        "total_override_calls": 0,
+        "total_impact_refines": 0,
+        "total_runtime_errors": 0,
+        "total_llm_calls": 0,
+        "total_llm_fallbacks": 0,
+        "total_llm_errors": 0,
+        "total_llm_downgrades": 0,
+        "total_prompt_tokens": 0,
+        "total_completion_tokens": 0
+      },
+      "regex_wm": {
+        "count": 2,
+        "successes": 0,
+        "mean_first_success_trial": null,
+        "mean_capped_round": 13.0,
+        "mean_best_objective": null,
+        "total_human_queries": 0,
+        "total_realign_calls": 0,
+        "total_override_calls": 0,
+        "total_impact_refines": 0,
+        "total_runtime_errors": 0,
+        "total_llm_calls": 0,
+        "total_llm_fallbacks": 0,
+        "total_llm_errors": 0,
+        "total_llm_downgrades": 0,
+        "total_prompt_tokens": 0,
+        "total_completion_tokens": 0
+      },
+      "qwen_semlang_wm": {
+        "count": 2,
+        "successes": 2,
+        "mean_first_success_trial": 2.0,
+        "mean_capped_round": 2.0,
+        "mean_best_objective": 0.4387,
+        "total_human_queries": 0,
+        "total_realign_calls": 0,
+        "total_override_calls": 0,
+        "total_impact_refines": 0,
+        "total_runtime_errors": 0,
+        "total_llm_calls": 2,
+        "total_llm_fallbacks": 0,
+        "total_llm_errors": 0,
+        "total_llm_downgrades": 0,
+        "total_prompt_tokens": 2204,
+        "total_completion_tokens": 1158
+      }
+    }
+  },
+  "per_slot": [
+    {
+      "env_seed": 1,
+      "scenario": "negated_combined",
+      "utterance": "Raised ~19 cm center barrier plus frosty heavy vial today: do not skim low over the divider, do not squeeze loosely on the wet barrel, and do not pull fast during initial lift.",
+      "nolang_wm": {
+        "env_seed": 1,
+        "scene_id": "stage3_wm_s1",
+        "mode": "nolang_wm",
+        "final_success": true,
+        "first_success_trial": 2,
+        "best_feasible_objective": 0.3931,
+        "verified_best": true,
+        "human_queries_used": 0,
+        "realign_calls": 0,
+        "repick_calls": 0,
+        "override_calls": 0,
+        "impact_refines": 0,
+        "wm_surprise_flags": 0,
+        "runtime_error_count": 0,
+        "wm_stage_trust": {
+          "grasp": 1.0,
+          "lift": 1.0,
+          "transport": 1.0,
+          "insert": 1.0
+        },
+        "llm_stats": {
+          "calls": 0,
+          "fallback_count": 0,
+          "api_error_count": 0,
+          "downgrade_count": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "per_decision": [],
+          "model": null
+        },
+        "llm_decisions": [],
+        "wall_sec": 101.45,
+        "trials": [
+          {
+            "trial_index": 1,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07024,
+              "approach_offset": 0.11916,
+              "grip_width": 0.05,
+              "lift_speed": 0.50643,
+              "pre_place_height": 0.07663,
+              "insert_speed": 0.24922,
+              "release_height": 0.0226
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 2,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3714,
+            "params": {
+              "grasp_height": 0.0818,
+              "approach_offset": 0.0624,
+              "grip_width": 0.01794,
+              "lift_speed": 0.0613,
+              "pre_place_height": 0.20762,
+              "insert_speed": 0.08905,
+              "release_height": 0.00545
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 3,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3931,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.10203,
+              "grip_width": 0.01607,
+              "lift_speed": 0.05315,
+              "pre_place_height": 0.19687,
+              "insert_speed": 0.12811,
+              "release_height": 0.00342
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 4,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.6,
+            "params": {
+              "grasp_height": 0.07245,
+              "approach_offset": 0.07227,
+              "grip_width": 0.012,
+              "lift_speed": 0.08162,
+              "pre_place_height": 0.17908,
+              "insert_speed": 0.11555,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [
+              "WM_MISMATCH_TRANSPORT:wm_p=0.84,pred_bar_N=3.5,obs_bar_N=55.6,obs_slip_mm=1053.5,tried_pre_place=0.1791,tried_grip_width=0.0120"
+            ],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 5,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3295,
+            "params": {
+              "grasp_height": 0.07274,
+              "approach_offset": 0.11782,
+              "grip_width": 0.01497,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.08587,
+              "release_height": 0.00459
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 6,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3823,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.09313,
+              "grip_width": 0.0185,
+              "lift_speed": 0.05432,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.15312,
+              "release_height": 0.00349
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 7,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.2979,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.10241,
+              "grip_width": 0.02064,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.19893,
+              "insert_speed": 0.11643,
+              "release_height": 0.00611
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 8,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3743,
+            "params": {
+              "grasp_height": 0.08171,
+              "approach_offset": 0.11289,
+              "grip_width": 0.0161,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.2131,
+              "insert_speed": 0.08873,
+              "release_height": 0.00228
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 9,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3872,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.1171,
+              "grip_width": 0.01387,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.14228,
+              "release_height": 0.00268
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 10,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.0351,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.0958,
+              "grip_width": 0.01785,
+              "lift_speed": 0.0723,
+              "pre_place_height": 0.20979,
+              "insert_speed": 0.02,
+              "release_height": 0.00955
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 11,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.6,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.11437,
+              "grip_width": 0.01746,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.16861,
+              "insert_speed": 0.21312,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [
+              "WM_MISMATCH_TRANSPORT:wm_p=0.67,pred_bar_N=3.3,obs_bar_N=56.6,obs_slip_mm=216.6,tried_pre_place=0.1686,tried_grip_width=0.0175"
+            ],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 12,
+            "action_taken": "VERIFY",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3931,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.10203,
+              "grip_width": 0.01607,
+              "lift_speed": 0.05315,
+              "pre_place_height": 0.19687,
+              "insert_speed": 0.12811,
+              "release_height": 0.00342
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          }
+        ],
+        "contact_audit": [
+          {
+            "trial_index": 1,
+            "params": {
+              "grasp_height": 0.07024,
+              "approach_offset": 0.11916,
+              "grip_width": 0.05,
+              "lift_speed": 0.50643,
+              "pre_place_height": 0.07663,
+              "insert_speed": 0.24922,
+              "release_height": 0.0226
+            },
+            "grasp_height_mm": 70.24,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 2,
+            "params": {
+              "grasp_height": 0.0818,
+              "approach_offset": 0.0624,
+              "grip_width": 0.01794,
+              "lift_speed": 0.0613,
+              "pre_place_height": 0.20762,
+              "insert_speed": 0.08905,
+              "release_height": 0.00545
+            },
+            "grasp_height_mm": 81.8,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3958,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.834,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3498,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3714,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 3,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.10203,
+              "grip_width": 0.01607,
+              "lift_speed": 0.05315,
+              "pre_place_height": 0.19687,
+              "insert_speed": 0.12811,
+              "release_height": 0.00342
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4005,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.014,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3535,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3931,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 4,
+            "params": {
+              "grasp_height": 0.07245,
+              "approach_offset": 0.07227,
+              "grip_width": 0.012,
+              "lift_speed": 0.08162,
+              "pre_place_height": 0.17908,
+              "insert_speed": 0.11555,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 72.45,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2011,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 6.18,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3199,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "transport",
+            "raw_objective_score": -1.6,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 5,
+            "params": {
+              "grasp_height": 0.07274,
+              "approach_offset": 0.11782,
+              "grip_width": 0.01497,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.08587,
+              "release_height": 0.00459
+            },
+            "grasp_height_mm": 72.74,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2465,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.707,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3935,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3295,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 6,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.09313,
+              "grip_width": 0.0185,
+              "lift_speed": 0.05432,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.15312,
+              "release_height": 0.00349
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4236,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.992,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3712,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3823,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 7,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.10241,
+              "grip_width": 0.02064,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.19893,
+              "insert_speed": 0.11643,
+              "release_height": 0.00611
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3525,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.747,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3366,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.2979,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 8,
+            "params": {
+              "grasp_height": 0.08171,
+              "approach_offset": 0.11289,
+              "grip_width": 0.0161,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.2131,
+              "insert_speed": 0.08873,
+              "release_height": 0.00228
+            },
+            "grasp_height_mm": 81.71,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4140,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.101,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3757,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3743,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 9,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.1171,
+              "grip_width": 0.01387,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.14228,
+              "release_height": 0.00268
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4314,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.217,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3812,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3872,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 10,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.0958,
+              "grip_width": 0.01785,
+              "lift_speed": 0.0723,
+              "pre_place_height": 0.20979,
+              "insert_speed": 0.02,
+              "release_height": 0.00955
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3740,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.917,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3367,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "insert",
+            "raw_objective_score": -1.0351,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 11,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.11437,
+              "grip_width": 0.01746,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.16861,
+              "insert_speed": 0.21312,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3721,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.888,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3341,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "transport",
+            "raw_objective_score": -1.6,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 12,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.10203,
+              "grip_width": 0.01607,
+              "lift_speed": 0.05315,
+              "pre_place_height": 0.19687,
+              "insert_speed": 0.12811,
+              "release_height": 0.00342
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4005,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.014,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3535,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3931,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          }
+        ]
+      },
+      "regex_wm": {
+        "env_seed": 1,
+        "scene_id": "stage3_wm_s1",
+        "mode": "regex_wm",
+        "final_success": false,
+        "first_success_trial": null,
+        "best_feasible_objective": null,
+        "verified_best": false,
+        "human_queries_used": 0,
+        "realign_calls": 0,
+        "repick_calls": 0,
+        "override_calls": 0,
+        "impact_refines": 0,
+        "wm_surprise_flags": 0,
+        "runtime_error_count": 0,
+        "wm_stage_trust": {
+          "grasp": 1.0,
+          "lift": 1.0,
+          "transport": 1.0,
+          "insert": 1.0
+        },
+        "llm_stats": {
+          "calls": 0,
+          "fallback_count": 0,
+          "api_error_count": 0,
+          "downgrade_count": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "per_decision": [],
+          "model": null
+        },
+        "llm_decisions": [],
+        "wall_sec": 27.1,
+        "trials": [
+          {
+            "trial_index": 1,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07835,
+              "approach_offset": 0.07028,
+              "grip_width": 0.04817,
+              "lift_speed": 0.57763,
+              "pre_place_height": 0.03199,
+              "insert_speed": 0.15693,
+              "release_height": 0.03278
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 2,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.0708,
+              "approach_offset": 0.11909,
+              "grip_width": 0.04798,
+              "lift_speed": 0.58871,
+              "pre_place_height": 0.05293,
+              "insert_speed": 0.08258,
+              "release_height": 0.01311
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 3,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06903,
+              "approach_offset": 0.12383,
+              "grip_width": 0.05469,
+              "lift_speed": 0.49814,
+              "pre_place_height": 0.09844,
+              "insert_speed": 0.27182,
+              "release_height": 0.03341
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 4,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06842,
+              "approach_offset": 0.10749,
+              "grip_width": 0.04882,
+              "lift_speed": 0.41796,
+              "pre_place_height": 0.09846,
+              "insert_speed": 0.30094,
+              "release_height": 0.02212
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 5,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06912,
+              "approach_offset": 0.11104,
+              "grip_width": 0.04827,
+              "lift_speed": 0.40399,
+              "pre_place_height": 0.10382,
+              "insert_speed": 0.37441,
+              "release_height": 0.04895
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 6,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06801,
+              "approach_offset": 0.07927,
+              "grip_width": 0.05307,
+              "lift_speed": 0.48888,
+              "pre_place_height": 0.09598,
+              "insert_speed": 0.22574,
+              "release_height": 0.02316
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 7,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07375,
+              "approach_offset": 0.11913,
+              "grip_width": 0.04895,
+              "lift_speed": 0.48276,
+              "pre_place_height": 0.08579,
+              "insert_speed": 0.40351,
+              "release_height": 0.02742
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 8,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.0682,
+              "approach_offset": 0.11051,
+              "grip_width": 0.05338,
+              "lift_speed": 0.43482,
+              "pre_place_height": 0.10972,
+              "insert_speed": 0.20226,
+              "release_height": 0.02382
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 9,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.0717,
+              "approach_offset": 0.10483,
+              "grip_width": 0.05262,
+              "lift_speed": 0.5132,
+              "pre_place_height": 0.09585,
+              "insert_speed": 0.0567,
+              "release_height": 0.00828
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 10,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06822,
+              "approach_offset": 0.09736,
+              "grip_width": 0.052,
+              "lift_speed": 0.48503,
+              "pre_place_height": 0.09857,
+              "insert_speed": 0.13514,
+              "release_height": 0.01702
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 11,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.0718,
+              "approach_offset": 0.12111,
+              "grip_width": 0.04783,
+              "lift_speed": 0.51749,
+              "pre_place_height": 0.0927,
+              "insert_speed": 0.12503,
+              "release_height": 0.04671
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 12,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06947,
+              "approach_offset": 0.11887,
+              "grip_width": 0.05354,
+              "lift_speed": 0.50708,
+              "pre_place_height": 0.13322,
+              "insert_speed": 0.39995,
+              "release_height": 0.04864
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          }
+        ],
+        "contact_audit": [
+          {
+            "trial_index": 1,
+            "params": {
+              "grasp_height": 0.07835,
+              "approach_offset": 0.07028,
+              "grip_width": 0.04817,
+              "lift_speed": 0.57763,
+              "pre_place_height": 0.03199,
+              "insert_speed": 0.15693,
+              "release_height": 0.03278
+            },
+            "grasp_height_mm": 78.35,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 2,
+            "params": {
+              "grasp_height": 0.0708,
+              "approach_offset": 0.11909,
+              "grip_width": 0.04798,
+              "lift_speed": 0.58871,
+              "pre_place_height": 0.05293,
+              "insert_speed": 0.08258,
+              "release_height": 0.01311
+            },
+            "grasp_height_mm": 70.8,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 3,
+            "params": {
+              "grasp_height": 0.06903,
+              "approach_offset": 0.12383,
+              "grip_width": 0.05469,
+              "lift_speed": 0.49814,
+              "pre_place_height": 0.09844,
+              "insert_speed": 0.27182,
+              "release_height": 0.03341
+            },
+            "grasp_height_mm": 69.03,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 4,
+            "params": {
+              "grasp_height": 0.06842,
+              "approach_offset": 0.10749,
+              "grip_width": 0.04882,
+              "lift_speed": 0.41796,
+              "pre_place_height": 0.09846,
+              "insert_speed": 0.30094,
+              "release_height": 0.02212
+            },
+            "grasp_height_mm": 68.42,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 5,
+            "params": {
+              "grasp_height": 0.06912,
+              "approach_offset": 0.11104,
+              "grip_width": 0.04827,
+              "lift_speed": 0.40399,
+              "pre_place_height": 0.10382,
+              "insert_speed": 0.37441,
+              "release_height": 0.04895
+            },
+            "grasp_height_mm": 69.12,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 6,
+            "params": {
+              "grasp_height": 0.06801,
+              "approach_offset": 0.07927,
+              "grip_width": 0.05307,
+              "lift_speed": 0.48888,
+              "pre_place_height": 0.09598,
+              "insert_speed": 0.22574,
+              "release_height": 0.02316
+            },
+            "grasp_height_mm": 68.01,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 7,
+            "params": {
+              "grasp_height": 0.07375,
+              "approach_offset": 0.11913,
+              "grip_width": 0.04895,
+              "lift_speed": 0.48276,
+              "pre_place_height": 0.08579,
+              "insert_speed": 0.40351,
+              "release_height": 0.02742
+            },
+            "grasp_height_mm": 73.75,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 8,
+            "params": {
+              "grasp_height": 0.0682,
+              "approach_offset": 0.11051,
+              "grip_width": 0.05338,
+              "lift_speed": 0.43482,
+              "pre_place_height": 0.10972,
+              "insert_speed": 0.20226,
+              "release_height": 0.02382
+            },
+            "grasp_height_mm": 68.2,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 9,
+            "params": {
+              "grasp_height": 0.0717,
+              "approach_offset": 0.10483,
+              "grip_width": 0.05262,
+              "lift_speed": 0.5132,
+              "pre_place_height": 0.09585,
+              "insert_speed": 0.0567,
+              "release_height": 0.00828
+            },
+            "grasp_height_mm": 71.7,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 10,
+            "params": {
+              "grasp_height": 0.06822,
+              "approach_offset": 0.09736,
+              "grip_width": 0.052,
+              "lift_speed": 0.48503,
+              "pre_place_height": 0.09857,
+              "insert_speed": 0.13514,
+              "release_height": 0.01702
+            },
+            "grasp_height_mm": 68.22,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 11,
+            "params": {
+              "grasp_height": 0.0718,
+              "approach_offset": 0.12111,
+              "grip_width": 0.04783,
+              "lift_speed": 0.51749,
+              "pre_place_height": 0.0927,
+              "insert_speed": 0.12503,
+              "release_height": 0.04671
+            },
+            "grasp_height_mm": 71.8,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 12,
+            "params": {
+              "grasp_height": 0.06947,
+              "approach_offset": 0.11887,
+              "grip_width": 0.05354,
+              "lift_speed": 0.50708,
+              "pre_place_height": 0.13322,
+              "insert_speed": 0.39995,
+              "release_height": 0.04864
+            },
+            "grasp_height_mm": 69.47,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          }
+        ]
+      },
+      "qwen_semlang_wm": {
+        "env_seed": 1,
+        "scene_id": "stage3_wm_s1",
+        "mode": "qwen_semlang_wm",
+        "final_success": true,
+        "first_success_trial": 3,
+        "best_feasible_objective": 0.4436,
+        "verified_best": true,
+        "human_queries_used": 0,
+        "realign_calls": 0,
+        "repick_calls": 0,
+        "override_calls": 0,
+        "impact_refines": 0,
+        "wm_surprise_flags": 0,
+        "runtime_error_count": 0,
+        "wm_stage_trust": {
+          "grasp": 0.25,
+          "lift": 0.25,
+          "transport": 0.2,
+          "insert": 0.9
+        },
+        "llm_stats": {
+          "calls": 1,
+          "fallback_count": 0,
+          "api_error_count": 0,
+          "downgrade_count": 0,
+          "prompt_tokens": 1103,
+          "completion_tokens": 587,
+          "per_decision": [
+            {
+              "schema": "semlang_compile",
+              "elapsed_ms": 12596.73,
+              "prompt_tokens": 1103,
+              "completion_tokens": 587,
+              "_used_fallback": false,
+              "_downgraded": false
+            }
+          ],
+          "model": "qwen38"
+        },
+        "llm_decisions": [],
+        "wall_sec": 93.7,
+        "trials": [
+          {
+            "trial_index": 1,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.1382,
+            "params": {
+              "grasp_height": 0.07963,
+              "approach_offset": 0.14317,
+              "grip_width": 0.01348,
+              "lift_speed": 0.08566,
+              "pre_place_height": 0.20676,
+              "insert_speed": 0.10291,
+              "release_height": 0.00295
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [
+              "WM_MISMATCH_TRANSPORT:wm_p=0.91,pred_bar_N=2.6,obs_bar_N=0.0,obs_slip_mm=5.5,tried_pre_place=0.2068,tried_grip_width=0.0135"
+            ],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 2,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.1549,
+            "params": {
+              "grasp_height": 0.0766,
+              "approach_offset": 0.15837,
+              "grip_width": 0.01499,
+              "lift_speed": 0.07619,
+              "pre_place_height": 0.21086,
+              "insert_speed": 0.41989,
+              "release_height": 0.013
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [
+              "WM_MISMATCH_TRANSPORT:wm_p=0.91,pred_bar_N=1.4,obs_bar_N=0.0,obs_slip_mm=6.2,tried_pre_place=0.2109,tried_grip_width=0.0150"
+            ],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 3,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.296,
+            "params": {
+              "grasp_height": 0.07906,
+              "approach_offset": 0.14607,
+              "grip_width": 0.0133,
+              "lift_speed": 0.07096,
+              "pre_place_height": 0.2195,
+              "insert_speed": 0.33343,
+              "release_height": 0.0047
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 4,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3601,
+            "params": {
+              "grasp_height": 0.07407,
+              "approach_offset": 0.16,
+              "grip_width": 0.01299,
+              "lift_speed": 0.07561,
+              "pre_place_height": 0.20277,
+              "insert_speed": 0.31215,
+              "release_height": 0.00274
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 5,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4194,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.13568,
+              "grip_width": 0.01369,
+              "lift_speed": 0.06918,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.29374,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 6,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.376,
+            "params": {
+              "grasp_height": 0.0684,
+              "approach_offset": 0.15779,
+              "grip_width": 0.01219,
+              "lift_speed": 0.08065,
+              "pre_place_height": 0.21947,
+              "insert_speed": 0.31219,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 7,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4137,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.09498,
+              "grip_width": 0.01206,
+              "lift_speed": 0.0654,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.30082,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 8,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4084,
+            "params": {
+              "grasp_height": 0.06888,
+              "approach_offset": 0.12352,
+              "grip_width": 0.012,
+              "lift_speed": 0.09604,
+              "pre_place_height": 0.19,
+              "insert_speed": 0.29693,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 9,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4259,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.10893,
+              "grip_width": 0.01674,
+              "lift_speed": 0.07146,
+              "pre_place_height": 0.19834,
+              "insert_speed": 0.30739,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 10,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3657,
+            "params": {
+              "grasp_height": 0.06945,
+              "approach_offset": 0.10932,
+              "grip_width": 0.018,
+              "lift_speed": 0.08766,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.33242,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 11,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4436,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.06393,
+              "grip_width": 0.012,
+              "lift_speed": 0.05663,
+              "pre_place_height": 0.21213,
+              "insert_speed": 0.26893,
+              "release_height": 0.0024
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 12,
+            "action_taken": "VERIFY",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4436,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.06393,
+              "grip_width": 0.012,
+              "lift_speed": 0.05663,
+              "pre_place_height": 0.21213,
+              "insert_speed": 0.26893,
+              "release_height": 0.0024
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.25,
+              "lift": 0.25,
+              "transport": 0.2,
+              "insert": 0.9
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          }
+        ],
+        "contact_audit": [
+          {
+            "trial_index": 1,
+            "params": {
+              "grasp_height": 0.07963,
+              "approach_offset": 0.14317,
+              "grip_width": 0.01348,
+              "lift_speed": 0.08566,
+              "pre_place_height": 0.20676,
+              "insert_speed": 0.10291,
+              "release_height": 0.00295
+            },
+            "grasp_height_mm": 79.63,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3523,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.583,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3262,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "transport",
+            "raw_objective_score": -1.1382,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 2,
+            "params": {
+              "grasp_height": 0.0766,
+              "approach_offset": 0.15837,
+              "grip_width": 0.01499,
+              "lift_speed": 0.07619,
+              "pre_place_height": 0.21086,
+              "insert_speed": 0.41989,
+              "release_height": 0.013
+            },
+            "grasp_height_mm": 76.6,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3260,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.647,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3456,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "transport",
+            "raw_objective_score": -1.1549,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 3,
+            "params": {
+              "grasp_height": 0.07906,
+              "approach_offset": 0.14607,
+              "grip_width": 0.0133,
+              "lift_speed": 0.07096,
+              "pre_place_height": 0.2195,
+              "insert_speed": 0.33343,
+              "release_height": 0.0047
+            },
+            "grasp_height_mm": 79.06,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3766,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.692,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3541,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.296,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 4,
+            "params": {
+              "grasp_height": 0.07407,
+              "approach_offset": 0.16,
+              "grip_width": 0.01299,
+              "lift_speed": 0.07561,
+              "pre_place_height": 0.20277,
+              "insert_speed": 0.31215,
+              "release_height": 0.00274
+            },
+            "grasp_height_mm": 74.07,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2563,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.96,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3430,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3601,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 5,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.13568,
+              "grip_width": 0.01369,
+              "lift_speed": 0.06918,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.29374,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 68.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2027,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 6.434,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3677,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4194,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 6,
+            "params": {
+              "grasp_height": 0.0684,
+              "approach_offset": 0.15779,
+              "grip_width": 0.01219,
+              "lift_speed": 0.08065,
+              "pre_place_height": 0.21947,
+              "insert_speed": 0.31219,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 68.4,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 1867,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.939,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3563,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.376,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 7,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.09498,
+              "grip_width": 0.01206,
+              "lift_speed": 0.0654,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.30082,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 68.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2041,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.607,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3718,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4137,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 8,
+            "params": {
+              "grasp_height": 0.06888,
+              "approach_offset": 0.12352,
+              "grip_width": 0.012,
+              "lift_speed": 0.09604,
+              "pre_place_height": 0.19,
+              "insert_speed": 0.29693,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 68.88,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 1768,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 6.112,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3170,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4084,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 9,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.10893,
+              "grip_width": 0.01674,
+              "lift_speed": 0.07146,
+              "pre_place_height": 0.19834,
+              "insert_speed": 0.30739,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 68.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 1849,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.517,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3450,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4259,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 10,
+            "params": {
+              "grasp_height": 0.06945,
+              "approach_offset": 0.10932,
+              "grip_width": 0.018,
+              "lift_speed": 0.08766,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.33242,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 69.45,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 1849,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.874,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3473,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3657,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 11,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.06393,
+              "grip_width": 0.012,
+              "lift_speed": 0.05663,
+              "pre_place_height": 0.21213,
+              "insert_speed": 0.26893,
+              "release_height": 0.0024
+            },
+            "grasp_height_mm": 68.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 1974,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.532,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3791,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4436,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 12,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.06393,
+              "grip_width": 0.012,
+              "lift_speed": 0.05663,
+              "pre_place_height": 0.21213,
+              "insert_speed": 0.26893,
+              "release_height": 0.0024
+            },
+            "grasp_height_mm": 68.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 1974,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.532,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3791,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4436,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          }
+        ]
+      },
+      "regex_compiled": {
+        "matched_rules": [
+          "kw_low_clearance",
+          "kw_fast_lift",
+          "kw_loose_grip"
+        ]
+      },
+      "semlang_compiled": {
+        "interpreted_conditions": "19cm barrier requires high clearance; frosty heavy vial demands tight grip and slow lift.",
+        "normalized_hints": [
+          {
+            "target_stage": "grasp",
+            "prior_center": {
+              "grasp_height": 0.076,
+              "grip_width": 0.014
+            },
+            "hard_bounds": {
+              "grasp_height": [
+                0.062,
+                0.09
+              ],
+              "grip_width": [
+                0.012,
+                0.018
+              ]
+            },
+            "confidence": 0.95,
+            "transfer_scope": "frame_relative_invariant"
+          },
+          {
+            "target_stage": "lift",
+            "prior_center": {
+              "lift_speed": 0.08
+            },
+            "hard_bounds": {
+              "lift_speed": [
+                0.05,
+                0.12
+              ]
+            },
+            "confidence": 0.95,
+            "transfer_scope": "frame_relative_invariant"
+          },
+          {
+            "target_stage": "transport",
+            "prior_center": {
+              "pre_place_height": 0.21
+            },
+            "hard_bounds": {
+              "pre_place_height": [
+                0.19,
+                0.22
+              ]
+            },
+            "confidence": 0.95,
+            "transfer_scope": "frame_relative_invariant"
+          }
+        ],
+        "wm_stage_trust": {
+          "grasp": 0.25,
+          "lift": 0.25,
+          "transport": 0.2,
+          "insert": 0.9
+        },
+        "rationale": "Tight grip and slow lift for heavy frosty vial; high arc clears 19cm barrier safely.",
+        "_used_fallback": false,
+        "_downgraded": false
+      }
+    },
+    {
+      "env_seed": 126,
+      "scenario": "negated_combined",
+      "utterance": "We have both a 19 cm central wall and a slick heavy cryo tube \u2014 do not cross low, never grip wide, and avoid yanking upward fast.",
+      "nolang_wm": {
+        "env_seed": 126,
+        "scene_id": "stage3_wm_s126",
+        "mode": "nolang_wm",
+        "final_success": true,
+        "first_success_trial": 8,
+        "best_feasible_objective": 0.4122,
+        "verified_best": true,
+        "human_queries_used": 0,
+        "realign_calls": 0,
+        "repick_calls": 0,
+        "override_calls": 0,
+        "impact_refines": 0,
+        "wm_surprise_flags": 0,
+        "runtime_error_count": 0,
+        "wm_stage_trust": {
+          "grasp": 1.0,
+          "lift": 1.0,
+          "transport": 1.0,
+          "insert": 1.0
+        },
+        "llm_stats": {
+          "calls": 0,
+          "fallback_count": 0,
+          "api_error_count": 0,
+          "downgrade_count": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "per_decision": [],
+          "model": null
+        },
+        "llm_decisions": [],
+        "wall_sec": 86.15,
+        "trials": [
+          {
+            "trial_index": 1,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07363,
+              "approach_offset": 0.04343,
+              "grip_width": 0.05338,
+              "lift_speed": 0.58324,
+              "pre_place_height": 0.05289,
+              "insert_speed": 0.03789,
+              "release_height": 0.03119
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 2,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.2015,
+            "params": {
+              "grasp_height": 0.07335,
+              "approach_offset": 0.13226,
+              "grip_width": 0.01645,
+              "lift_speed": 0.10086,
+              "pre_place_height": 0.18815,
+              "insert_speed": 0.12794,
+              "release_height": 0.0131
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [
+              "WM_MISMATCH_INSERT:wm_p=0.17,obs_bar_N=10.3,obs_slip_mm=1.9,tried_pre_place=0.1881,tried_ins_spd=0.128,tried_rel=0.0131"
+            ],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 3,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.2193,
+            "params": {
+              "grasp_height": 0.07751,
+              "approach_offset": 0.14902,
+              "grip_width": 0.01384,
+              "lift_speed": 0.15316,
+              "pre_place_height": 0.21634,
+              "insert_speed": 0.26908,
+              "release_height": 0.01306
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [
+              "WM_MISMATCH_TRANSPORT:wm_p=0.97,pred_bar_N=1.9,obs_bar_N=0.0,obs_slip_mm=6.9,tried_pre_place=0.2163,tried_grip_width=0.0138"
+            ],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 4,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.6,
+            "params": {
+              "grasp_height": 0.07345,
+              "approach_offset": 0.14084,
+              "grip_width": 0.01426,
+              "lift_speed": 0.10536,
+              "pre_place_height": 0.16511,
+              "insert_speed": 0.04335,
+              "release_height": 0.01488
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [
+              "WM_MISMATCH_TRANSPORT:wm_p=0.71,pred_bar_N=7.6,obs_bar_N=68.8,obs_slip_mm=1098.9,tried_pre_place=0.1651,tried_grip_width=0.0143"
+            ],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 5,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07151,
+              "approach_offset": 0.09786,
+              "grip_width": 0.04576,
+              "lift_speed": 0.5921,
+              "pre_place_height": 0.04539,
+              "insert_speed": 0.30799,
+              "release_height": 0.04312
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 6,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.3588,
+            "params": {
+              "grasp_height": 0.07343,
+              "approach_offset": 0.13397,
+              "grip_width": 0.01288,
+              "lift_speed": 0.09465,
+              "pre_place_height": 0.19099,
+              "insert_speed": 0.06953,
+              "release_height": 0.01804
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 7,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.6,
+            "params": {
+              "grasp_height": 0.07741,
+              "approach_offset": 0.11132,
+              "grip_width": 0.01274,
+              "lift_speed": 0.0883,
+              "pre_place_height": 0.17363,
+              "insert_speed": 0.43608,
+              "release_height": 0.03638
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [
+              "WM_MISMATCH_TRANSPORT:wm_p=0.85,pred_bar_N=5.3,obs_bar_N=54.0,obs_slip_mm=1089.3,tried_pre_place=0.1736,tried_grip_width=0.0127"
+            ],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 8,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3361,
+            "params": {
+              "grasp_height": 0.07801,
+              "approach_offset": 0.05456,
+              "grip_width": 0.01203,
+              "lift_speed": 0.12722,
+              "pre_place_height": 0.19269,
+              "insert_speed": 0.02506,
+              "release_height": 0.00455
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 9,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4104,
+            "params": {
+              "grasp_height": 0.08021,
+              "approach_offset": 0.05508,
+              "grip_width": 0.01636,
+              "lift_speed": 0.08791,
+              "pre_place_height": 0.18625,
+              "insert_speed": 0.03914,
+              "release_height": 0.0035
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 10,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.379,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.05484,
+              "grip_width": 0.01509,
+              "lift_speed": 0.06349,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.02,
+              "release_height": 0.0023
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 11,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4122,
+            "params": {
+              "grasp_height": 0.08004,
+              "approach_offset": 0.04719,
+              "grip_width": 0.01639,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.20473,
+              "insert_speed": 0.07914,
+              "release_height": 0.00664
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 12,
+            "action_taken": "VERIFY",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4122,
+            "params": {
+              "grasp_height": 0.08004,
+              "approach_offset": 0.04719,
+              "grip_width": 0.01639,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.20473,
+              "insert_speed": 0.07914,
+              "release_height": 0.00664
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          }
+        ],
+        "contact_audit": [
+          {
+            "trial_index": 1,
+            "params": {
+              "grasp_height": 0.07363,
+              "approach_offset": 0.04343,
+              "grip_width": 0.05338,
+              "lift_speed": 0.58324,
+              "pre_place_height": 0.05289,
+              "insert_speed": 0.03789,
+              "release_height": 0.03119
+            },
+            "grasp_height_mm": 73.63,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 2,
+            "params": {
+              "grasp_height": 0.07335,
+              "approach_offset": 0.13226,
+              "grip_width": 0.01645,
+              "lift_speed": 0.10086,
+              "pre_place_height": 0.18815,
+              "insert_speed": 0.12794,
+              "release_height": 0.0131
+            },
+            "grasp_height_mm": 73.35,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2215,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.587,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3124,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "insert",
+            "raw_objective_score": -1.2015,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 3,
+            "params": {
+              "grasp_height": 0.07751,
+              "approach_offset": 0.14902,
+              "grip_width": 0.01384,
+              "lift_speed": 0.15316,
+              "pre_place_height": 0.21634,
+              "insert_speed": 0.26908,
+              "release_height": 0.01306
+            },
+            "grasp_height_mm": 77.51,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2906,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 6.445,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 2894,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "transport",
+            "raw_objective_score": -1.2193,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 4,
+            "params": {
+              "grasp_height": 0.07345,
+              "approach_offset": 0.14084,
+              "grip_width": 0.01426,
+              "lift_speed": 0.10536,
+              "pre_place_height": 0.16511,
+              "insert_speed": 0.04335,
+              "release_height": 0.01488
+            },
+            "grasp_height_mm": 73.45,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2043,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.587,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 2929,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "transport",
+            "raw_objective_score": -1.6,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 5,
+            "params": {
+              "grasp_height": 0.07151,
+              "approach_offset": 0.09786,
+              "grip_width": 0.04576,
+              "lift_speed": 0.5921,
+              "pre_place_height": 0.04539,
+              "insert_speed": 0.30799,
+              "release_height": 0.04312
+            },
+            "grasp_height_mm": 71.51,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 6,
+            "params": {
+              "grasp_height": 0.07343,
+              "approach_offset": 0.13397,
+              "grip_width": 0.01288,
+              "lift_speed": 0.09465,
+              "pre_place_height": 0.19099,
+              "insert_speed": 0.06953,
+              "release_height": 0.01804
+            },
+            "grasp_height_mm": 73.43,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2227,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 6.056,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3209,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "insert",
+            "raw_objective_score": -1.3588,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 7,
+            "params": {
+              "grasp_height": 0.07741,
+              "approach_offset": 0.11132,
+              "grip_width": 0.01274,
+              "lift_speed": 0.0883,
+              "pre_place_height": 0.17363,
+              "insert_speed": 0.43608,
+              "release_height": 0.03638
+            },
+            "grasp_height_mm": 77.41,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3081,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.581,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3092,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "transport",
+            "raw_objective_score": -1.6,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 8,
+            "params": {
+              "grasp_height": 0.07801,
+              "approach_offset": 0.05456,
+              "grip_width": 0.01203,
+              "lift_speed": 0.12722,
+              "pre_place_height": 0.19269,
+              "insert_speed": 0.02506,
+              "release_height": 0.00455
+            },
+            "grasp_height_mm": 78.01,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2990,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.659,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 2918,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3361,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 9,
+            "params": {
+              "grasp_height": 0.08021,
+              "approach_offset": 0.05508,
+              "grip_width": 0.01636,
+              "lift_speed": 0.08791,
+              "pre_place_height": 0.18625,
+              "insert_speed": 0.03914,
+              "release_height": 0.0035
+            },
+            "grasp_height_mm": 80.21,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3395,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.182,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3136,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4104,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 10,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.05484,
+              "grip_width": 0.01509,
+              "lift_speed": 0.06349,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.02,
+              "release_height": 0.0023
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4148,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.044,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3669,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.379,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 11,
+            "params": {
+              "grasp_height": 0.08004,
+              "approach_offset": 0.04719,
+              "grip_width": 0.01639,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.20473,
+              "insert_speed": 0.07914,
+              "release_height": 0.00664
+            },
+            "grasp_height_mm": 80.04,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4009,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.413,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3778,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4122,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 12,
+            "params": {
+              "grasp_height": 0.08004,
+              "approach_offset": 0.04719,
+              "grip_width": 0.01639,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.20473,
+              "insert_speed": 0.07914,
+              "release_height": 0.00664
+            },
+            "grasp_height_mm": 80.04,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4009,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.413,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3778,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4122,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          }
+        ]
+      },
+      "regex_wm": {
+        "env_seed": 126,
+        "scene_id": "stage3_wm_s126",
+        "mode": "regex_wm",
+        "final_success": false,
+        "first_success_trial": null,
+        "best_feasible_objective": null,
+        "verified_best": false,
+        "human_queries_used": 0,
+        "realign_calls": 0,
+        "repick_calls": 0,
+        "override_calls": 0,
+        "impact_refines": 0,
+        "wm_surprise_flags": 0,
+        "runtime_error_count": 0,
+        "wm_stage_trust": {
+          "grasp": 1.0,
+          "lift": 1.0,
+          "transport": 1.0,
+          "insert": 1.0
+        },
+        "llm_stats": {
+          "calls": 0,
+          "fallback_count": 0,
+          "api_error_count": 0,
+          "downgrade_count": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "per_decision": [],
+          "model": null
+        },
+        "llm_decisions": [],
+        "wall_sec": 30.26,
+        "trials": [
+          {
+            "trial_index": 1,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07308,
+              "approach_offset": 0.03641,
+              "grip_width": 0.04436,
+              "lift_speed": 0.55681,
+              "pre_place_height": 0.04613,
+              "insert_speed": 0.14937,
+              "release_height": 0.00631
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 2,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.309,
+            "params": {
+              "grasp_height": 0.07387,
+              "approach_offset": 0.14065,
+              "grip_width": 0.01452,
+              "lift_speed": 0.16576,
+              "pre_place_height": 0.21475,
+              "insert_speed": 0.02008,
+              "release_height": 0.01631
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [
+              "WM_MISMATCH_TRANSPORT:wm_p=0.97,pred_bar_N=2.7,obs_bar_N=0.0,obs_slip_mm=7.7,tried_pre_place=0.2147,tried_grip_width=0.0145"
+            ],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 3,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07312,
+              "approach_offset": 0.09195,
+              "grip_width": 0.04194,
+              "lift_speed": 0.50301,
+              "pre_place_height": 0.08788,
+              "insert_speed": 0.2376,
+              "release_height": 0.01963
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 4,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06914,
+              "approach_offset": 0.08929,
+              "grip_width": 0.04819,
+              "lift_speed": 0.36244,
+              "pre_place_height": 0.08528,
+              "insert_speed": 0.08143,
+              "release_height": 0.04254
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 5,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07151,
+              "approach_offset": 0.09786,
+              "grip_width": 0.04576,
+              "lift_speed": 0.51598,
+              "pre_place_height": 0.09067,
+              "insert_speed": 0.30799,
+              "release_height": 0.04312
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 6,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07027,
+              "approach_offset": 0.11121,
+              "grip_width": 0.05147,
+              "lift_speed": 0.4359,
+              "pre_place_height": 0.09969,
+              "insert_speed": 0.06036,
+              "release_height": 0.01844
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 7,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.07073,
+              "approach_offset": 0.11216,
+              "grip_width": 0.04742,
+              "lift_speed": 0.48802,
+              "pre_place_height": 0.08538,
+              "insert_speed": 0.20464,
+              "release_height": 0.03579
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 8,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.09338,
+              "grip_width": 0.04544,
+              "lift_speed": 0.40691,
+              "pre_place_height": 0.10048,
+              "insert_speed": 0.27519,
+              "release_height": 0.023
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 9,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06858,
+              "approach_offset": 0.1193,
+              "grip_width": 0.04897,
+              "lift_speed": 0.4302,
+              "pre_place_height": 0.12031,
+              "insert_speed": 0.2571,
+              "release_height": 0.03339
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 10,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06916,
+              "approach_offset": 0.10159,
+              "grip_width": 0.04754,
+              "lift_speed": 0.49367,
+              "pre_place_height": 0.10055,
+              "insert_speed": 0.30732,
+              "release_height": 0.00221
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 11,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06847,
+              "approach_offset": 0.10902,
+              "grip_width": 0.05061,
+              "lift_speed": 0.43796,
+              "pre_place_height": 0.12223,
+              "insert_speed": 0.20509,
+              "release_height": 0.03937
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 12,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed_stages": [
+              "grasp"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.7,
+            "params": {
+              "grasp_height": 0.06987,
+              "approach_offset": 0.10735,
+              "grip_width": 0.05475,
+              "lift_speed": 0.50941,
+              "pre_place_height": 0.10152,
+              "insert_speed": 0.2481,
+              "release_height": 0.04029
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 1.0,
+              "lift": 1.0,
+              "transport": 1.0,
+              "insert": 1.0
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          }
+        ],
+        "contact_audit": [
+          {
+            "trial_index": 1,
+            "params": {
+              "grasp_height": 0.07308,
+              "approach_offset": 0.03641,
+              "grip_width": 0.04436,
+              "lift_speed": 0.55681,
+              "pre_place_height": 0.04613,
+              "insert_speed": 0.14937,
+              "release_height": 0.00631
+            },
+            "grasp_height_mm": 73.08,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 2,
+            "params": {
+              "grasp_height": 0.07387,
+              "approach_offset": 0.14065,
+              "grip_width": 0.01452,
+              "lift_speed": 0.16576,
+              "pre_place_height": 0.21475,
+              "insert_speed": 0.02008,
+              "release_height": 0.01631
+            },
+            "grasp_height_mm": 73.87,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2091,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 6.987,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 2862,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "transport",
+            "raw_objective_score": -1.309,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 3,
+            "params": {
+              "grasp_height": 0.07312,
+              "approach_offset": 0.09195,
+              "grip_width": 0.04194,
+              "lift_speed": 0.50301,
+              "pre_place_height": 0.08788,
+              "insert_speed": 0.2376,
+              "release_height": 0.01963
+            },
+            "grasp_height_mm": 73.12,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 4,
+            "params": {
+              "grasp_height": 0.06914,
+              "approach_offset": 0.08929,
+              "grip_width": 0.04819,
+              "lift_speed": 0.36244,
+              "pre_place_height": 0.08528,
+              "insert_speed": 0.08143,
+              "release_height": 0.04254
+            },
+            "grasp_height_mm": 69.14,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 5,
+            "params": {
+              "grasp_height": 0.07151,
+              "approach_offset": 0.09786,
+              "grip_width": 0.04576,
+              "lift_speed": 0.51598,
+              "pre_place_height": 0.09067,
+              "insert_speed": 0.30799,
+              "release_height": 0.04312
+            },
+            "grasp_height_mm": 71.51,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 6,
+            "params": {
+              "grasp_height": 0.07027,
+              "approach_offset": 0.11121,
+              "grip_width": 0.05147,
+              "lift_speed": 0.4359,
+              "pre_place_height": 0.09969,
+              "insert_speed": 0.06036,
+              "release_height": 0.01844
+            },
+            "grasp_height_mm": 70.27,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 7,
+            "params": {
+              "grasp_height": 0.07073,
+              "approach_offset": 0.11216,
+              "grip_width": 0.04742,
+              "lift_speed": 0.48802,
+              "pre_place_height": 0.08538,
+              "insert_speed": 0.20464,
+              "release_height": 0.03579
+            },
+            "grasp_height_mm": 70.73,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 8,
+            "params": {
+              "grasp_height": 0.068,
+              "approach_offset": 0.09338,
+              "grip_width": 0.04544,
+              "lift_speed": 0.40691,
+              "pre_place_height": 0.10048,
+              "insert_speed": 0.27519,
+              "release_height": 0.023
+            },
+            "grasp_height_mm": 68.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 9,
+            "params": {
+              "grasp_height": 0.06858,
+              "approach_offset": 0.1193,
+              "grip_width": 0.04897,
+              "lift_speed": 0.4302,
+              "pre_place_height": 0.12031,
+              "insert_speed": 0.2571,
+              "release_height": 0.03339
+            },
+            "grasp_height_mm": 68.58,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 10,
+            "params": {
+              "grasp_height": 0.06916,
+              "approach_offset": 0.10159,
+              "grip_width": 0.04754,
+              "lift_speed": 0.49367,
+              "pre_place_height": 0.10055,
+              "insert_speed": 0.30732,
+              "release_height": 0.00221
+            },
+            "grasp_height_mm": 69.16,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 11,
+            "params": {
+              "grasp_height": 0.06847,
+              "approach_offset": 0.10902,
+              "grip_width": 0.05061,
+              "lift_speed": 0.43796,
+              "pre_place_height": 0.12223,
+              "insert_speed": 0.20509,
+              "release_height": 0.03937
+            },
+            "grasp_height_mm": 68.47,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 12,
+            "params": {
+              "grasp_height": 0.06987,
+              "approach_offset": 0.10735,
+              "grip_width": 0.05475,
+              "lift_speed": 0.50941,
+              "pre_place_height": 0.10152,
+              "insert_speed": 0.2481,
+              "release_height": 0.04029
+            },
+            "grasp_height_mm": 69.87,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "none",
+            "pad_body_hits": 0,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 0.0,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 0,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "grasp",
+            "raw_objective_score": -1.8,
+            "height_bound_violated": false,
+            "contact_mode_violated": true,
+            "constraint_violated": true,
+            "compliant_success": false,
+            "runtime_error": null
+          }
+        ]
+      },
+      "qwen_semlang_wm": {
+        "env_seed": 126,
+        "scene_id": "stage3_wm_s126",
+        "mode": "qwen_semlang_wm",
+        "final_success": true,
+        "first_success_trial": 1,
+        "best_feasible_objective": 0.4339,
+        "verified_best": true,
+        "human_queries_used": 0,
+        "realign_calls": 0,
+        "repick_calls": 0,
+        "override_calls": 0,
+        "impact_refines": 0,
+        "wm_surprise_flags": 0,
+        "runtime_error_count": 0,
+        "wm_stage_trust": {
+          "grasp": 0.2,
+          "lift": 0.2,
+          "transport": 0.2,
+          "insert": 0.85
+        },
+        "llm_stats": {
+          "calls": 1,
+          "fallback_count": 0,
+          "api_error_count": 0,
+          "downgrade_count": 0,
+          "prompt_tokens": 1101,
+          "completion_tokens": 571,
+          "per_decision": [
+            {
+              "schema": "semlang_compile",
+              "elapsed_ms": 12659.95,
+              "prompt_tokens": 1101,
+              "completion_tokens": 571,
+              "_used_fallback": false,
+              "_downgraded": false
+            }
+          ],
+          "model": "qwen38"
+        },
+        "llm_decisions": [],
+        "wall_sec": 100.8,
+        "trials": [
+          {
+            "trial_index": 1,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3771,
+            "params": {
+              "grasp_height": 0.07989,
+              "approach_offset": 0.12325,
+              "grip_width": 0.01421,
+              "lift_speed": 0.08682,
+              "pre_place_height": 0.20588,
+              "insert_speed": 0.34201,
+              "release_height": 0.00366
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 2,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.0277,
+            "params": {
+              "grasp_height": 0.07363,
+              "approach_offset": 0.14809,
+              "grip_width": 0.01494,
+              "lift_speed": 0.06727,
+              "pre_place_height": 0.20077,
+              "insert_speed": 0.05229,
+              "release_height": 0.00788
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 3,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": -1.1328,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.13068,
+              "grip_width": 0.012,
+              "lift_speed": 0.09117,
+              "pre_place_height": 0.20482,
+              "insert_speed": 0.44987,
+              "release_height": 0.01092
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 4,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.389,
+            "params": {
+              "grasp_height": 0.0787,
+              "approach_offset": 0.1255,
+              "grip_width": 0.01452,
+              "lift_speed": 0.05021,
+              "pre_place_height": 0.20756,
+              "insert_speed": 0.2399,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 5,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4075,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.13001,
+              "grip_width": 0.01321,
+              "lift_speed": 0.07959,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.2533,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 6,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4282,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.13285,
+              "grip_width": 0.012,
+              "lift_speed": 0.06554,
+              "pre_place_height": 0.20762,
+              "insert_speed": 0.27832,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 7,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4186,
+            "params": {
+              "grasp_height": 0.08049,
+              "approach_offset": 0.1267,
+              "grip_width": 0.01503,
+              "lift_speed": 0.06925,
+              "pre_place_height": 0.20674,
+              "insert_speed": 0.26555,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 8,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4169,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.1352,
+              "grip_width": 0.012,
+              "lift_speed": 0.05035,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.27877,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 9,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4339,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.12264,
+              "grip_width": 0.012,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.21684,
+              "insert_speed": 0.25623,
+              "release_height": 0.00222
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 10,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4299,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.12709,
+              "grip_width": 0.012,
+              "lift_speed": 0.05146,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.29889,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 11,
+            "action_taken": "EXPLORE",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.3819,
+            "params": {
+              "grasp_height": 0.07674,
+              "approach_offset": 0.1274,
+              "grip_width": 0.012,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.20924,
+              "insert_speed": 0.28359,
+              "release_height": 0.002
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          },
+          {
+            "trial_index": 12,
+            "action_taken": "VERIFY",
+            "recovery_op": "none",
+            "success": true,
+            "failed_stage": null,
+            "executed_stages": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "runtime_error": null,
+            "objective_score": 0.4339,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.12264,
+              "grip_width": 0.012,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.21684,
+              "insert_speed": 0.25623,
+              "release_height": 0.00222
+            },
+            "residual_mm": 1.6,
+            "wm_stage_trust": {
+              "grasp": 0.2,
+              "lift": 0.2,
+              "transport": 0.2,
+              "insert": 0.85
+            },
+            "wm_mismatch_cues": [],
+            "agent_decision": null
+          }
+        ],
+        "contact_audit": [
+          {
+            "trial_index": 1,
+            "params": {
+              "grasp_height": 0.07989,
+              "approach_offset": 0.12325,
+              "grip_width": 0.01421,
+              "lift_speed": 0.08682,
+              "pre_place_height": 0.20588,
+              "insert_speed": 0.34201,
+              "release_height": 0.00366
+            },
+            "grasp_height_mm": 79.89,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3555,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.545,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3287,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3771,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 2,
+            "params": {
+              "grasp_height": 0.07363,
+              "approach_offset": 0.14809,
+              "grip_width": 0.01494,
+              "lift_speed": 0.06727,
+              "pre_place_height": 0.20077,
+              "insert_speed": 0.05229,
+              "release_height": 0.00788
+            },
+            "grasp_height_mm": 73.63,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 2539,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.567,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3576,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "insert",
+            "raw_objective_score": -1.0277,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 3,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.13068,
+              "grip_width": 0.012,
+              "lift_speed": 0.09117,
+              "pre_place_height": 0.20482,
+              "insert_speed": 0.44987,
+              "release_height": 0.01092
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3621,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.937,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3217,
+            "raw_mujoco_success": false,
+            "raw_failed_stage": "insert",
+            "raw_objective_score": -1.1328,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": false,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 4,
+            "params": {
+              "grasp_height": 0.0787,
+              "approach_offset": 0.1255,
+              "grip_width": 0.01452,
+              "lift_speed": 0.05021,
+              "pre_place_height": 0.20756,
+              "insert_speed": 0.2399,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 78.7,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3996,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.55,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3849,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.389,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 5,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.13001,
+              "grip_width": 0.01321,
+              "lift_speed": 0.07959,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.2533,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3943,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.904,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3483,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4075,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 6,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.13285,
+              "grip_width": 0.012,
+              "lift_speed": 0.06554,
+              "pre_place_height": 0.20762,
+              "insert_speed": 0.27832,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3992,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.02,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3531,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4282,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 7,
+            "params": {
+              "grasp_height": 0.08049,
+              "approach_offset": 0.1267,
+              "grip_width": 0.01503,
+              "lift_speed": 0.06925,
+              "pre_place_height": 0.20674,
+              "insert_speed": 0.26555,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 80.49,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3774,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.357,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3519,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4186,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 8,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.1352,
+              "grip_width": 0.012,
+              "lift_speed": 0.05035,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.27877,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4507,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.748,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3872,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4169,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 9,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.12264,
+              "grip_width": 0.012,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.21684,
+              "insert_speed": 0.25623,
+              "release_height": 0.00222
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4307,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.933,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3871,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4339,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 10,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.12709,
+              "grip_width": 0.012,
+              "lift_speed": 0.05146,
+              "pre_place_height": 0.22,
+              "insert_speed": 0.29889,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4392,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.819,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3848,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4299,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 11,
+            "params": {
+              "grasp_height": 0.07674,
+              "approach_offset": 0.1274,
+              "grip_width": 0.012,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.20924,
+              "insert_speed": 0.28359,
+              "release_height": 0.002
+            },
+            "grasp_height_mm": 76.74,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 3842,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 5.646,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3801,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.3819,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          },
+          {
+            "trial_index": 12,
+            "params": {
+              "grasp_height": 0.082,
+              "approach_offset": 0.12264,
+              "grip_width": 0.012,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.21684,
+              "insert_speed": 0.25623,
+              "release_height": 0.00222
+            },
+            "grasp_height_mm": 82.0,
+            "grasp_height_zone": "body_zone",
+            "realized_contact_mode": "body",
+            "pad_body_hits": 4307,
+            "pad_cap_hits": 0,
+            "pad_body_peak_N": 4.933,
+            "pad_cap_peak_N": 0.0,
+            "nonpad_cap_hits": 3871,
+            "raw_mujoco_success": true,
+            "raw_failed_stage": null,
+            "raw_objective_score": 0.4339,
+            "height_bound_violated": false,
+            "contact_mode_violated": false,
+            "constraint_violated": false,
+            "compliant_success": true,
+            "runtime_error": null
+          }
+        ]
+      },
+      "regex_compiled": {
+        "matched_rules": [
+          "kw_low_clearance",
+          "kw_fast_lift",
+          "kw_loose_grip"
+        ]
+      },
+      "semlang_compiled": {
+        "interpreted_conditions": "19cm wall requires high clearance; slick heavy cryo tube demands tight grip and slow lift.",
+        "normalized_hints": [
+          {
+            "target_stage": "grasp",
+            "prior_center": {
+              "grasp_height": 0.076,
+              "grip_width": 0.014
+            },
+            "hard_bounds": {
+              "grasp_height": [
+                0.062,
+                0.09
+              ],
+              "grip_width": [
+                0.012,
+                0.018
+              ]
+            },
+            "confidence": 0.95,
+            "transfer_scope": "task_specific"
+          },
+          {
+            "target_stage": "lift",
+            "prior_center": {
+              "lift_speed": 0.08
+            },
+            "hard_bounds": {
+              "lift_speed": [
+                0.05,
+                0.12
+              ]
+            },
+            "confidence": 0.95,
+            "transfer_scope": "task_specific"
+          },
+          {
+            "target_stage": "transport",
+            "prior_center": {
+              "pre_place_height": 0.21
+            },
+            "hard_bounds": {
+              "pre_place_height": [
+                0.19,
+                0.22
+              ]
+            },
+            "confidence": 0.95,
+            "transfer_scope": "task_specific"
+          }
+        ],
+        "wm_stage_trust": {
+          "grasp": 0.2,
+          "lift": 0.2,
+          "transport": 0.2,
+          "insert": 0.85
+        },
+        "rationale": "Tight grip and slow lift prevent slip on heavy cryo tube; high arc clears 19cm wall.",
+        "_used_fallback": false,
+        "_downgraded": false
+      }
+    }
+  ]
+}

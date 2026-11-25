@@ -1,0 +1,183 @@
+{
+  "controller": "upstream AutoBio expert",
+  "summary": {
+    "passed": 9,
+    "total": 21,
+    "by_task": {
+      "centrifuge_5430": {
+        "passed": 3,
+        "total": 3
+      },
+      "centrifuge_5910": {
+        "passed": 0,
+        "total": 3
+      },
+      "centrifuge_mini": {
+        "passed": 3,
+        "total": 3
+      },
+      "pipette": {
+        "passed": 0,
+        "total": 3
+      },
+      "thermal_cycler": {
+        "passed": 3,
+        "total": 3
+      },
+      "thermal_mixer": {
+        "passed": 0,
+        "total": 3
+      },
+      "vortex_mixer": {
+        "passed": 0,
+        "total": 3
+      }
+    }
+  },
+  "trials": [
+    {
+      "task": "centrifuge_5430",
+      "seed": 0,
+      "upstream_task": "centrifuge_5430_close_lid",
+      "success": true,
+      "sim_sec": 16.842000000001544,
+      "wall_sec": 3.7436278620152734
+    },
+    {
+      "task": "centrifuge_5430",
+      "seed": 1,
+      "upstream_task": "centrifuge_5430_close_lid",
+      "success": true,
+      "sim_sec": 16.842000000001544,
+      "wall_sec": 3.6402476459916215
+    },
+    {
+      "task": "centrifuge_5430",
+      "seed": 2,
+      "upstream_task": "centrifuge_5430_close_lid",
+      "success": true,
+      "sim_sec": 16.840000000001545,
+      "wall_sec": 3.574141166987829
+    },
+    {
+      "task": "centrifuge_5910",
+      "seed": 0,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 39, in probe\n    expert.execute()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_centrifuge_5910.py\", line 248, in execute\n    self.wait(2, {})\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_centrifuge_5910.py\", line 187, in wait\n    self.serializer.record(info)\n    ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'record'"
+    },
+    {
+      "task": "centrifuge_5910",
+      "seed": 1,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 39, in probe\n    expert.execute()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_centrifuge_5910.py\", line 248, in execute\n    self.wait(2, {})\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_centrifuge_5910.py\", line 187, in wait\n    self.serializer.record(info)\n    ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'record'"
+    },
+    {
+      "task": "centrifuge_5910",
+      "seed": 2,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 39, in probe\n    expert.execute()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_centrifuge_5910.py\", line 248, in execute\n    self.wait(2, {})\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_centrifuge_5910.py\", line 187, in wait\n    self.serializer.record(info)\n    ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'record'"
+    },
+    {
+      "task": "centrifuge_mini",
+      "seed": 0,
+      "upstream_task": "centrifuge_mini_close_lid",
+      "success": true,
+      "sim_sec": 10.90200000000031,
+      "wall_sec": 3.06233083299594
+    },
+    {
+      "task": "centrifuge_mini",
+      "seed": 1,
+      "upstream_task": "centrifuge_mini_close_lid",
+      "success": true,
+      "sim_sec": 10.816000000000281,
+      "wall_sec": 3.178007717971923
+    },
+    {
+      "task": "centrifuge_mini",
+      "seed": 2,
+      "upstream_task": "centrifuge_mini_close_lid",
+      "success": true,
+      "sim_sec": 10.862000000000297,
+      "wall_sec": 2.927280692005297
+    },
+    {
+      "task": "pipette",
+      "seed": 0,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 31, in probe\n    module = importlib.import_module(f\"mani_{task}\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py\", line 90, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap>\", line 1387, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 935, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_pipette.py\", line 7, in <module>\n    from liquid import ContainerSystem, ContainerCoordinator\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 6, in <module>\n    import trimesh\nModuleNotFoundError: No module named 'trimesh'"
+    },
+    {
+      "task": "pipette",
+      "seed": 1,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 31, in probe\n    module = importlib.import_module(f\"mani_{task}\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py\", line 90, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap>\", line 1387, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 935, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_pipette.py\", line 7, in <module>\n    from liquid import ContainerSystem, ContainerCoordinator\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 6, in <module>\n    import trimesh\nModuleNotFoundError: No module named 'trimesh'"
+    },
+    {
+      "task": "pipette",
+      "seed": 2,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 31, in probe\n    module = importlib.import_module(f\"mani_{task}\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py\", line 90, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap>\", line 1387, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 935, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_pipette.py\", line 7, in <module>\n    from liquid import ContainerSystem, ContainerCoordinator\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 6, in <module>\n    import trimesh\nModuleNotFoundError: No module named 'trimesh'"
+    },
+    {
+      "task": "thermal_cycler",
+      "seed": 0,
+      "upstream_task": "thermal_cycler_close",
+      "success": true,
+      "sim_sec": 21.05199999999921,
+      "wall_sec": 3.599633438978344
+    },
+    {
+      "task": "thermal_cycler",
+      "seed": 1,
+      "upstream_task": "thermal_cycler_close",
+      "success": true,
+      "sim_sec": 21.029999999999223,
+      "wall_sec": 3.6209566190082114
+    },
+    {
+      "task": "thermal_cycler",
+      "seed": 2,
+      "upstream_task": "thermal_cycler_close",
+      "success": true,
+      "sim_sec": 21.115999999999175,
+      "wall_sec": 3.6366660880157724
+    },
+    {
+      "task": "thermal_mixer",
+      "seed": 0,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 39, in probe\n    expert.execute()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_thermal_mixer.py\", line 551, in execute\n    self.serializer.finish()\n    ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'finish'"
+    },
+    {
+      "task": "thermal_mixer",
+      "seed": 1,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 39, in probe\n    expert.execute()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_thermal_mixer.py\", line 551, in execute\n    self.serializer.finish()\n    ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'finish'"
+    },
+    {
+      "task": "thermal_mixer",
+      "seed": 2,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 39, in probe\n    expert.execute()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_thermal_mixer.py\", line 551, in execute\n    self.serializer.finish()\n    ^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'finish'"
+    },
+    {
+      "task": "vortex_mixer",
+      "seed": 0,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 31, in probe\n    module = importlib.import_module(f\"mani_{task}\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py\", line 90, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap>\", line 1387, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 935, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_vortex_mixer.py\", line 8, in <module>\n    from liquid import ContainerSystem, ContainerCoordinator\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 6, in <module>\n    import trimesh\nModuleNotFoundError: No module named 'trimesh'"
+    },
+    {
+      "task": "vortex_mixer",
+      "seed": 1,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 31, in probe\n    module = importlib.import_module(f\"mani_{task}\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py\", line 90, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap>\", line 1387, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 935, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_vortex_mixer.py\", line 8, in <module>\n    from liquid import ContainerSystem, ContainerCoordinator\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 6, in <module>\n    import trimesh\nModuleNotFoundError: No module named 'trimesh'"
+    },
+    {
+      "task": "vortex_mixer",
+      "seed": 2,
+      "success": false,
+      "error": "Traceback (most recent call last):\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 112, in <module>\n    main()\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 58, in main\n    print(json.dumps(probe(args.autobio_dir, task, int(seed))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.roadmap.infVEk/scripts/eval_autobio_manipulation_references.py\", line 31, in probe\n    module = importlib.import_module(f\"mani_{task}\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py\", line 90, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap>\", line 1387, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 935, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/mani_vortex_mixer.py\", line 8, in <module>\n    from liquid import ContainerSystem, ContainerCoordinator\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 6, in <module>\n    import trimesh\nModuleNotFoundError: No module named 'trimesh'"
+    }
+  ]
+}

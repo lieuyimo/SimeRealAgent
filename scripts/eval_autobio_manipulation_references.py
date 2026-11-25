@@ -1,0 +1,112 @@
+"""Verify the upstream AutoBio mani_* expert and terminal check for each fixture."""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from time import perf_counter
+
+
+EXPERTS = {
+    "centrifuge_5430": "Centrifuge5430Manipulate",
+    "centrifuge_5910": "Centrifuge5910Manipulate",
+    "centrifuge_mini": "CentrifugeMiniManipulate",
+    "pipette": "Pipette",
+    "thermal_cycler": "ThermalCyclerManipulate",
+    "thermal_mixer": "ThermalMixerManipulate",
+    "vortex_mixer": "VortexMixerManipulate",
+}
+
+
+def probe(autobio: Path, task: str, seed: int) -> dict:
+    autobio = autobio.resolve()
+    os.chdir(autobio)
+    if str(autobio) not in sys.path:
+        sys.path.insert(0, str(autobio))
+    module = importlib.import_module(f"mani_{task}")
+    task_cls = getattr(module, EXPERTS[task])
+    expert = task_cls.Expert(task_cls.load())
+    expert.reset(seed)
+    start = perf_counter()
+    if task == "vortex_mixer":
+        expert.execute(3)
+    else:
+        expert.execute()
+    return {
+        "task": task, "seed": seed, "upstream_task": expert.task,
+        "success": bool(expert.check()), "sim_sec": float(expert.data.time),
+        "wall_sec": perf_counter() - start,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--autobio-dir", type=Path, required=True)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--tasks", choices=EXPERTS, nargs="+", default=list(EXPERTS))
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    parser.add_argument("--timeout", type=float, default=120)
+    parser.add_argument("--probe", nargs=2, metavar=("TASK", "SEED"), help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.probe:
+        task, seed = args.probe
+        print(json.dumps(probe(args.autobio_dir, task, int(seed))))
+        return
+    if not args.out or args.timeout <= 0:
+        parser.error("Pass an output path and a positive task timeout")
+    if not args.autobio_dir.is_dir():
+        parser.error("AutoBio directory does not exist")
+    autobio_dir = args.autobio_dir.resolve()
+    out_path = args.out.resolve()
+    if args.probe:
+        return
+    trials = []
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    for task in dict.fromkeys(args.tasks):
+        for seed in dict.fromkeys(args.seeds):
+            cmd = [
+                sys.executable, str(Path(__file__).resolve()), "--autobio-dir", str(autobio_dir),
+                "--probe", task, str(seed),
+            ]
+            row = {"task": task, "seed": seed, "success": False}
+            try:
+                result = subprocess.run(
+                    cmd,
+                    cwd=str(autobio_dir),
+                    text=True,
+                    capture_output=True,
+                    timeout=args.timeout,
+                    check=False,
+                )
+                if result.returncode == 0:
+                    row = json.loads(result.stdout.strip().splitlines()[-1])
+                else:
+                    row["error"] = (result.stderr.strip() or result.stdout.strip())[-2000:]
+            except subprocess.TimeoutExpired:
+                row["error"] = f"Upstream reference exceeded {args.timeout:g} seconds"
+            trials.append(row)
+            print(json.dumps(row), flush=True)
+            by_task: dict[str, dict[str, int]] = {}
+            for item in trials:
+                bucket = by_task.setdefault(item["task"], {"passed": 0, "total": 0})
+                bucket["total"] += 1
+                if item.get("success"):
+                    bucket["passed"] += 1
+            summary = {
+                "passed": sum(1 for item in trials if item.get("success")),
+                "total": len(trials),
+                "by_task": by_task,
+            }
+            data = {"controller": "upstream AutoBio expert", "summary": summary, "trials": trials}
+            tmp = out_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data, indent=2) + "\n")
+            tmp.replace(out_path)
+
+
+if __name__ == "__main__":
+    main()

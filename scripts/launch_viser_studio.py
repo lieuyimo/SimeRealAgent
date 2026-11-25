@@ -70,7 +70,7 @@ from webar_bbo.virtual_space import (  # noqa: E402
     render_virtual_scene_rgb,
     sample_virtual_scene_spec,
 )
-from webar_bbo.vision_grounding import PortableVisionGroundingModel  # noqa: E402
+from webar_bbo.vision_grounding import PortableVisionGroundingModel, predict_rendered_click  # noqa: E402
 from webar_bbo.wm_optimizer import run_world_model_guided_episode  # noqa: E402
 from webar_bbo.world_model import PortableStageWorldModel  # noqa: E402
 
@@ -1250,6 +1250,12 @@ class ViserLabStudio:
         realign = (bv.get("counterfactuals") or {}).get("realign") or {}
         repick = (bv.get("counterfactuals") or {}).get("repick") or {}
         gs = bv.get("grounding_summary") or {}
+        vision_p = gs.get("vision_p_drift")
+        vision_readout = (
+            f" | RGB drift p={vision_p:.2f}, estimated height "
+            f"{gs['vision_h_pred_mm']:.1f} ± {gs['vision_sigma_h_mm']:.1f} mm"
+            if vision_p is not None else " | RGB evidence pending a valid tube click"
+        )
         trust = bv.get("wm_stage_trust") or {}
         eff_s = cur.get("eff_stage_pof") or {}
         m_mean = cur.get("stage_margin_mean") or {}
@@ -1275,7 +1281,7 @@ class ViserLabStudio:
                 "",
                 f"Grounding: drift={float(gs.get('drift_offset_mm', 0.0)):+.1f}mm, "
                 f"PnP={float(gs.get('pnp_reproj_err_px', 0.0)):.1f}px, "
-                f"risk={gs.get('grounding_risk_level', 'low')}",
+                f"risk={gs.get('grounding_risk_level', 'low')}{vision_readout}",
                 "",
                 *stage_lines,
                 "",
@@ -1301,12 +1307,19 @@ class ViserLabStudio:
             if isinstance(getattr(self, "last_semlang_compile", None), dict)
             else None
         )
+        annotation = getattr(self, "last_annotation", None) or {}
+        vision_pred = (
+            annotation.get("vision_nn")
+            if annotation.get("scene_spec") == self.current_spec.to_dict()
+            else None
+        )
         bv = compute_belief_view(
             getattr(self, "stage_wm", None),
             self.current_spec,
             params,
             wm_stage_trust=trust,
             contact_mode_pref=str(getattr(self, "contact_mode_pref", "any")),
+            vision_pred=vision_pred,
             last_surprise=last_surprise,
             hard_bounds=hard_bounds,
         )
@@ -1472,29 +1485,16 @@ class ViserLabStudio:
             vision_text = ""
             if self.vision_model is not None and self.evaluator is not None:
                 try:
-                    rgb = render_virtual_scene_rgb(self.evaluator, self.current_spec)
-                    cx, cy, cz = self.current_spec.camera.pos_m
-                    sx, sy, sz = tube_base
-                    cdist = math.sqrt((cx - sx) ** 2 + (cy - sy) ** 2 + (cz - sz) ** 2)
-                    elev_deg = math.degrees(math.asin(max(-1.0, min(1.0, (cz - sz) / max(1e-6, cdist)))))
-                    v_pred = self.vision_model.predict(
-                        rgb,
-                        {
-                            "u_norm": u_px / max(1.0, float(self.current_spec.camera.width_px)),
-                            "v_norm": v_px / max(1.0, float(self.current_spec.camera.height_px)),
-                            "pnp_reproj_err_px": self.current_spec.grounding.pnp_reproj_err_px,
-                            "cam_elev_deg": elev_deg,
-                            "cam_fovy_deg": self.current_spec.camera.fovy_deg,
-                            "h_sys_mm": h_sys_mm,
-                        },
+                    v_pred = predict_rendered_click(
+                        self.vision_model, self.evaluator, self.current_spec, hit_cyl, tube_base,
                     )
                     ann["vision_nn"] = v_pred
                     vision_text = (
                         f" | **NN:** `h_pred={v_pred['h_pred_mm']:.1f}±{v_pred['sigma_h_mm']:.1f} mm`, "
                         f"`p_drift={v_pred['p_drift']:.2f}`"
                     )
-                except Exception:
-                    pass
+                except (ValueError, RuntimeError, OSError) as exc:
+                    vision_text = f" | RGB grounding unavailable: {exc}"
             self.log_interaction_event("tube_click", ann)
             self.last_annotation = ann
             if self.grasp_h_sl is not None:

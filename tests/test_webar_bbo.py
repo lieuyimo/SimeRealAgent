@@ -1637,6 +1637,11 @@ console.log(JSON.stringify({ detIds: dets.map((d) => d.id), reprojRmsPx: pose.re
                             "h_true_mm": 105.0,
                             "h_sys_mm": 103.8,
                             "elev_deg": 44.5,
+                            "click_px": [420.5, 210.0],
+                            "frame_size_px": [840, 472],
+                            "fovy_deg": 50.0,
+                            "cylinder_mm": 103.8,
+                            "planar_mm": 111.2,
                         }
                     ).encode("utf-8"),
                     headers={"Content-Type": "application/json"},
@@ -1647,6 +1652,8 @@ console.log(JSON.stringify({ detIds: dets.map((d) => d.id), reprojRmsPx: pose.re
                 self.assertEqual(res["stored_target"], "camera_oblique_trials.jsonl")
                 self.assertEqual(res["record"]["source_backend"], "camera_oblique")
                 self.assertAlmostEqual(res["record"]["delta_click_mm"], -1.2, places=3)
+                self.assertEqual(res["record"]["click_px"], [420.5, 210.0])
+                self.assertEqual(res["record"]["frame_size_px"], [840, 472])
 
                 with urllib.request.urlopen(f"{base_url}/api/route-a/camera-oblique", timeout=5) as gresp:
                     lst = json.loads(gresp.read().decode("utf-8"))

@@ -2,11 +2,11 @@
 
 Target journal: ***Virtual Reality*** (Springer Nature) — `sn-jnl`, `sn-mathphys-num`.
 
-Note: The original Stage I draft in `paper/latex/` remains completely frozen and unmodified. All Stage II World-Model & Grounding extensions, Stage III Agentic results (`SemLang + Spoken Conflict Verify + OOD Impact`), and all 10 publication figures are assembled cleanly in `paper/latex_v3/`.
+Note: The original Stage I draft in `paper/latex/` remains completely frozen and unmodified. All Stage II World-Model & Grounding extensions, Stage III Agentic results (`SemLang + Spoken Conflict Verify + OOD Impact`), and all 11 numbered figures are assembled cleanly in `paper/latex_v3/`.
 
 ## Quick Overleaf Packaging
 
-Run from the repository root to package `main.tex`, `references.bib` (34 cited entries), and all 10 figures (`figures/`):
+Run from the repository root to package `main.tex`, `references.bib` (34 cited entries), and all figure assets (`figures/`):
 
 ```bash
 python3 scripts/pack_overleaf.py --latex-dir paper/latex_v3 --output dist/webar_bbo_v3_overleaf.zip
@@ -31,6 +31,15 @@ python3 scripts/analyze_stage_iii_pairs.py
 ```
 
 The [recorded analysis](../../experiments/stage_iii_agentic/report/stage_iii_paired_stats.json) uses the archived per-condition success outcomes, reports both directions of discordance, and aggregates within rack layouts for the sign-flip sensitivity check.
+
+The additional-layout SemLang, Impact and second-model runs are listed in the [experiment record](../../output/roadmap-20261125/README.md). The matched model report uses the same six layouts, utterances and budget. It reports response times for the two inference deployments and keeps these exploratory conditions separate from the original benchmark.
+
+```bash
+results=output/roadmap-20261125
+python3 scripts/analyze_stage_iii_pairs.py --model-comparison \
+  "$results/suite1_new_layouts_b12/stage_iii_eval_summary.json" \
+  "$results/suite1_smollm3_b12/stage_iii_eval_summary.json"
+```
 
 ## Running the Stage III demonstration
 

@@ -340,7 +340,13 @@ def compute_belief_view(
     repick_delta = round(best_repick_fused["eff_joint_pof"] - cur_fused["eff_joint_pof"], 4)
     body_violated = pref == "body_only" and float(cur_params.grasp_height) > BODY_ONLY_MAX_M + 1e-6
 
-    if wm_drift_suspected or (
+    if vis_p_drift is not None and vis_p_drift >= 0.5:
+        rec_action = "REALIGN"
+        rec_reason = (
+            f"Vision flags grounding drift (p={vis_p_drift:.2f}, PnP={pnp_px:.1f} px). "
+            "Inspect alignment before executing the candidate."
+        )
+    elif wm_drift_suspected or (
         grounding_risk in ("high", "medium")
         and active_drift
         and realign_delta >= 0.10
@@ -365,8 +371,9 @@ def compute_belief_view(
             )
         else:
             rec_reason = (
-                f"Stage bottleneck `{cur_fused['bottleneck_stage']}` limits PoF={cur_fused['eff_joint_pof']:.2f}; "
-                f"REPICK lifts PoF by {repick_delta:+.2f}."
+                f"Stage bottleneck {cur_fused['bottleneck_stage']} limits joint PoF to {cur_fused['eff_joint_pof']:.2f}. "
+                f"The displayed REPICK candidate has joint PoF {best_repick_fused['eff_joint_pof']:.2f} "
+                f"({repick_delta:+.2f} change)."
             )
     else:
         rec_action = "PROCEED"
@@ -387,6 +394,8 @@ def compute_belief_view(
             "drift_offset_mm": round(drift_mm, 2),
             "pnp_reproj_err_px": round(pnp_px, 2),
             "vision_p_drift": round(vis_p_drift, 3) if vis_p_drift is not None else None,
+            "vision_h_pred_mm": vision_pred.get("h_pred_mm") if vision_pred else None,
+            "vision_sigma_h_mm": vision_pred.get("sigma_h_mm") if vision_pred else None,
             "wm_drift_suspected": wm_drift_suspected,
             "grounding_risk_level": grounding_risk,
         },

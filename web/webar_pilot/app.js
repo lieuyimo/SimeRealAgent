@@ -36,6 +36,7 @@
     lastPnpPose: null,
     lastDetectMs: 0,
     lastClickPx: null,
+    routeAClick: null,
     routeACamTrials: [],
     sessionTrials: [],
   };
@@ -45,6 +46,8 @@
   const canvas = $("webarCanvas");
   const ctx = canvas.getContext("2d");
   const video = $("webcamVideo");
+  const measurementCanvas = document.createElement("canvas");
+  const measurementContext = measurementCanvas.getContext("2d", {willReadFrequently:true});
 
   function syntheticGeometry() {
     // Tube base at y=435 px, 150 mm top at y=115 px => 320 px per 150 mm (approx 2.1333 px/mm)
@@ -105,10 +108,11 @@
   function updateRouteAButtonState() {
     const isLive = state.cameraSource === "live_webcam" && state.webcamStream !== null;
     const confirmed = $("confirmPhysicalProp").checked;
-    const hasPose = state.lastPnpPose !== null && state.lastPnpPose.markerCount >= 1;
-    const hasEst = state.estHeightMm !== null;
+    const hasMeasurement = state.routeAClick !== null;
+    const ruler = $("physHTrueInput");
+    const hasReference = ruler.value.trim() !== "" && ruler.checkValidity();
     const btn = $("btnSaveRouteACam");
-    if (btn) btn.disabled = !(isLive && confirmed && hasPose && hasEst);
+    if (btn) btn.disabled = !(isLive && confirmed && hasMeasurement && hasReference);
   }
 
   function updatePnpReadouts() {
@@ -569,23 +573,41 @@
     $("clickDisplay").textContent = String(state.clickCount);
     state.lastClickPx = [cx, cy];
 
+    state.routeAClick = null;
     if (
-      state.cameraSource === "live_webcam" &&
-      state.webcamStream !== null &&
-      state.lastPnpPose !== null &&
-      typeof WebARArucoPnP !== "undefined"
+      state.cameraSource === "live_webcam" && state.webcamStream !== null &&
+      video.readyState >= 2 && typeof WebARArucoPnP !== "undefined"
     ) {
-      const pnpProj = WebARArucoPnP.projectClickToTubeHeight(state.lastPnpPose, cx, cy, ANCHORS.tubeRadiusMm);
-      if (pnpProj) {
-        state.cylinderEstMm = Math.max(0.0, pnpProj.cylinderMm);
-        state.planarEstMm = Math.max(0.0, pnpProj.planarAxisMm);
+      measurementCanvas.width = canvas.width;
+      measurementCanvas.height = canvas.height;
+      measurementContext.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const image = measurementContext.getImageData(0, 0, canvas.width, canvas.height);
+      const markers = WebARArucoPnP.detectArucoMarkers(image.data, canvas.width, canvas.height);
+      const pose = markers.length ? WebARArucoPnP.solvePlanarPnP(markers, canvas.width, canvas.height, state.pnpFovyDeg) : null;
+      const projection = pose && WebARArucoPnP.projectClickToTubeHeight(pose, cx, cy, ANCHORS.tubeRadiusMm);
+      if (projection) {
+        state.cylinderEstMm = Math.max(0.0, projection.cylinderMm);
+        state.planarEstMm = Math.max(0.0, projection.planarAxisMm);
         state.estHeightMm = state.projectionMode === "planar_raycast" ? state.planarEstMm : state.cylinderEstMm;
+        state.routeAClick = {
+          timestamp: new Date().toISOString(),
+          pnp_reproj_err_px: Number(pose.reprojRmsPx.toFixed(4)),
+          marker_id_count: pose.markerCount,
+          elev_deg: Number(pose.elevDeg.toFixed(2)),
+          click_px: [cx, cy],
+          frame_size_px: [canvas.width, canvas.height],
+          fovy_deg: state.pnpFovyDeg,
+          cylinder_mm: state.cylinderEstMm,
+          planar_mm: state.planarEstMm,
+        };
         $("sepGrasp").value = String(Math.max(45, Math.min(135, state.estHeightMm)));
         $("valSepGrasp").textContent = Number($("sepGrasp").value).toFixed(1);
         updateReadouts();
+        updateRouteAButtonState();
         return;
       }
     }
+    updateRouteAButtonState();
 
     const proj = computeBothProjections(cx, cy);
     state.cylinderEstMm = proj.cylinderMm;
@@ -723,33 +745,26 @@
       fb.textContent = "Activate live webcam and check physical A4 + tube confirmation first.";
       return;
     }
-    if (!state.lastPnpPose || state.lastPnpPose.markerCount < 1) {
+    const measurement = state.routeAClick;
+    if (!measurement) {
       fb.className = "feedback-msg error";
-      fb.textContent = "No ArUco markers (IDs 0-3) locked. Bring printed A4 sheet into view.";
+      fb.textContent = "Click the tube with ArUco markers visible to record a paired pose and height.";
       return;
     }
-    if (state.estHeightMm === null) {
+    const ruler = $("physHTrueInput");
+    if (ruler.value.trim() === "" || !ruler.checkValidity()) {
       fb.className = "feedback-msg error";
-      fb.textContent = "Click the grasp height on the live tube first.";
-      return;
-    }
-
-    const hTrue = Number($("physHTrueInput").value);
-    if (!Number.isFinite(hTrue) || hTrue < 0) {
-      fb.className = "feedback-msg error";
-      fb.textContent = "Enter a valid non-negative physical ruler height h_true_mm.";
+      fb.textContent = "Enter the height measured with the independent ruler.";
       return;
     }
 
-    const pose = state.lastPnpPose;
+    const hSys = state.projectionMode === "planar_raycast" ? measurement.planar_mm : measurement.cylinder_mm;
     const payload = {
+      ...measurement,
       is_live_webcam: true,
       view_tag: getSelectedViewTag(),
-      pnp_reproj_err_px: Number(pose.reprojRmsPx.toFixed(4)),
-      h_true_mm: Number(hTrue.toFixed(4)),
-      h_sys_mm: Number(state.estHeightMm.toFixed(4)),
-      marker_id_count: pose.markerCount,
-      elev_deg: Number(pose.elevDeg.toFixed(2)),
+      h_true_mm: Number(ruler.value),
+      h_sys_mm: Number(hSys.toFixed(4)),
       projection_mode: state.projectionMode,
       notes: $("trialNotes").value.trim(),
     };
@@ -814,6 +829,7 @@
       state.webcamStream = null;
       state.lastArucoDetections = [];
       state.lastPnpPose = null;
+      state.routeAClick = null;
       video.classList.add("hidden");
       video.classList.remove("video-bg-stream");
     }
@@ -822,11 +838,13 @@
   });
 
   $("confirmPhysicalProp").addEventListener("change", updateHonestyBanner);
+  $("physHTrueInput").addEventListener("input", updateRouteAButtonState);
 
   $("btnStartWebcam").addEventListener("click", async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 960 } });
       state.webcamStream = stream;
+      state.routeAClick = null;
       video.srcObject = stream;
       video.classList.remove("hidden");
       video.classList.add("video-bg-stream");
@@ -844,6 +862,7 @@
       state.webcamStream = null;
       state.lastArucoDetections = [];
       state.lastPnpPose = null;
+      state.routeAClick = null;
       video.classList.add("hidden");
       video.classList.remove("video-bg-stream");
     }
@@ -893,6 +912,8 @@
   });
 
   $("webcamFovyInput").addEventListener("input", () => {
+    state.routeAClick = null;
+    updateRouteAButtonState();
     const v = Number($("webcamFovyInput").value);
     if (Number.isFinite(v) && v >= 20 && v <= 110) {
       state.pnpFovyDeg = v;
@@ -904,6 +925,8 @@
     $("trueHeightSlider").value = String(state.trueHeightMm);
     state.estHeightMm = null;
     state.lastClickPx = null;
+    state.routeAClick = null;
+    updateRouteAButtonState();
     state.clickCount = 0;
     $("clickDisplay").textContent = "0";
     state.timerStartMs = performance.now();
@@ -915,12 +938,16 @@
     state.clickCount = 0;
     state.estHeightMm = null;
     state.lastClickPx = null;
+    state.routeAClick = null;
+    updateRouteAButtonState();
     $("clickDisplay").textContent = "0";
     updateReadouts();
   });
 
   $("btnStartRealign").addEventListener("click", () => {
     state.realignStep = 1;
+    state.routeAClick = null;
+    updateRouteAButtonState();
     state.calibZeroY = null;
     state.calib100Y = null;
     $("realignHint").textContent = "Step 1/2: Click the 0 mm tick on the vertical ruler!";

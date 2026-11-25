@@ -310,6 +310,29 @@ The AutoBio cell uses a UR5e arm with a Robotiq 2F-85 gripper transferring a tra
 \subsection{Interactive system verification}
 On an NVIDIA RTX~4070 workstation we verified three live-Qwen Viser episodes on layout seed~1 with a budget of eight trials each. SemLang compiled a negated instruction about a frosty tube and a $190\text{ mm}$ divider into a $195$--$220\text{ mm}$ pre-place height interval and achieved its first success at trial~1. In the false-drift case, the model used the measured grasp and lift to reject two recalibration requests, with the first successful transfer at trial~6. In the zero-query case it used evidence of slip and rebound during insertion to reduce the release height and insertion speed, with the first success at trial~3. The three runs completed four model calls with zero fallbacks. A separate browser-driven check exercised preset loading, text compilation, optimization, and playback over the Viser connection. The supplemental screen recording shows the browser controls, live decisions, and simulated playback. These automated checks document system operation. The quantitative benchmark in Sec.~\ref{sec:eval_stage_iii} uses its own fixed protocols.
 
+\subsection{Human-readable belief view}
+Both studios display the four stage probabilities of feasibility, predicted margin uncertainty, and a color-coded height ribbon. The operator can inspect two world-model counterfactuals. \texttt{REALIGN} recomputes the candidate after clearing the modeled registration shift, and \texttt{REPICK} scores alternative grasp and motion parameters. These previews report model predictions. A projective grasp click is also mapped into the rendered AutoBio RGB camera and passed to the portable \texttt{DualHeadGroundingNet}, which returns a height estimate, uncertainty, and a drift probability. Its evidence is shown alongside the PnP residual.
+
+In a virtual scene with a $+26\text{ mm}$ injected shift and $1.6$ pixel PnP residual, an interactive tube click in each studio yielded a drift probability of approximately $0.64$ and a \texttt{REALIGN} recommendation (Fig.~\ref{fig:belief_view}). The test verifies the interface path using rendered RGB and injected drift.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth,trim=0 100 0 0,clip]{figures/belief_web.png}
+
+\small (a) Web Studio
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/belief_viser.png}
+
+\small (b) Viser Studio
+\end{minipage}
+\caption{Belief view after selecting the virtual tube in a low-residual drift case. Each interface shows the recommended action and the geometry of the candidate in the virtual workspace.}
+\label{fig:belief_view}
+\end{figure}
+
 \section{Experimental Setup}\label{sec:setup}
 
 \subsection{Grasp Sensitivity and Seven-Parameter Simulation Benchmarks}\label{sec:pilot_setup}
@@ -741,6 +764,25 @@ Pooled & Secondary Ablations & 18/54 & 6.22 & 10.74 & 34/0 & $1.16\times 10^{-10
 \caption{Stage~III Suite~3 (\texttt{suite3\_ood\_impact}, $n=18$, $H=0$): interaction-to-impact world-model mismatch reshaping under unannounced out-of-support barriers, icy friction, and heavy tube mass.}\label{fig:stage_iii_impact}
 \end{figure}
 
+\paragraph{Exploratory layout and model extensions.}
+We repeated the combined SemLang and Impact scenarios on six additional rack layouts (\texttt{env\_seed} $\in \{101,105,106,107,108,109\}$) with the original $B=12$, $H=0$ protocol. Table~\ref{tab:stage_iii_extension} reports the new layouts separately. The exact paired McNemar test against the world-model comparator gives $p=0.25$ for each scenario on these layouts. The Impact simulator emitted one numerical-instability warning in the batch. We used the evaluator's returned success criterion for all conditions.
+
+We also ran SmolLM3-3B Q4\_K\_M on the six additional SemLang conditions, with identical utterances, layouts and simulation budgets. Qwen and SmolLM3 both solved three conditions, and Qwen alone solved three (exact McNemar $p=0.25$). Each configuration completed six schema calls without fallback. Mean capped trial was $1.50$ for Qwen and $9.00$ for SmolLM3. Median response times were $15.74$ and $3.88\text{ s}$, respectively, across two different inference deployments. These measurements describe the observed deployments. They combine differences in model, quantization, serving and tokenization.
+
+\begin{table}[t]
+\centering
+\caption{Stage~III exploratory results on six additional layouts for the combined scenarios. The primary comparator is click+WM for SemLang and static 4-stage WM for Impact. The secondary comparator is regex+WM for SemLang and the Stage~I rule for Impact.}\label{tab:stage_iii_extension}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Scenario & Qwen & Primary & Secondary & SmolLM3 \\
+\midrule
+SemLang & 6/6 & 3/6 & 1/6 & 3/6 \\
+Impact & 5/6 & 2/6 & 1/6 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Contact-Mode Stratification and Constrained Body-Only Verification}\label{sec:eval_cap_body}
 Because human operators in real RGB frames click along the lower polypropylene barrel ($0.6245$--$0.7831$ in Fig.~\ref{fig:robocoin_replay}) whereas AutoBio's default grasp target centers on the rigidly attached screw cap ($z \in [107.25, 119.65]\text{ mm}$, $r \approx 17.75\text{ mm}$ vs.\ $r \approx 13.9\text{ mm}$ barrel), we audited both historical height zones across Stages~I--III and passive MuJoCo finger-pad contact pairs (\texttt{left\_pad1/2}, \texttt{right\_pad1/2} vs.\ body and cap geoms during \texttt{grasp} and \texttt{lift}).
 
@@ -774,12 +816,16 @@ Pilot B (\texttt{cluttered\_wet}, $\le 105\text{ mm}$) & 4-Stage WM (Rule) & \te
 }
 \end{scaledtable}
 
+In an exploratory Stage~III SemLang pilot we imposed a commanded height of $68$--$82\text{ mm}$ and required observed pad contact on the tube body alone. The setup combined a $190\text{ mm}$ wall, a cryo collar, a $7.5\times$ tube mass and friction $\mu=0.105$. With a budget of four trials on each of two layouts, each of SemLang, the click baseline, and the regex baseline achieved zero compliant successes. All 24 proposals stayed within the commanded height interval. Seven trials made cap-only contact and one made mixed contact, illustrating the need for measured contact in the success criterion.
+
+We reran those two layouts with $B=12$ and compared the cryo collar present and removed. All 144 trials stayed within the commanded height range. With the collar present, the three methods solved $0/2$ each. SemLang's 24 rollouts produced 14 cap-only contacts, four mixed contacts and six rollouts without qualifying pad contact. With the collar removed, SemLang and click+WM each solved $2/2$ under the body-contact constraint, and regex+WM solved $0/2$. The comparison covers two layouts and isolates the collar condition within the tested setup.
+
 \section{Discussion and Limitations}\label{sec:discussion}
 \begin{itemize}
     \item \textbf{Local sensitivity.} In the fixed-context sweep, a $2.5\text{ mm}$ change across two sampled heights reversed success near the cap-top capture boundary ($130.0 \rightarrow 132.5\text{ mm}$), motivating local margin checks and residual GP smoothing inside the simulator.
     \item \textbf{Image evidence and real-world tabletop calibration.} The RoboCOIN replay records one operator's lower-barrel indications in a repeated layout, while our Stage~II \texttt{DualHeadGroundingNet} demonstrates oblique parallax correction and low-PnP false-negative drift recall on rendered MuJoCo bench scenes ($6.300\text{ mm}$ OOD MAE, $1.000$ FN recall) and end-to-end closed-loop transfers ($6/6$). Nevertheless, our OpenCV stereo check uses planar targets ($3.08$--$5.44\text{ px}$), and live physical camera runs (\texttt{camera\_oblique}) remain at $0$ trials; a calibrated tabletop ruler experiment with separate metric height references is still required before claiming hardware calibration parity.
     \item \textbf{Effects across stages and layouts.} Stage~I \texttt{overlap80} yielded $77/80$ recoveries for Diagnostic v2 and $71/80$ for the rule baseline. The Stage~II task-level structured world model solved $24/24$ calibrated OOD layouts. Under hidden drift, adding Qwen improved recovery from $12/18$ to $16/18$. In Stage~III, the agent improved pooled recovery across all six layouts. The per-condition analyses reuse layouts across suites and regimes, and suite-specific estimates such as Impact versus static WM remain uncertain.
-    \item \textbf{Human-subject validity and hardware transfer.} Although the \texttt{mjviser} interactive 3D Studio connects \texttt{SemLang}, conflict verification, OOD impact self-rescue, and session logging end-to-end as a deployable testbed, all quantitative Stage~I--III benchmarks still evaluate simulated feedback and scripted feedback text on a single UR5e/2F-85 MuJoCo~3.3.0 platform. Multi-participant user studies measuring genuine human workload and real-robot execution remain essential next steps.
+    \item \textbf{Human-subject validity and hardware transfer.} The \texttt{mjviser} interactive 3D Studio connects \texttt{SemLang}, conflict verification, OOD impact recovery, and session logging. The browser testbed also supports a counterbalanced rehearsal with a fixed image or a registered Gaussian-splat backdrop and Belief View on or off. We exercised the timing, condition transitions and rating logs using automated input and a synthetic backdrop pair. The quantitative Stage~I--III benchmarks use simulated feedback or scripted feedback text on the UR5e/2F-85 MuJoCo platform. Human workload and real-robot execution require separate empirical measurements.
     \item \textbf{Contact-mode disambiguation and multi-benchmark external validity.} Stratifying MuJoCo finger-pad contacts showed that AutoBio's $92\text{ mm}$ cryo-collar and $37.5\text{ mm}$ pad height push lower grasps into \texttt{mixed} cap-lip contact unless the collar is removed (where pure \texttt{body} optimization succeeds at $6/6$). Future protocols should specify contact mode (\texttt{body} vs.\ \texttt{cap}) explicitly inside $\mathcal{C}_{\text{hard}}$ and validate sample efficiency beyond AutoBio on contact-rich \texttt{robosuite}~\cite{robosuite} assembly tasks.
 \end{itemize}
 

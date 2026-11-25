@@ -9,6 +9,8 @@ import multiprocessing as mp
 from pathlib import Path
 from typing import Any
 
+from audit_cap_vs_body import ContactModeGuardedEvaluator
+
 from webar_bbo.autobio_evaluator import AUTOBIO_HARD_7D_TASK_CONTEXT, AutoBioMuJoCoEvaluator
 from webar_bbo.optimizers import FullAgenticWebARBBOOptimizer
 from webar_bbo.protocol import (
@@ -43,6 +45,7 @@ from webar_bbo.world_model import PortableStageWorldModel
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_AUTOBIO_DIR = REPO_ROOT / "third_party" / "AutoBio" / "autobio"
 DEFAULT_STAGE_WM = REPO_ROOT / "experiments" / "stage_ii_virtual_space" / "models" / "stage_wm_portable.json"
+BODY_ONLY_BOUNDS = {"grasp_height": (0.068, 0.082)}
 
 
 # Strictly outside Stage II training support (bar_h <= 0.185, friction >= 0.12, mass <= 6.0)
@@ -291,6 +294,9 @@ def _run_suite1_slot(job: dict[str, Any]) -> dict[str, Any]:
         mass_scale=float(cfg["mass_scale"]),
         friction=float(cfg["friction"]),
     )
+    if job.get("no_cryo_collar"):
+        for spec in (sim_spec, wm_spec):
+            spec.barrier.include_cryo_collar = False
     wm = PortableStageWorldModel.from_json_file(Path(job["stage_wm"]).resolve())
     ev = AutoBioMuJoCoEvaluator(
         autobio_dir=Path(job["autobio_dir"]).resolve(),
@@ -301,48 +307,39 @@ def _run_suite1_slot(job: dict[str, Any]) -> dict[str, Any]:
     )
     try:
         _sync_slot_coords(ev, [sim_spec, wm_spec])
-        click_gh = 0.110
-        nolang_res = run_stage_iii_agentic_episode(
-            evaluator=ev,
-            ctx=AUTOBIO_HARD_7D_TASK_CONTEXT,
-            scene_spec=wm_spec,
+        bounds = BODY_ONLY_BOUNDS if job.get("body_only") else None
+        evaluator = ContactModeGuardedEvaluator(ev, max_grasp_height_m=0.082, require_contact_mode="body") if bounds else ev
+
+        def run(**kwargs):
+            if bounds:
+                evaluator.reset_audit()
+            result = run_stage_iii_agentic_episode(
+                evaluator=evaluator, required_bounds=bounds, ctx=AUTOBIO_HARD_7D_TASK_CONTEXT,
+                scene_spec=wm_spec, residual_mm=1.6, wm=wm, budget=int(job["budget"]),
+                human_budget=0, seed=100 + es, **kwargs,
+            )
+            if bounds:
+                result["contact_audit"] = evaluator.audit_trials
+            return result
+
+        click_gh = 0.076 if bounds else 0.110
+        nolang_res = run(
             initial_hints=default_weak_click_hints(click_gh),
-            residual_mm=1.6,
-            wm=wm,
             mode="nolang_wm",
-            budget=int(job["budget"]),
-            human_budget=0,
-            seed=100 + es,
         )
         rx_hints, rx_trust, rx_meta = RegexKeywordCompiler().compile(utterance, click_grasp_height_m=click_gh)
-        regex_res = run_stage_iii_agentic_episode(
-            evaluator=ev,
-            ctx=AUTOBIO_HARD_7D_TASK_CONTEXT,
-            scene_spec=wm_spec,
+        regex_res = run(
             initial_hints=rx_hints,
             initial_wm_trust=rx_trust,
-            residual_mm=1.6,
-            wm=wm,
             mode="regex_wm",
-            budget=int(job["budget"]),
-            human_budget=0,
-            seed=100 + es,
         )
-        compiler = SemLangCompiler(base_urls=(str(job["base_url"]),), seed=811 + es)
+        compiler = SemLangCompiler(base_urls=(str(job["base_url"]),), model=str(job.get("model", "qwen38")), seed=811 + es)
         sem_hints, sem_trust, sem_meta = compiler.compile(utterance, click_grasp_height_m=click_gh)
-        sem_res = run_stage_iii_agentic_episode(
-            evaluator=ev,
-            ctx=AUTOBIO_HARD_7D_TASK_CONTEXT,
-            scene_spec=wm_spec,
+        sem_res = run(
             initial_hints=sem_hints,
             initial_wm_trust=sem_trust,
-            residual_mm=1.6,
-            wm=wm,
             mode="qwen_semlang_wm",
             initial_llm_stats=compiler.client.stats(),
-            budget=int(job["budget"]),
-            human_budget=0,
-            seed=100 + es,
         )
         return {
             "env_seed": es,
@@ -424,7 +421,7 @@ def _run_suite2_slot(job: dict[str, Any]) -> dict[str, Any]:
         )
 
         ev_n = _make_ev()
-        naive_parser = NaiveSpokenParser(base_urls=(str(job["base_url"]),), seed=821 + es)
+        naive_parser = NaiveSpokenParser(base_urls=(str(job["base_url"]),), model=str(job.get("model", "qwen38")), seed=821 + es)
         naive_res = run_stage_iii_agentic_episode(
             evaluator=ev_n,
             ctx=AUTOBIO_HARD_7D_TASK_CONTEXT,
@@ -442,7 +439,7 @@ def _run_suite2_slot(job: dict[str, Any]) -> dict[str, Any]:
         )
 
         ev_v = _make_ev()
-        verifier = SpokenConflictVerifier(base_urls=(str(job["base_url"]),), seed=831 + es)
+        verifier = SpokenConflictVerifier(base_urls=(str(job["base_url"]),), model=str(job.get("model", "qwen38")), seed=831 + es)
         ver_res = run_stage_iii_agentic_episode(
             evaluator=ev_v,
             ctx=AUTOBIO_HARD_7D_TASK_CONTEXT,
@@ -535,7 +532,7 @@ def _run_suite3_slot(job: dict[str, Any]) -> dict[str, Any]:
             human_budget=0,
             seed=300 + es,
         )
-        impact_agent = ImpactWorldModelAgent(base_urls=(str(job["base_url"]),), seed=841 + es)
+        impact_agent = ImpactWorldModelAgent(base_urls=(str(job["base_url"]),), model=str(job.get("model", "qwen38")), seed=841 + es)
         impact_res = run_stage_iii_agentic_episode(
             evaluator=ev_wm,
             ctx=AUTOBIO_HARD_7D_TASK_CONTEXT,
@@ -594,11 +591,11 @@ def _run_preflight(args: argparse.Namespace) -> None:
     base_url = str(args.base_url)
 
     print("=== Phase 1: Schema Preflight Against Live Qwen ===", flush=True)
-    comp = SemLangCompiler(base_urls=(base_url,), seed=901)
+    comp = SemLangCompiler(base_urls=(base_url,), model=args.model, seed=901)
     h1, t1, m1 = comp.compile(OOD_PHYSICS_SHIFTS["negated_combined"]["utterances"][0], click_grasp_height_m=0.110)
     print("SemLang trust:", {k.value: v for k, v in t1.items()}, "meta:", m1["interpreted_conditions"], "stats:", comp.client.stats(), flush=True)
 
-    verifier = SpokenConflictVerifier(base_urls=(base_url,), seed=902)
+    verifier = SpokenConflictVerifier(base_urls=(base_url,), model=args.model, seed=902)
     v_dec = verifier.verify_and_act(
         {
             "trial_index": 3,
@@ -622,7 +619,7 @@ def _run_preflight(args: argparse.Namespace) -> None:
     )
     print("SpokenConflictVerifier:", v_dec, "stats:", verifier.client.stats(), flush=True)
 
-    imp = ImpactWorldModelAgent(base_urls=(base_url,), seed=903)
+    imp = ImpactWorldModelAgent(base_urls=(base_url,), model=args.model, seed=903)
     i_dec = imp.propose(
         {
             "trial_index": 3,
@@ -647,11 +644,11 @@ def _run_preflight(args: argparse.Namespace) -> None:
     print("ImpactAgent:", i_dec, "stats:", imp.client.stats(), flush=True)
 
     print("=== Phase 2: Quick Env-Seed=2 MuJoCo Smoke (1 slot per suite) ===", flush=True)
-    s1 = _run_suite1_slot({"env_seed": 2, "scenario": "tall_shield_192mm", "utt_idx": 0, "autobio_dir": str(autobio_dir), "stage_wm": str(stage_wm_path), "base_url": base_url, "budget": 10})
+    s1 = _run_suite1_slot({"env_seed": 2, "scenario": "tall_shield_192mm", "utt_idx": 0, "autobio_dir": str(autobio_dir), "stage_wm": str(stage_wm_path), "base_url": base_url, "model": args.model, "budget": 10})
     print("Smoke Suite 1 (tall_shield):", s1["nolang_wm"]["final_success"], s1["regex_wm"]["final_success"], s1["qwen_semlang_wm"]["final_success"], "@", s1["qwen_semlang_wm"]["first_success_trial"], flush=True)
-    s2 = _run_suite2_slot({"env_seed": 2, "scenario": "2C_misdiagnosed_fp", "autobio_dir": str(autobio_dir), "stage_wm": str(stage_wm_path), "base_url": base_url, "budget": 10})
+    s2 = _run_suite2_slot({"env_seed": 2, "scenario": "2C_misdiagnosed_fp", "autobio_dir": str(autobio_dir), "stage_wm": str(stage_wm_path), "base_url": base_url, "model": args.model, "budget": 10})
     print("Smoke Suite 2 (2C_fp):", s2["rule_stage_wm"]["final_success"], s2["naive_spoken_llm"]["final_success"], s2["qwen_verified_wm"]["final_success"], "@", s2["qwen_verified_wm"]["first_success_trial"], flush=True)
-    s3 = _run_suite3_slot({"env_seed": 2, "scenario": "tall_shield_192mm", "autobio_dir": str(autobio_dir), "stage_wm": str(stage_wm_path), "base_url": base_url, "budget": 10})
+    s3 = _run_suite3_slot({"env_seed": 2, "scenario": "tall_shield_192mm", "autobio_dir": str(autobio_dir), "stage_wm": str(stage_wm_path), "base_url": base_url, "model": args.model, "budget": 10})
     print("Smoke Suite 3 (H=0 tall_shield):", s3["rule_h0"]["final_success"], s3["rule_stage_wm_h0"]["final_success"], s3["qwen_impact_wm"]["final_success"], "@", s3["qwen_impact_wm"]["first_success_trial"], flush=True)
 
     all_stats = [comp.client.stats(), verifier.client.stats(), imp.client.stats(), s1["qwen_semlang_wm"]["llm_stats"], s2["qwen_verified_wm"]["llm_stats"], s2["naive_spoken_llm"]["llm_stats"], s3["qwen_impact_wm"]["llm_stats"]]
@@ -675,7 +672,18 @@ def main() -> None:
     parser.add_argument("--autobio-dir", type=Path, default=DEFAULT_AUTOBIO_DIR)
     parser.add_argument("--stage-wm", type=Path, default=DEFAULT_STAGE_WM)
     parser.add_argument("--out-dir", type=Path, default=None)
+    parser.add_argument("--model", default="qwen38")
+    parser.add_argument("--body-only", action="store_true", help="Run Suite 1 with 68–82 mm grasp heights and body pad contact")
+    parser.add_argument("--no-cryo-collar", action="store_true", help="Remove the source collar for the Suite 1 body-only ablation")
+    parser.add_argument("--scenarios", nargs="+", help="Subset of scenarios to run in this suite")
     args = parser.parse_args()
+
+    if args.body_only and args.suite != "suite1_semlang":
+        parser.error("--body-only currently supports suite1_semlang")
+    if args.no_cryo_collar and not args.body_only:
+        parser.error("--no-cryo-collar requires --body-only")
+    if (args.body_only or args.model != "qwen38" or args.scenarios) and args.out_dir is None:
+        parser.error("Set --out-dir for an alternate experiment configuration")
 
     if args.suite == "preflight":
         _run_preflight(args)
@@ -699,6 +707,11 @@ def main() -> None:
         worker_fn = _run_suite3_slot
         method_keys = ("rule_h0", "rule_stage_wm_h0", "qwen_impact_wm")
 
+    if args.scenarios:
+        if not set(args.scenarios) <= set(scenarios):
+            parser.error(f"Valid scenarios for this suite are {scenarios}")
+        scenarios = list(dict.fromkeys(args.scenarios))
+
     jobs = [
         {
             "env_seed": int(es),
@@ -707,6 +720,9 @@ def main() -> None:
             "autobio_dir": autobio_dir,
             "stage_wm": stage_wm,
             "base_url": str(args.base_url),
+            "model": args.model,
+            "body_only": args.body_only,
+            "no_cryo_collar": args.no_cryo_collar,
             "budget": int(args.budget),
         }
         for idx, es in enumerate(args.env_seeds)
@@ -744,6 +760,9 @@ def main() -> None:
     aggregates = {mk: _agg(slots, mk) for mk in method_keys}
     summary = {
         "suite": args.suite,
+        "model": args.model,
+        "body_only": args.body_only,
+        "cryo_collar": not args.no_cryo_collar,
         "env_seeds": list(args.env_seeds),
         "scenarios": scenarios,
         "budget": int(args.budget),

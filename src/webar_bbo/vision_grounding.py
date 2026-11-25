@@ -327,3 +327,33 @@ class PortableVisionGroundingModel:
             "p_drift": round(_sigmoid_scalar(drift_logit), 4),
             "abs_err_mm": round(abs_err_mm, 3),
         }
+
+
+def predict_rendered_click(
+    model: PortableVisionGroundingModel,
+    evaluator: Any,
+    spec: Any,
+    hit_world_m: tuple[float, float, float],
+    tube_base_m: tuple[float, float, float],
+) -> dict[str, float]:
+    """Project a world-space click into the RGB camera used by the grounding model."""
+    from dataclasses import replace
+    from webar_bbo.virtual_space import project_world_to_pixel, render_virtual_scene_rgb
+
+    camera = replace(spec.camera, width_px=256, height_px=256)
+    pixel = project_world_to_pixel(hit_world_m, camera)
+    if pixel is None or not all(0 <= component < 256 for component in pixel):
+        raise ValueError("Selected point is outside the virtual RGB camera")
+    camera_distance = math.dist(camera.pos_m, tube_base_m)
+    if camera_distance < 1e-6:
+        raise ValueError("Virtual RGB camera coincides with the tube base")
+    elevation = math.degrees(math.asin((camera.pos_m[2] - tube_base_m[2]) / camera_distance))
+    rgb = render_virtual_scene_rgb(evaluator, replace(spec, camera=camera))
+    return model.predict(rgb, {
+        "u_norm": pixel[0] / 256,
+        "v_norm": pixel[1] / 256,
+        "pnp_reproj_err_px": spec.grounding.pnp_reproj_err_px,
+        "cam_elev_deg": elevation,
+        "cam_fovy_deg": camera.fovy_deg,
+        "h_sys_mm": (hit_world_m[2] - tube_base_m[2]) * 1000 + spec.grounding.drift_offset_mm,
+    })

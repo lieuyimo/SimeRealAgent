@@ -35,4 +35,54 @@
 
 正文已按“问题、方法、已做实验、结果、局限”组织。未执行的实验保存在本计划中。投稿前需要补入真实闭环与人因证据，完善作者、单位、伦理声明及匿名复现材料。硬件实测使用摄像头、空试管、试管架和独立参考尺，机械臂在仿真中执行。
 
-首个执行节点是完成一条带独立标尺的实时闭环记录。当前工作环境未发现摄像头设备，标注回放可继续使用，实时采集需要接入可用摄像头。
+首个执行节点是完成一条带独立标尺的实时闭环记录。2026-11-25 已验证本机集成摄像头能输出 640 × 480 帧，设备检查没有保存画面或写入实验记录。采集页从点击时的相机帧重新求 PnP，并将点击坐标、处理分辨率、视场角和两种投影结果与该姿态一起保存。独立标尺高度需要现场输入。真实道具标定与闭环试验仍待采集。
+
+### 实体采集与 3DGS 对齐
+
+- 布置空试管、管架、按 100% 比例打印的 A4 标记板和独立标尺。复测打印标记的边长，用同一基准记录管底和预选刻度点的高度。每次改变管架摆位时在记录备注中写入新的布局编号。
+- 每个布局先固定板和管架采集正常对齐，再保持板不动、改变管架的位置来诱发低残差漂移。重对齐前后使用同一参考刻度。保存采集端分辨率、视角、标记数、拟合残差与独立高度误差。记录无法定位的案例。
+- 静态扫描保留空台面和固定标记，沿桌面从多个方位缓慢拍摄。改变高度和角度，保留有重叠的清晰帧，避免过曝、反光和移动道具。保留原视频、选帧编号、相机内参与训练配置。导出 PLY 后在 SuperSplat 清理浮点并保存编辑工程及运行资产。拟合重建坐标到标记板度量坐标的相似变换，用未参与拟合的点报告毫米误差。叠加验证时，切换视图应保持同一标记、目标孔和机器人路径坐标。[SuperSplat 格式文档](https://github.com/playcanvas/developer-site/blob/main/docs/user-manual/supersplat/editor/import-export.md)
+
+将重建坐标与在桌面坐标系中独立测量的毫米坐标逐点配对。输入 JSON 使用 `anchors` 数组，每项填写 `id`、`splat_xyz`、`bench_mm` 和 `use`。至少选三个不共线的点标为 `fit`，另留若干点标为 `holdout`。检验管身高度时，将至少一个独立测高的离面点放入留出集。运行下列命令保存从重建坐标到桌面米制坐标的 4×4 矩阵，以及拟合与留出点的 RMSE、最大误差和逐点误差。若方案已设定毫米容差，可添加 `--max-holdout-mm`，超限时命令返回非零状态并保留报告。
+
+```bash
+python scripts/fit_splat_alignment.py anchors.json > alignment.json
+```
+
+### 四条件 HRI 对照草案
+
+四个条件使用相同的任务说明、运行动作、模拟后端和预算。Belief View OFF 隐藏信念与反事实显示，保留相同的动作按钮和反馈机会。2D 和 3DGS 都对齐到同一桌面坐标系。正式招募前需要确定研究机构的伦理流程和获批版本。
+
+| 条件 | 桌面呈现 | Belief View |
+| --- | --- | --- |
+| A | 2D | OFF |
+| B | 2D | ON |
+| C | 3DGS | OFF |
+| D | 3DGS | ON |
+
+按参与者分配到 `ABDC`、`BCAD`、`CDBA`、`DACB` 四种顺序。准备四套难度匹配的任务，在每种顺序内轮换任务集，记录条件次序、任务集、布局、开始时间、停止原因、仿真回合、重对齐与改抓选择。先用自动化流程走查检查日志完整性和超时规则。获批后再招募与采集参与者数据。
+
+主要结果为完成正确空间指示所需时间，每个条件保留失败和超时。次要结果包括高度误差、完成率、纠正次数和 NASA-TLX 六个分量。按参与者分析 Belief View 与桌面呈现的主效应及交互，并报告任务集和顺序。用研究专用编号连接会话日志与问卷，姓名和联系方式留在独立的招募记录。[NASA-TLX 手册](https://humansystems.arc.nasa.gov/groups/tlx/downloads/TLX.pdf)
+
+### 浏览器演练
+
+运行 WebAR Pilot 并指定专用日志目录，在浏览器打开 `http://127.0.0.1:8765/studio_3d.html?rehearsal=1`。使用 `R000` 至 `R015` 可覆盖四种顺序与任务轮换的组合。演练以固定视角和可转动的合成场景模拟视图条件，复用同一抓取标记和 Belief View。服务端从点击射线计算放置高度，记录成功、主动终止或 90 秒超时，并保存六项评分。刷新后输入相同的演练编号即可恢复。正式试验还需要加载实拍 2D 与 3DGS 场景、核定任务难度和时限、确定完整问卷与伦理流程。
+
+```bash
+PYTHONPATH=src python scripts/serve_webar_pilot.py --hri-rehearsal-dir /tmp/webar-hri-rehearsal
+PYTHONPATH=src python scripts/analyze_hri_rehearsal.py /tmp/webar-hri-rehearsal/hri_rehearsal.jsonl
+```
+
+### 在演练中加载对齐后的 2D 与 3DGS
+
+可用合成背景检查加载、点击、旋转和信念叠加。Spark 在浏览器渲染 3DGS，视角与点击射线均使用同一份桌面坐标和相机参数。固定图条件沿用该相机并锁定视角。日志记录资产指纹和实际使用的呈现方式。[Spark 渲染与格式文档](https://sparkjs.dev/docs/loading-splats/)
+
+```bash
+npm ci --prefix web/webar_pilot/splat_runtime --ignore-scripts
+PYTHONPATH=src python scripts/make_hri_backdrop_fixture.py /tmp/webar-hri-backdrop
+PYTHONPATH=src python scripts/serve_webar_pilot.py \
+  --hri-rehearsal-dir /tmp/webar-hri-registered-log \
+  --hri-backdrop-dir /tmp/webar-hri-backdrop
+```
+
+实际采集后，在场景目录参照合成示例生成 `scene.json`。其中 `splat` 为 PLY、SPZ、SOG 或 SPLAT 文件，`photo` 为 840 × 560 的固定图，`alignment` 为留出点验收报告，`bench_origin_world_m` 将标定板原点放入 Studio 世界坐标。所用固定图应去畸变并按指定 `camera` 整正到中心主点和零滚转。点云和照片应是同一张空台面，试管、抓手和目标位使用共享虚拟叠加。更换资产后应使用新的演练记录目录。当前 Chrome 验证使用合成 PLY 与固定图。

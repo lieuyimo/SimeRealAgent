@@ -22,6 +22,52 @@
   let dragStartX = 0;
   let dragStartY = 0;
   let movedDist = 0;
+  let rehearsalBand = null;
+  let rehearsalSelectionMm = null;
+  let rehearsalPlacementMm = null;
+  let splatBackdrop = null;
+  let assetMode = null;
+  async function prepareRehearsalBackdrop(config) {
+    if (splatBackdrop) return;
+    const photo = $("studioFixedImage");
+    if (!photo.naturalWidth) photo.src = config.photo_url;
+    await photo.decode();
+    if (photo.naturalWidth !== canvas.width || photo.naturalHeight !== canvas.height) {
+      throw new Error("The fixed image does not match the study canvas dimensions.");
+    }
+    const { loadSplatBackdrop } = await import("./studio_splat.mjs");
+    splatBackdrop = await loadSplatBackdrop($("studioSplatCanvas"), config);
+  }
+
+  const rehearsal = window.startHriRehearsal?.((next, previous) => {
+    const mode = next.backdrop && next.state === "active" ? (next.orbit ? "splat" : "photo") : null;
+    if (mode !== assetMode) {
+      assetMode = mode;
+      $("studioFixedImage").hidden = mode !== "photo";
+      splatBackdrop?.setVisible(mode === "splat");
+    }
+    if (next.state !== "active") {
+      currentSpec = null;
+      lastBeliefView = null;
+      beliefRequestSeq++;
+      return;
+    }
+
+    rehearsalBand = next.band_mm;
+    rehearsalSelectionMm = next.selection_mm;
+    rehearsalPlacementMm = next.placement_mm;
+    $("beliefViewToggle").checked = next.belief_on;
+    $("contactModeSelect").value = "body_only";
+    $("driftSelect").value = next.scene.grounding.drift_offset_mm ? "26.0|1.6|1" : "0.0|1.5|0";
+    $("thetaGraspH").value = Math.round(rehearsalSelectionMm ?? 112);
+    if (previous.state === "active" && previous.period === next.period && currentSpec) {
+      next.scene.camera = currentSpec.camera;
+    }
+    beliefRequestSeq++;
+    lastBeliefView = null;
+    renderBeliefPanel(null);
+    loadSpecIntoUi(next.scene);
+  }, prepareRehearsalBackdrop);
 
   function vecSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
   function vecDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
@@ -271,16 +317,19 @@
 
   function render() {
     if (!currentSpec) return;
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (assetMode === "splat") splatBackdrop.setCamera(currentSpec.camera);
 
     const tz = currentSpec.table_z_m;
-    // Benchtop grid
-    for (let x = 0.0; x <= 0.65; x += 0.1) {
-      drawLine3D([x, -0.35, tz], [x, 0.35, tz], "rgba(148, 163, 184, 0.18)", 1);
-    }
-    for (let y = -0.35; y <= 0.36; y += 0.1) {
-      drawLine3D([0.0, y, tz], [0.65, y, tz], "rgba(148, 163, 184, 0.18)", 1);
+    if (!assetMode) {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (let x = 0.0; x <= 0.65; x += 0.1) {
+        drawLine3D([x, -0.35, tz], [x, 0.35, tz], "rgba(148, 163, 184, 0.18)", 1);
+      }
+      for (let y = -0.35; y <= 0.36; y += 0.1) {
+        drawLine3D([0.0, y, tz], [0.65, y, tz], "rgba(148, 163, 184, 0.18)", 1);
+      }
     }
 
     const src = currentSpec.source_pos_m;
@@ -305,7 +354,7 @@
     }
 
     const prePlaceM = Number($("thetaPrePlace").value) / 1000.0;
-    const graspM = Number($("thetaGraspH").value) / 1000.0;
+    const graspM = (rehearsalPlacementMm ?? Number($("thetaGraspH").value)) / 1000.0;
     const gripW = Number($("thetaGripW").value) / 1000.0;
 
     // Candidate transport trajectory arc preview (stage-colored by Belief View when active)
@@ -317,6 +366,17 @@
     drawLine3D([dst[0], dst[1], tz + prePlaceM], [dst[0], dst[1], tz + 0.01], insCol, 2.4, [4, 4]);
 
     drawTube3D(src, currentSpec.tube.radius_m, currentSpec.tube.height_m, graspM, gripW);
+    if (rehearsalBand) {
+      const edges = 32;
+      const radius = currentSpec.tube.radius_m + 0.0005;
+      for (const height of rehearsalBand) {
+        const ring = Array.from({ length: edges + 1 }, (_, i) => {
+          const angle = 2 * Math.PI * i / edges;
+          return [src[0] + radius * Math.cos(angle), src[1] + radius * Math.sin(angle), src[2] + height / 1000];
+        });
+        for (let i = 0; i < edges; i++) drawLine3D(ring[i], ring[i + 1], "#fde047", 1.2);
+      }
+    }
     drawBeliefOverlays3D(src, dst, tz);
 
     if (lastAnnotation) {
@@ -388,7 +448,7 @@
   function currentParamsObj() {
     const base = (lastCompiledSemlang && lastCompiledSemlang.recommended_params) || {};
     return {
-      grasp_height: Number($("thetaGraspH").value) / 1000.0,
+      grasp_height: (rehearsalSelectionMm ?? Number($("thetaGraspH").value)) / 1000.0,
       approach_offset: Number(activeExtraParams.approach_offset ?? base.approach_offset ?? 0.055),
       grip_width: Number($("thetaGripW").value) / 1000.0,
       lift_speed: Number(activeExtraParams.lift_speed ?? base.lift_speed ?? 0.15),
@@ -449,6 +509,11 @@
         `std=${Number(cur.epistemic_std).toFixed(2)} | bottleneck=${cur.bottleneck_stage} | ` +
         `zone=${bv.contact_zone} | mode=${bv.contact_mode_pref} | ${modelTag} | ` +
         `drift=${Number(gs.drift_offset_mm ?? 0).toFixed(1)}mm PnP=${Number(gs.pnp_reproj_err_px ?? 0).toFixed(1)}px (${gs.grounding_risk_level || "low"})` +
+        (gs.vision_p_drift != null
+          ? ` | RGB drift p=${gs.vision_p_drift.toFixed(2)}, h=${gs.vision_h_pred_mm.toFixed(1)} ± ${gs.vision_sigma_h_mm.toFixed(1)} mm`
+          : gs.vision_status === "unavailable" ? " | RGB evidence unavailable"
+          : gs.vision_status === "configured" ? " | RGB evidence pending a tube click"
+          : "") +
         (overlayOn ? "" : " | 3D overlay OFF");
     }
 
@@ -520,7 +585,7 @@
           summary: repick?.summary || "",
         },
       ];
-      cfEl.innerHTML = `<div class="cf-grid">${cards
+      cfEl.innerHTML = cards
         .map((c) => {
           const cls = c.isRec ? "cf-card cf-card-rec" : "cf-card";
           const dStr = c.delta === null ? "" : ` (${c.delta >= 0 ? "+" : ""}${(c.delta * 100).toFixed(0)}%)`;
@@ -530,7 +595,7 @@
             `<div style="font-size:11px;opacity:0.9;">${escHtml(c.summary)}</div>` +
             `</div>`;
         })
-        .join("")}</div>`;
+        .join("");
     }
 
     if (realignBtn) realignBtn.disabled = !realign;
@@ -539,6 +604,7 @@
 
   function scheduleBeliefRefresh() {
     if (beliefDebounceTimer) clearTimeout(beliefDebounceTimer);
+    if (rehearsal && !$("beliefViewToggle").checked) return;
     beliefDebounceTimer = setTimeout(() => {
       beliefDebounceTimer = null;
       refreshBeliefView();
@@ -556,6 +622,7 @@
         contact_mode_pref: $("contactModeSelect") ? $("contactModeSelect").value : "any",
         hard_bounds: (lastCompiledSemlang && lastCompiledSemlang.hard_bounds) || null,
         last_surprise: extra.last_surprise || null,
+        vision_hit_m: lastAnnotation?.hit_3d_m || null,
       };
       const res = await fetch("/api/studio3d/belief_view", {
         method: "POST",
@@ -585,7 +652,7 @@
     try {
       const payload = {
         participant_id: "studio3d_web",
-        session_id: "belief_view",
+        session_id: sessionId,
         event_type: eventType,
         elapsed_sec: Math.max(0, Number(((Date.now() - interactionStartMs) / 1000.0).toFixed(3))),
         scene_id: currentSpec.scene_id || "",
@@ -750,7 +817,7 @@
     movedDist += Math.hypot(dx, dy);
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    if (movedDist > 4) {
+    if (movedDist > 4 && (!rehearsal || rehearsal.canOrbit())) {
       camYaw -= dx * 0.008;
       camPitch = Math.max(0.08, Math.min(1.48, camPitch + dy * 0.008));
       updateOrbitCamera();
@@ -764,10 +831,12 @@
       const rect = canvas.getBoundingClientRect();
       const u = ((e.clientX - rect.left) * canvas.width) / rect.width;
       const v = ((e.clientY - rect.top) * canvas.height) / rect.height;
-      handleTubeClick(u, v);
+      if (rehearsal && currentSpec) rehearsal.click(u, v, currentSpec.camera);
+      if (!rehearsal) handleTubeClick(u, v);
     }
   });
   canvas.addEventListener("wheel", (e) => {
+    if (rehearsal && !rehearsal.canOrbit()) return;
     e.preventDefault();
     camDist = Math.max(0.45, Math.min(2.6, camDist * (e.deltaY > 0 ? 1.08 : 0.92)));
     updateOrbitCamera();
@@ -982,7 +1051,9 @@
     $("studioStatus").textContent = `Loaded presets (${Object.keys(presets).length}). Saved scenes=${data.saved_scenes_count}, annotations=${data.saved_annotations_count}, WM checkpoint=${data.wm_checkpoint_available}`;
   }
 
-  init().catch((err) => {
-    $("studioStatus").textContent = `Failed to load studio presets: ${err}`;
-  });
+  if (!rehearsal) {
+    init().catch((err) => {
+      $("studioStatus").textContent = `Failed to load studio presets: ${err}`;
+    });
+  }
 })();
