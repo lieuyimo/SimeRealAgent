@@ -1,0 +1,24 @@
+{
+  "reference_sha256": {
+    "overlapping_residual_summary.json": "e5af60ea02e02b2a9130e50ee61c8c1c72ececd34fda722505bc3253a58a005b",
+    "overlapping_residual_trials.jsonl": "925e7f9c620b5530c1f565ae50bdd0de1270bb66ce3ec14ba0d94f0eb58cfe88"
+  },
+  "model": "qwen38",
+  "fingerprint": "b11028-972d2313b",
+  "base_url": "http://100.64.0.64:8001/v1",
+  "model_seed": 701,
+  "prompt": "Choose one available action for a stalled robotic test-tube transfer in a physics simulation. EXPLORE runs the next candidate from the same Bayesian optimizer. REALIGN checks and corrects the spatial mapping without changing the original intent. REPICK asks the human for a new suggestion targeting the reported bottleneck stage, using the current mapping. Either request costs one human query and uses one rollout. A synthetic grounding residual above 2.5 mm usually indicates drift, but this signal can produce false positives and false negatives. Separate mapping uncertainty from a suggestion that is physically unsuitable. Use the observed evidence and the remaining budgets to maximize the probability of finding a feasible candidate. Return only the schema response.",
+  "temperature": 0,
+  "max_tokens": 1024,
+  "disable_thinking_requested": true,
+  "budget": 12,
+  "human_budget": 2,
+  "planned_conditions": 80,
+  "reuse_pilot_conditions": 8,
+  "regimes": [
+    "overlap_0pct",
+    "overlap_10pct",
+    "overlap_20pct",
+    "overlap_30pct"
+  ]
+}

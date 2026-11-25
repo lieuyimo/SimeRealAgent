@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoboCOIN 真实视频 WebAR 空间指认工作台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>RoboCOIN 真实试管视频 WebAR 空间指认工作台</h1>
+      <p class="subtitle">
+        真实 AI2 Alphabot-2 实验录像（640x480, 30 fps）— 左侧在无机械臂 Pre-Grasp 快照上标抓高与目标孔，右侧对照放置后与头部视角确认真值
+      </p>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn btn-outline" href="index.html">返回桌面校准台</a>
+      <a id="panelLink" class="btn btn-outline" href="/robocoin-media/demo5/demo_replay_panel.jpg" target="_blank" rel="noopener">
+        查看总览拼图
+      </a>
+    </div>
+  </header>
+
+  <section class="status-strip">
+    <div class="stat-pill"><span class="label">当前数据集分组</span><strong id="roboSplitCount">--</strong></div>
+    <div class="stat-pill"><span class="label">已保存标注数</span><strong id="roboTotalAnn">0</strong></div>
+    <div class="stat-pill"><span class="label">已覆盖操作段</span><strong id="roboCovEp">0 / 10</strong></div>
+    <div class="stat-pill"><span class="label">可判定 / 有遮挡</span><strong id="roboVerifOcc">0 / 0</strong></div>
+    <div class="stat-pill warning">
+      <span class="label">数据隔离写盘目标</span>
+      <strong id="activeLogTarget">annotations_formal10.jsonl（不动 MuJoCo 冻结日志）</strong>
+    </div>
+  </section>
+
+  <main class="layout-grid">
+    <!-- 左栏：数据集切换、工具、属性 -->
+    <section class="panel controls-panel">
+      <div class="control-group">
+        <h2>1. 选择数据集与操作段</h2>
+        <label class="field">
+          <span>数据集分组</span>
+          <select id="splitSelect">
+            <option value="formal10">正式 10 段未查看集 (Formal 10 — 月底主实验)</option>
+            <option value="demo5">5 段测试集 (Demo 5 — 试标演示)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>当前操作段 (Episode)</span>
+          <select id="episodeSelect"></select>
+        </label>
+
+        <div class="row-buttons">
+          <button id="btnMomentPre" class="btn btn-secondary" type="button">Pre-Grasp (默认)</button>
+          <button id="btnMomentApproach" class="btn btn-outline" type="button">Approach/抓点</button>
+          <button id="btnMomentPost" class="btn btn-outline" type="button">Post-Place</button>
+        </div>
+
+        <label class="field">
+          <span>左侧主画布显示模式</span>
+          <select id="displaySourceMode">
+            <option value="keyframe">高清关键帧标记模式（推荐）</option>
+            <option value="video">H.264 连续逐帧回放模式（30 fps）</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="control-group">
+        <h2>2. 左图 4 步点击工具（自动切换）</h2>
+        <div class="tool-pills" id="toolGroup">
+          <label class="tool-pill active">
+            <input type="radio" name="clickTool" value="barrel_top" checked /> 1. 点管身上端
+          </label>
+          <label class="tool-pill">
+            <input type="radio" name="clickTool" value="barrel_bottom" /> 2. 点管身下端
+          </label>
+          <label class="tool-pill">
+            <input type="radio" name="clickTool" value="grasp_point" /> 3. 点建议抓点
+          </label>
+          <label class="tool-pill">
+            <input type="radio" name="clickTool" value="target_slot" /> 4. 点目标孔位
+          </label>
+        </div>
+        <div class="row-buttons" style="margin-top: 8px;">
+          <button id="btnClearPoints" class="btn btn-outline" type="button">清空重标</button>
+          <button id="btnResetTimer" class="btn btn-secondary" type="button">重置计时</button>
+        </div>
+        <p class="hint-text">
+          操作流：在左图依次点 <strong>管身上端(1.0) → 管身下端(0.0) → 抓点 → 目标孔位</strong>；对照右侧放置后/头部视角确认后，直接点右侧 <strong>保存并跳下一段</strong> 即可（10 段约 3 分钟）。
+        </p>
+      </div>
+
+      <div class="control-group">
+        <h2>3. 试管、孔位与遮挡状态</h2>
+        <label class="field">
+          <span>试管编号 (Tube ID)</span>
+          <input id="tubeIdInput" type="text" value="tube_left_15ml" />
+        </label>
+        <div class="tlx-grid">
+          <label class="field">
+            <span>起始孔 (Source)</span>
+            <input id="srcSlotInput" type="text" value="rack_r0_c0" />
+          </label>
+          <label class="field">
+            <span>目标孔 (Target)</span>
+            <input id="dstSlotInput" type="text" value="rack_r0_c1" />
+          </label>
+        </div>
+        <label class="field">
+          <span>遮挡情况 (Occlusion)</span>
+          <select id="occlusionSelect">
+            <option value="none">none（无遮挡，管身与目标孔清晰）</option>
+            <option value="partial_gripper">partial_gripper（夹爪部分遮挡）</option>
+            <option value="partial_tube">partial_tube（邻近试管部分遮挡）</option>
+            <option value="heavy_unverifiable">heavy_unverifiable（严重遮挡无法判断）</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>可判定状态 (Verifiability)</span>
+          <select id="verifSelect">
+            <option value="verifiable">verifiable（已对照参考图确认无误）</option>
+            <option value="uncertain">uncertain（存在反光/叠影歧义）</option>
+            <option value="unverifiable">unverifiable（无法判断，保留作负例）</option>
+          </select>
+        </label>
+        <label class="checkbox-row">
+          <input id="headVerifiedChk" type="checkbox" checked />
+          <span>已对照右侧放置后/头部视角核对试管与目标孔位置</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 中栏：左主输入 + 右对照核验 -->
+    <section class="panel workspace-panel">
+      <div class="canvas-header">
+        <div>
+          <strong id="videoHeaderTitle">WebAR 主输入画布（胸部 Pre-Grasp） + 右侧参考真值核对</strong>
+          <span id="lightingBadge" class="badge badge-ok">--</span>
+        </div>
+        <div class="live-timer">
+          帧号: <strong id="frameDisplay">0 / 0</strong> (<strong id="timeSecDisplay">0.00 s</strong>) |
+          耗时: <strong id="annotTimerDisplay">0.00 s</strong> |
+          点击: <strong id="annotClickDisplay">0</strong>
+        </div>
+      </div>
+
+      <div class="dual-video-grid">
+        <div>
+          <p class="head-panel-caption"><strong>WebAR 主标注面：</strong> <code>cam_front_chest_rgb</code>（在此按 1→2→3→4 点击）</p>
+          <div class="media-stage">
+            <video id="chestVideo" playsinline muted preload="metadata" class="hidden"></video>
+            <img id="chestImg" alt="Chest keyframe" />
+            <canvas id="roboCanvas" width="640" height="480"></canvas>
+          </div>
+        </div>
+        <div>
+          <div class="row-buttons" style="margin-bottom: 4px;">
+            <button id="btnRefPost" class="btn btn-primary" type="button">看放置后 (Post-Place)</button>
+            <button id="btnRefHead" class="btn btn-outline" type="button">看头部视角 (Head)</button>
+            <button id="btnRefApproach" class="btn btn-outline" type="button">看真机抓点 (Approach)</button>
+          </div>
+          <p id="refViewCaption" class="head-panel-caption"><strong>参考对照：</strong> <code>Post-Place（放置后确认目标孔位置）</code></p>
+          <div class="media-stage">
+            <video id="headVideo" playsinline muted preload="metadata" class="hidden"></video>
+            <img id="headImg" alt="Reference verification image" />
+          </div>
+        </div>
+      </div>
+
+      <div class="transport-bar">
+        <button id="btnPlayPause" class="btn btn-primary" type="button" disabled>播放</button>
+        <select id="rateSelect" disabled>
+          <option value="0.25">0.25x</option>
+          <option value="0.5" selected>0.5x</option>
+          <option value="1.0">1.0x</option>
+        </select>
+        <button id="btnStepBack" class="btn btn-outline" type="button">-1帧</button>
+        <button id="btnStepFwd" class="btn btn-outline" type="button">+1帧</button>
+        <input id="frameScrubber" type="range" min="0" max="600" step="1" value="0" />
+      </div>
+
+      <div class="readout-grid">
+        <div class="readout-card">
+          <span>归一化抓高 h_norm</span>
+          <strong id="outNormHeight">--</strong>
+        </div>
+        <div class="readout-card">
+          <span>仿真线性映射预览*</span>
+          <strong id="outSimPreviewMm">-- mm</strong>
+        </div>
+        <div class="readout-card">
+          <span>抓点像素坐标</span>
+          <strong id="outGraspPx">--</strong>
+        </div>
+        <div class="readout-card">
+          <span>目标孔像素坐标</span>
+          <strong id="outSlotPx">--</strong>
+        </div>
+      </div>
+      <p class="hint-text">
+        *声明：RoboCOIN 实拍录像仅提供像素与可见管身归一化高度 [0, 1]，无实体毫米真值；“仿真映射预览”仅为按 50 mL 管长线性换算的参考值。
+      </p>
+    </section>
+
+    <!-- 右栏：一键保存/跳转、导出、列表 -->
+    <section class="panel log-panel">
+      <h2>4. 保存、连续标注与导出</h2>
+      <label class="field">
+        <span>遮挡/歧义/分歧备注（可选）</span>
+        <input id="roboNotes" type="text" placeholder="例如：透明管身反光轻微，靠头部视角确认孔位" />
+      </label>
+
+      <div class="row-buttons">
+        <button id="btnSaveAndNext" class="btn btn-primary" type="button" style="width: 100%;">
+          保存当前并跳到下一段（未标注）
+        </button>
+      </div>
+      <div class="row-buttons">
+        <button id="btnSaveAnnotation" class="btn btn-secondary" type="button">仅保存当前</button>
+        <button id="btnExportRoboJson" class="btn btn-outline" type="button">导出 JSON</button>
+        <button id="btnExportRoboCsv" class="btn btn-outline" type="button">导出 CSV</button>
+      </div>
+      <div id="roboFeedback" class="feedback-msg"></div>
+
+      <h3>已保存记录 (<span id="roboListCount">0</span>)</h3>
+      <div class="table-wrap" style="max-height: 360px;">
+        <table id="roboTable">
+          <thead>
+            <tr>
+              <th>Episode</th>
+              <th>时刻</th>
+              <th>h_norm</th>
+              <th>可判定</th>
+              <th>遮挡</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="video_demo.js"></script>
+</body>
+</html>

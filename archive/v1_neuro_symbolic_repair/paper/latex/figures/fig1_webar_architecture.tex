@@ -1,0 +1,100 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\small,
+    node distance=12mm and 14mm,
+    block/.style={
+        draw=blue!55!black,
+        fill=blue!4,
+        rounded corners=3pt,
+        thick,
+        align=center,
+        minimum width=42mm,
+        minimum height=20mm,
+        inner sep=6pt
+    },
+    gate/.style={
+        draw=orange!70!black,
+        fill=orange!8,
+        rounded corners=2pt,
+        thick,
+        align=center,
+        inner sep=4pt,
+        font=\footnotesize\bfseries
+    },
+    subbox/.style={
+        draw=gray!60,
+        dashed,
+        rounded corners=3pt,
+        inner sep=5pt
+    },
+    arrow/.style={-{Stealth[length=2.5mm]}, thick, draw=black!80},
+    camarrow/.style={-{Stealth[length=2.2mm]}, thick, dashed, draw=teal!70!black}
+]
+
+% Top-left: Physical Benchtop & Camera
+\node[block, fill=gray!8, draw=gray!65!black] (phys) {
+    \textbf{1. Physical Benchtop \& Camera}\\[2pt]
+    \footnotesize Physical tubes, racks, planar ArUco\\
+    \footnotesize OpenCV PnP extrinsics $T^{\text{cam}\leftarrow\text{world}}_t$\\
+    \footnotesize Snapshot $\mathcal{S}^{\text{real}}_t$ (\texttt{observed})
+};
+
+% Top-right: Browser WebAR Frontend
+\node[block, right=28mm of phys, fill=teal!6, draw=teal!60!black] (webar) {
+    \textbf{2. Browser WebAR Frontend}\\[2pt]
+    \footnotesize Three.js RGB overlay + raycast picking\\
+    \footnotesize Compiles spatial instruction $g$\\
+    \footnotesize ($\tau_{\text{bind}}, \mathcal{F}_{\text{ref}}, \omega_{\text{scope}}, \text{allow\_sub}$)\\
+    \footnotesize Translucent virtual rehearsal display
+};
+
+% Bottom-right: Neuro-Symbolic Repair Engine
+\node[block, below=22mm of webar, fill=blue!6, draw=blue!65!black] (ns) {
+    \textbf{3. Neuro-Symbolic Repair Engine}\\[2pt]
+    \footnotesize Restricted JSON DSL + 4-Tuple $D(p)$\\
+    \footnotesize Lazy frontier check (\texttt{stale\_pending\_reverify})\\
+    \footnotesize Frozen LLM (subgraph patch on gaps)
+};
+
+% Bottom-left: Virtual Execution Backend
+\node[block, below=22mm of phys, fill=violet!6, draw=violet!65!black] (sim) {
+    \textbf{4. Virtual Execution Backend}\\[2pt]
+    \footnotesize Python robosuite + MuJoCo $\mathcal{S}^{\text{sim}}_t$ (\texttt{simulated})\\
+    \footnotesize Kinematic weld grasp + 3-state decapping\\
+    \footnotesize (\texttt{attached} / \texttt{loose} / \texttt{detached} via $\Delta\psi, \Delta z$)
+};
+
+% Continuous Camera Path (Tier 0)
+\draw[camarrow] (phys.north east) .. controls +(12mm,9mm) and +(-12mm,9mm) ..
+    node[above, font=\scriptsize\bfseries, text=teal!70!black] {Continuous \texttt{camera\_move} $\rightarrow$ Tier 0 display only (no $\mathcal{S}^{\text{sim}}$ mutation)}
+    (webar.north west);
+
+% Round-Boundary Snapshot Gate
+\draw[arrow] (phys.east) --
+    node[above, font=\scriptsize] {\texttt{real\_resync}}
+    node[below, font=\scriptsize, text=orange!70!black] {(round boundary only)}
+    (webar.west);
+
+% WebAR -> NS Engine
+\draw[arrow] (webar.south) --
+    node[right, font=\scriptsize, align=left] {Typed instruction $g$\\\& event $e$}
+    (ns.north);
+
+% NS Engine -> Virtual Sim
+\draw[arrow] (ns.west) --
+    node[above, font=\scriptsize] {Verified frontier step}
+    node[below, font=\scriptsize] {Rebound params / patch}
+    (sim.east);
+
+% Virtual Sim -> WebAR Rehearsal
+\draw[arrow] (sim.north west) --
+    node[left, font=\scriptsize, align=right] {Virtual poses\\(\texttt{simulated})}
+    (webar.south west);
+
+% Virtual Sim -> NS Outcome
+\draw[arrow] (sim.south east) .. controls +(12mm,-7mm) and +(-12mm,-7mm) ..
+    node[below, font=\scriptsize] {Observed sim outcome \& kinematics ($\Delta\psi, \Delta z$, \texttt{CapState})}
+    (ns.south west);
+
+\end{tikzpicture}%
+}

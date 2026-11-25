@@ -1,0 +1,2558 @@
+{
+  "run": {
+    "overlap_regime": "overlap_30pct",
+    "setting_id": "setting3_cluttered_wet_s0",
+    "variant": "cluttered_wet",
+    "env_seed": 0,
+    "opt_seed": 0,
+    "condition_id": "C3_drift_good",
+    "is_drifted": true,
+    "is_good_suggestion": true,
+    "initial_grounding_residual_mm": 3.388,
+    "is_false_positive": false,
+    "is_false_negative": false,
+    "method": "diagnostic_agentic",
+    "total_rollouts": 12,
+    "first_success_trial": 5,
+    "final_success": true,
+    "best_feasible_objective": 0.6595,
+    "verified_best": true,
+    "human_queries_used": 2,
+    "realign_calls": 1,
+    "repick_calls": 1,
+    "refine_calls": 3,
+    "rollback_calls": 0,
+    "total_human_clicks": 8,
+    "total_human_sec": 19.0,
+    "runtime_error_count": 0,
+    "model": "qwen38",
+    "calls": 5,
+    "fallback_count": 0,
+    "api_error_count": 0,
+    "downgrade_count": 0,
+    "prompt_tokens": 14205,
+    "completion_tokens": 869
+  },
+  "rollouts": [
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 1,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 3.388,
+      "success": false,
+      "failed_stage": "grasp",
+      "executed_stages": [
+        "grasp"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.8,
+      "min_exec_margin": -1.0,
+      "params": {
+        "grasp_height": 0.131,
+        "approach_offset": 0.05064477997992621,
+        "grip_width": 0.012,
+        "lift_speed": 0.26415113865959267,
+        "pre_place_height": 0.14500000000000002,
+        "insert_speed": 0.13641191067995034,
+        "release_height": 0.002
+      },
+      "is_verification": false,
+      "human_queries_used": 0,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.013,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.005,
+          "lift_rise_mm": -0.599,
+          "lift_tilt_deg": 0.339,
+          "max_lift_vz": 0.026,
+          "lift_in_hand_slip_mm": 145.632
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 196,
+            "peak_gripper_normal_N": 43.332,
+            "peak_gripper_tangent_N": 36.439,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 3.772,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 63,
+            "peak_gripper_normal_N": 14.887,
+            "peak_gripper_tangent_N": 6.339,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.153,
+            "peak_tilt_deg": 4.643,
+            "max_slip_mm": 143.543,
+            "max_z_sag_mm": 143.536
+          },
+          "transport": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "insert": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 2,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 3.388,
+      "success": false,
+      "failed_stage": "grasp",
+      "executed_stages": [
+        "grasp"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.8,
+      "min_exec_margin": -1.0,
+      "params": {
+        "grasp_height": 0.14,
+        "approach_offset": 0.04645669334638439,
+        "grip_width": 0.016119370914799123,
+        "lift_speed": 0.19222476385011006,
+        "pre_place_height": 0.14500000000000002,
+        "insert_speed": 0.11688722855938294,
+        "release_height": 0.00784283213663287
+      },
+      "is_verification": false,
+      "human_queries_used": 0,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.013,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.004,
+          "lift_rise_mm": -0.68,
+          "lift_tilt_deg": 0.001,
+          "max_lift_vz": 0.0,
+          "lift_in_hand_slip_mm": 145.707
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 194,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.008,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 70,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.006,
+            "max_slip_mm": 145.032,
+            "max_z_sag_mm": 145.032
+          },
+          "transport": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "insert": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 3,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 3.388,
+      "success": false,
+      "failed_stage": "transport",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.6,
+      "min_exec_margin": -1.0,
+      "params": {
+        "grasp_height": 0.1275920684052465,
+        "approach_offset": 0.038952935487798976,
+        "grip_width": 0.019036023523401197,
+        "lift_speed": 0.29308768435841376,
+        "pre_place_height": 0.13475448007005297,
+        "insert_speed": 0.11191969723559317,
+        "release_height": 0.009598784482241895
+      },
+      "is_verification": false,
+      "human_queries_used": 0,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.011,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.003,
+          "lift_rise_mm": 132.042,
+          "lift_tilt_deg": 0.062,
+          "max_lift_vz": 0.298,
+          "lift_in_hand_slip_mm": 2.308,
+          "trans_horiz_err_mm": 198.842,
+          "trans_z_drop_mm": 0.0,
+          "trans_tilt_deg": 70.512,
+          "trans_end_slip_mm": 256.677,
+          "trans_end_z_sag_mm": 162.065
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 192,
+            "peak_gripper_normal_N": 97.647,
+            "peak_gripper_tangent_N": 9.034,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.175,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 59,
+            "peak_gripper_normal_N": 92.905,
+            "peak_gripper_tangent_N": 8.169,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.599,
+            "max_slip_mm": 4.128,
+            "max_z_sag_mm": 0.549
+          },
+          "transport": {
+            "samples": 72,
+            "peak_gripper_normal_N": 258.689,
+            "peak_gripper_tangent_N": 144.137,
+            "peak_barrier_contact_N": 21.562,
+            "peak_rack_contact_N": 134.719,
+            "peak_tilt_deg": 126.692,
+            "max_slip_mm": 250.502,
+            "max_z_sag_mm": 169.731
+          },
+          "insert": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 4,
+      "action_taken": "ASK_HUMAN",
+      "recovery_op": "repick:transport",
+      "observable_grounding_residual_mm": 3.388,
+      "success": false,
+      "failed_stage": "transport",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.6,
+      "min_exec_margin": -1.0,
+      "params": {
+        "grasp_height": 0.1275920684052465,
+        "approach_offset": 0.038952935487798976,
+        "grip_width": 0.019036023523401197,
+        "lift_speed": 0.29308768435841376,
+        "pre_place_height": 0.135,
+        "insert_speed": 0.11191969723559317,
+        "release_height": 0.009598784482241895
+      },
+      "is_verification": false,
+      "human_queries_used": 1,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.011,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.003,
+          "lift_rise_mm": 132.28,
+          "lift_tilt_deg": 0.043,
+          "max_lift_vz": 0.298,
+          "lift_in_hand_slip_mm": 2.316,
+          "trans_horiz_err_mm": 89.079,
+          "trans_z_drop_mm": 0.0,
+          "trans_tilt_deg": 122.913,
+          "trans_end_slip_mm": 140.489,
+          "trans_end_z_sag_mm": 108.484
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 192,
+            "peak_gripper_normal_N": 97.647,
+            "peak_gripper_tangent_N": 9.034,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.175,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 59,
+            "peak_gripper_normal_N": 92.926,
+            "peak_gripper_tangent_N": 8.177,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.602,
+            "max_slip_mm": 4.136,
+            "max_z_sag_mm": 0.557
+          },
+          "transport": {
+            "samples": 72,
+            "peak_gripper_normal_N": 195.228,
+            "peak_gripper_tangent_N": 100.756,
+            "peak_barrier_contact_N": 23.601,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 168.798,
+            "max_slip_mm": 146.155,
+            "max_z_sag_mm": 129.536
+          },
+          "insert": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 5,
+      "action_taken": "ASK_HUMAN",
+      "recovery_op": "realign",
+      "observable_grounding_residual_mm": 1.607,
+      "success": true,
+      "failed_stage": null,
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": 0.6595,
+      "min_exec_margin": 0.082,
+      "params": {
+        "grasp_height": 0.112,
+        "approach_offset": 0.05500000000000001,
+        "grip_width": 0.016,
+        "lift_speed": 0.32499999999999996,
+        "pre_place_height": 0.19,
+        "insert_speed": 0.12,
+        "release_height": 0.006
+      },
+      "is_verification": false,
+      "human_queries_used": 2,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.013,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.002,
+          "lift_rise_mm": 187.107,
+          "lift_tilt_deg": 0.201,
+          "max_lift_vz": 0.386,
+          "lift_in_hand_slip_mm": 2.485,
+          "trans_horiz_err_mm": 4.171,
+          "trans_z_drop_mm": 0.0,
+          "trans_tilt_deg": 0.338,
+          "trans_end_slip_mm": 4.613,
+          "trans_end_z_sag_mm": 0.845,
+          "final_horiz_err_mm": 0.409,
+          "final_z_dev_mm": 0.628,
+          "final_tilt_deg": 0.367,
+          "max_ins_vz": 0.247,
+          "max_drop_vz": 0.19
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 199,
+            "peak_gripper_normal_N": 125.339,
+            "peak_gripper_tangent_N": 29.44,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.19,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 66,
+            "peak_gripper_normal_N": 119.329,
+            "peak_gripper_tangent_N": 41.612,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.893,
+            "max_slip_mm": 4.658,
+            "max_z_sag_mm": 0.695
+          },
+          "transport": {
+            "samples": 70,
+            "peak_gripper_normal_N": 121.182,
+            "peak_gripper_tangent_N": 45.977,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.489,
+            "max_slip_mm": 5.335,
+            "max_z_sag_mm": 0.844
+          },
+          "insert": {
+            "samples": 193,
+            "peak_gripper_normal_N": 123.693,
+            "peak_gripper_tangent_N": 84.357,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 69.242,
+            "peak_tilt_deg": 3.109,
+            "max_slip_mm": 104.856,
+            "max_z_sag_mm": 104.854
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 6,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.607,
+      "success": false,
+      "failed_stage": "lift",
+      "executed_stages": [
+        "grasp",
+        "lift"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.7,
+      "min_exec_margin": -1.0,
+      "params": {
+        "grasp_height": 0.09916437098666363,
+        "approach_offset": 0.05526251184355513,
+        "grip_width": 0.017079295913469187,
+        "lift_speed": 0.3297208073321906,
+        "pre_place_height": 0.21096230526238663,
+        "insert_speed": 0.11673063983680793,
+        "release_height": 0.007013114249140659
+      },
+      "is_verification": false,
+      "human_queries_used": 2,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.012,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.002,
+          "lift_rise_mm": 185.038,
+          "lift_tilt_deg": 0.319,
+          "max_lift_vz": 0.381,
+          "lift_in_hand_slip_mm": 25.512
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 200,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.008,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 69,
+            "peak_gripper_normal_N": 117.767,
+            "peak_gripper_tangent_N": 11.638,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.561,
+            "max_slip_mm": 25.037,
+            "max_z_sag_mm": 24.831
+          },
+          "transport": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "insert": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 7,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.607,
+      "success": false,
+      "failed_stage": "insert",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.062,
+      "min_exec_margin": -0.1239,
+      "params": {
+        "grasp_height": 0.1211492950579121,
+        "approach_offset": 0.063632618808366,
+        "grip_width": 0.015285776398395403,
+        "lift_speed": 0.36539368605591355,
+        "pre_place_height": 0.18830483700863374,
+        "insert_speed": 0.11475067468732555,
+        "release_height": 0.00921128593917267
+      },
+      "is_verification": false,
+      "human_queries_used": 2,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.011,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.004,
+          "lift_rise_mm": 185.011,
+          "lift_tilt_deg": 0.176,
+          "max_lift_vz": 0.402,
+          "lift_in_hand_slip_mm": 2.892,
+          "trans_horiz_err_mm": 4.581,
+          "trans_z_drop_mm": 0.0,
+          "trans_tilt_deg": 0.266,
+          "trans_end_slip_mm": 5.368,
+          "trans_end_z_sag_mm": 1.153,
+          "final_horiz_err_mm": 0.936,
+          "final_z_dev_mm": 0.668,
+          "final_tilt_deg": 0.087,
+          "max_ins_vz": 0.258,
+          "max_drop_vz": 0.337
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 201,
+            "peak_gripper_normal_N": 112.288,
+            "peak_gripper_tangent_N": 26.931,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.326,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 63,
+            "peak_gripper_normal_N": 99.285,
+            "peak_gripper_tangent_N": 24.536,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.764,
+            "max_slip_mm": 4.153,
+            "max_z_sag_mm": 0.783
+          },
+          "transport": {
+            "samples": 67,
+            "peak_gripper_normal_N": 97.97,
+            "peak_gripper_tangent_N": 14.717,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 2.178,
+            "max_slip_mm": 6.03,
+            "max_z_sag_mm": 1.157
+          },
+          "insert": {
+            "samples": 192,
+            "peak_gripper_normal_N": 98.956,
+            "peak_gripper_tangent_N": 58.893,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 74.529,
+            "peak_tilt_deg": 3.365,
+            "max_slip_mm": 107.806,
+            "max_z_sag_mm": 107.805
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 8,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.607,
+      "success": false,
+      "failed_stage": "insert",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.5,
+      "min_exec_margin": -1.0,
+      "params": {
+        "grasp_height": 0.11163821576414396,
+        "approach_offset": 0.05643249371563604,
+        "grip_width": 0.016335310022094127,
+        "lift_speed": 0.2809125411256309,
+        "pre_place_height": 0.19260165764431741,
+        "insert_speed": 0.12783255777591815,
+        "release_height": 0.0024865684994192284
+      },
+      "is_verification": false,
+      "human_queries_used": 2,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.013,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.004,
+          "lift_rise_mm": 189.712,
+          "lift_tilt_deg": 0.233,
+          "max_lift_vz": 0.346,
+          "lift_in_hand_slip_mm": 2.48,
+          "trans_horiz_err_mm": 4.548,
+          "trans_z_drop_mm": 0.0,
+          "trans_tilt_deg": 0.282,
+          "trans_end_slip_mm": 5.027,
+          "trans_end_z_sag_mm": 1.07,
+          "final_horiz_err_mm": 6.671,
+          "final_z_dev_mm": 35.513,
+          "final_tilt_deg": 5.124,
+          "max_ins_vz": 0.252,
+          "max_drop_vz": 0.015
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 199,
+            "peak_gripper_normal_N": 136.026,
+            "peak_gripper_tangent_N": 71.359,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.19,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 71,
+            "peak_gripper_normal_N": 131.132,
+            "peak_gripper_tangent_N": 45.392,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.722,
+            "max_slip_mm": 4.308,
+            "max_z_sag_mm": 0.783
+          },
+          "transport": {
+            "samples": 73,
+            "peak_gripper_normal_N": 105.344,
+            "peak_gripper_tangent_N": 27.101,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.868,
+            "max_slip_mm": 5.376,
+            "max_z_sag_mm": 1.07
+          },
+          "insert": {
+            "samples": 194,
+            "peak_gripper_normal_N": 142.986,
+            "peak_gripper_tangent_N": 68.226,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 69.984,
+            "peak_tilt_deg": 7.103,
+            "max_slip_mm": 65.652,
+            "max_z_sag_mm": 65.316
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 9,
+      "action_taken": "EXPLORE",
+      "recovery_op": "refine:TRANSPORT_SHEAR_TO_INSERT_MISS",
+      "observable_grounding_residual_mm": 1.607,
+      "success": false,
+      "failed_stage": "insert",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.2773,
+      "min_exec_margin": -0.5545,
+      "params": {
+        "grasp_height": 0.11984229897727239,
+        "approach_offset": 0.03339580186466909,
+        "grip_width": 0.014467989629652001,
+        "lift_speed": 0.22773385736087703,
+        "pre_place_height": 0.18665824559771982,
+        "insert_speed": 0.02753009973179959,
+        "release_height": 0.014657292929258858
+      },
+      "is_verification": false,
+      "human_queries_used": 2,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.01,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.003,
+          "lift_rise_mm": 183.364,
+          "lift_tilt_deg": 0.166,
+          "max_lift_vz": 0.315,
+          "lift_in_hand_slip_mm": 2.874,
+          "trans_horiz_err_mm": 3.9,
+          "trans_z_drop_mm": 0.0,
+          "trans_tilt_deg": 0.226,
+          "trans_end_slip_mm": 4.698,
+          "trans_end_z_sag_mm": 1.063,
+          "final_horiz_err_mm": 0.551,
+          "final_z_dev_mm": 0.674,
+          "final_tilt_deg": 0.049,
+          "max_ins_vz": 0.223,
+          "max_drop_vz": 0.466
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 190,
+            "peak_gripper_normal_N": 132.118,
+            "peak_gripper_tangent_N": 23.194,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.451,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 74,
+            "peak_gripper_normal_N": 92.601,
+            "peak_gripper_tangent_N": 12.744,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.558,
+            "max_slip_mm": 3.5,
+            "max_z_sag_mm": 0.742
+          },
+          "transport": {
+            "samples": 79,
+            "peak_gripper_normal_N": 92.907,
+            "peak_gripper_tangent_N": 14.434,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.783,
+            "max_slip_mm": 4.959,
+            "max_z_sag_mm": 1.066
+          },
+          "insert": {
+            "samples": 233,
+            "peak_gripper_normal_N": 92.87,
+            "peak_gripper_tangent_N": 61.511,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 65.02,
+            "peak_tilt_deg": 2.402,
+            "max_slip_mm": 113.219,
+            "max_z_sag_mm": 113.219
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 10,
+      "action_taken": "EXPLORE",
+      "recovery_op": "refine:TRANSPORT_SHEAR_TO_INSERT_MISS",
+      "observable_grounding_residual_mm": 1.607,
+      "success": false,
+      "failed_stage": "grasp",
+      "executed_stages": [
+        "grasp"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.6763,
+      "min_exec_margin": -0.7527,
+      "params": {
+        "grasp_height": 0.10190265485644281,
+        "approach_offset": 0.04495846049145749,
+        "grip_width": 0.014861137439041364,
+        "lift_speed": 0.05462517472046124,
+        "pre_place_height": 0.1865696089186154,
+        "insert_speed": 0.027396746461753434,
+        "release_height": 0.04745567116097478
+      },
+      "is_verification": false,
+      "human_queries_used": 2,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 17.527,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.004
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 176,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.006,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "transport": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "insert": {
+            "samples": 0,
+            "peak_gripper_normal_N": 0.0,
+            "peak_gripper_tangent_N": 0.0,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.0,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 11,
+      "action_taken": "EXPLORE",
+      "recovery_op": "refine:TRANSPORT_SHEAR_TO_INSERT_MISS",
+      "observable_grounding_residual_mm": 1.607,
+      "success": false,
+      "failed_stage": "insert",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.322,
+      "min_exec_margin": -0.6441,
+      "params": {
+        "grasp_height": 0.1256794320727186,
+        "approach_offset": 0.0368859475507847,
+        "grip_width": 0.015968747046630084,
+        "lift_speed": 0.08040617124621777,
+        "pre_place_height": 0.1741931246377045,
+        "insert_speed": 0.3659057050645452,
+        "release_height": 0.01546360449999791
+      },
+      "is_verification": false,
+      "human_queries_used": 2,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.011,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.005,
+          "lift_rise_mm": 171.083,
+          "lift_tilt_deg": 0.163,
+          "max_lift_vz": 0.199,
+          "lift_in_hand_slip_mm": 2.676,
+          "trans_horiz_err_mm": 2.518,
+          "trans_z_drop_mm": 0.0,
+          "trans_tilt_deg": 0.396,
+          "trans_end_slip_mm": 3.288,
+          "trans_end_z_sag_mm": 0.88,
+          "final_horiz_err_mm": 0.943,
+          "final_z_dev_mm": 0.676,
+          "final_tilt_deg": 0.028,
+          "max_ins_vz": 0.315,
+          "max_drop_vz": 0.493
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 191,
+            "peak_gripper_normal_N": 97.484,
+            "peak_gripper_tangent_N": 12.336,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.376,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 100,
+            "peak_gripper_normal_N": 91.963,
+            "peak_gripper_tangent_N": 4.668,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.159,
+            "max_slip_mm": 2.221,
+            "max_z_sag_mm": 0.583
+          },
+          "transport": {
+            "samples": 112,
+            "peak_gripper_normal_N": 95.41,
+            "peak_gripper_tangent_N": 41.472,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.589,
+            "max_slip_mm": 4.065,
+            "max_z_sag_mm": 0.879
+          },
+          "insert": {
+            "samples": 155,
+            "peak_gripper_normal_N": 93.715,
+            "peak_gripper_tangent_N": 69.107,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 79.839,
+            "peak_tilt_deg": 2.348,
+            "max_slip_mm": 114.07,
+            "max_z_sag_mm": 114.067
+          }
+        }
+      }
+    },
+    {
+      "overlap_regime": "overlap_30pct",
+      "setting_id": "setting3_cluttered_wet_s0",
+      "variant": "cluttered_wet",
+      "condition_id": "C3_drift_good",
+      "is_drifted": true,
+      "is_good_suggestion": true,
+      "opt_seed": 0,
+      "trial_index": 12,
+      "action_taken": "VERIFY",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.607,
+      "success": true,
+      "failed_stage": null,
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": 0.6595,
+      "min_exec_margin": 0.082,
+      "params": {
+        "grasp_height": 0.112,
+        "approach_offset": 0.05500000000000001,
+        "grip_width": 0.016,
+        "lift_speed": 0.32499999999999996,
+        "pre_place_height": 0.19,
+        "insert_speed": 0.12,
+        "release_height": 0.006
+      },
+      "is_verification": true,
+      "human_queries_used": 2,
+      "telemetry": {
+        "sample_hz": 50,
+        "scalars": {
+          "app_z_err_mm": 0.013,
+          "app_disp_mm": 0.68,
+          "app_tilt_deg": 0.002,
+          "lift_rise_mm": 187.107,
+          "lift_tilt_deg": 0.201,
+          "max_lift_vz": 0.386,
+          "lift_in_hand_slip_mm": 2.485,
+          "trans_horiz_err_mm": 4.171,
+          "trans_z_drop_mm": 0.0,
+          "trans_tilt_deg": 0.338,
+          "trans_end_slip_mm": 4.613,
+          "trans_end_z_sag_mm": 0.845,
+          "final_horiz_err_mm": 0.409,
+          "final_z_dev_mm": 0.628,
+          "final_tilt_deg": 0.367,
+          "max_ins_vz": 0.247,
+          "max_drop_vz": 0.19
+        },
+        "stage_peaks": {
+          "grasp": {
+            "samples": 199,
+            "peak_gripper_normal_N": 125.339,
+            "peak_gripper_tangent_N": 29.44,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 0.19,
+            "max_slip_mm": 0.0,
+            "max_z_sag_mm": 0.0
+          },
+          "lift": {
+            "samples": 66,
+            "peak_gripper_normal_N": 119.329,
+            "peak_gripper_tangent_N": 41.612,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.893,
+            "max_slip_mm": 4.658,
+            "max_z_sag_mm": 0.695
+          },
+          "transport": {
+            "samples": 70,
+            "peak_gripper_normal_N": 121.182,
+            "peak_gripper_tangent_N": 45.977,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 0.0,
+            "peak_tilt_deg": 1.489,
+            "max_slip_mm": 5.335,
+            "max_z_sag_mm": 0.844
+          },
+          "insert": {
+            "samples": 193,
+            "peak_gripper_normal_N": 123.693,
+            "peak_gripper_tangent_N": 84.357,
+            "peak_barrier_contact_N": 0.0,
+            "peak_rack_contact_N": 69.242,
+            "peak_tilt_deg": 3.109,
+            "max_slip_mm": 104.856,
+            "max_z_sag_mm": 104.854
+          }
+        }
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "trial_index": 4,
+      "state": {
+        "trial_index": 4,
+        "remaining_rollouts": 9,
+        "remaining_queries": 2,
+        "grounding_residual_mm": 3.388,
+        "bottleneck_stage": "grasp",
+        "has_feasible_candidate": false,
+        "allowed_actions": [
+          "REALIGN",
+          "REPICK"
+        ],
+        "allowed_repick_stages": [
+          "grasp",
+          "lift",
+          "transport",
+          "insert"
+        ],
+        "active_bounds": {
+          "grasp_height": [
+            0.02,
+            0.14
+          ],
+          "approach_offset": [
+            0.02,
+            0.16
+          ],
+          "grip_width": [
+            0.012,
+            0.055
+          ],
+          "lift_speed": [
+            0.05,
+            0.6
+          ],
+          "pre_place_height": [
+            0.03,
+            0.145
+          ],
+          "insert_speed": [
+            0.02,
+            0.45
+          ],
+          "release_height": [
+            0.002,
+            0.014
+          ]
+        },
+        "recent_rollouts": [
+          {
+            "t": 1,
+            "op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed": [
+              "grasp"
+            ],
+            "obj": -1.8,
+            "margins": {
+              "grasp": -1.0,
+              "lift": 0.0,
+              "transport": 0.0,
+              "insert": 0.0
+            },
+            "params": {
+              "grasp_height": 0.131,
+              "approach_offset": 0.0506,
+              "grip_width": 0.012,
+              "lift_speed": 0.2642,
+              "pre_place_height": 0.145,
+              "insert_speed": 0.1364,
+              "release_height": 0.002
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.013,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.005,
+              "lift_rise_mm": -0.599,
+              "lift_tilt_deg": 0.339,
+              "max_lift_vz": 0.026,
+              "lift_in_hand_slip_mm": 145.632
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 43.3,
+                "gT": 36.4,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 14.9,
+                "gT": 6.3,
+                "barN": 0.0,
+                "rackN": 0.2,
+                "slip_mm": 143.54
+              }
+            },
+            "physical_cues": [
+              "IN_HAND_LIFT_SLIP:145.632mm"
+            ]
+          },
+          {
+            "t": 2,
+            "op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed": [
+              "grasp"
+            ],
+            "obj": -1.8,
+            "margins": {
+              "grasp": -1.0,
+              "lift": 0.0,
+              "transport": 0.0,
+              "insert": 0.0
+            },
+            "params": {
+              "grasp_height": 0.14,
+              "approach_offset": 0.0465,
+              "grip_width": 0.0161,
+              "lift_speed": 0.1922,
+              "pre_place_height": 0.145,
+              "insert_speed": 0.1169,
+              "release_height": 0.0078
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.013,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.004,
+              "lift_rise_mm": -0.68,
+              "lift_tilt_deg": 0.001,
+              "max_lift_vz": 0.0,
+              "lift_in_hand_slip_mm": 145.707
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 0.0,
+                "gT": 0.0,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 0.0,
+                "gT": 0.0,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 145.03
+              }
+            },
+            "physical_cues": [
+              "NO_GRIP_CONTACT_AIR_GRASP:grip_N=0.0N,lift_rise=-0.68mm",
+              "IN_HAND_LIFT_SLIP:145.707mm"
+            ]
+          },
+          {
+            "t": 3,
+            "op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "obj": -1.6,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.291,
+              "transport": -1.0,
+              "insert": 0.0
+            },
+            "params": {
+              "grasp_height": 0.1276,
+              "approach_offset": 0.039,
+              "grip_width": 0.019,
+              "lift_speed": 0.2931,
+              "pre_place_height": 0.1348,
+              "insert_speed": 0.1119,
+              "release_height": 0.0096
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.011,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.003,
+              "lift_rise_mm": 132.042,
+              "lift_tilt_deg": 0.062,
+              "max_lift_vz": 0.298,
+              "lift_in_hand_slip_mm": 2.308,
+              "trans_horiz_err_mm": 198.842,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 70.512,
+              "trans_end_slip_mm": 256.677,
+              "trans_end_z_sag_mm": 162.065
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 97.6,
+                "gT": 9.0,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 92.9,
+                "gT": 8.2,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.13
+              },
+              "transport": {
+                "gN": 258.7,
+                "gT": 144.1,
+                "barN": 21.6,
+                "rackN": 134.7,
+                "slip_mm": 250.5
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=92.905N,lift_rise=132.042mm",
+              "BARRIER_COLLISION:21.562N"
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "physical_diagnosis": "TRANSPORT_SHEAR_TO_INSERT_MISS",
+        "action": "REPICK",
+        "target_stage": "transport",
+        "bound_adjustments": [],
+        "focus_params": [
+          "lift_speed",
+          "grip_width"
+        ],
+        "anchor_mode": "best_stage_progress",
+        "rationale": "Transport barrier collision (21.6 N) and high slip (256 mm) indicate upstream shear causing the failure.",
+        "_used_fallback": false,
+        "_downgraded": false
+      }
+    },
+    {
+      "trial_index": 5,
+      "state": {
+        "trial_index": 5,
+        "remaining_rollouts": 8,
+        "remaining_queries": 1,
+        "grounding_residual_mm": 3.388,
+        "bottleneck_stage": "grasp",
+        "has_feasible_candidate": false,
+        "allowed_actions": [
+          "REALIGN",
+          "REPICK"
+        ],
+        "allowed_repick_stages": [
+          "grasp",
+          "lift",
+          "insert"
+        ],
+        "active_bounds": {
+          "grasp_height": [
+            0.02,
+            0.14
+          ],
+          "approach_offset": [
+            0.02,
+            0.16
+          ],
+          "grip_width": [
+            0.012,
+            0.055
+          ],
+          "lift_speed": [
+            0.05,
+            0.6
+          ],
+          "pre_place_height": [
+            0.03,
+            0.145
+          ],
+          "insert_speed": [
+            0.02,
+            0.45
+          ],
+          "release_height": [
+            0.002,
+            0.014
+          ]
+        },
+        "recent_rollouts": [
+          {
+            "t": 2,
+            "op": "none",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed": [
+              "grasp"
+            ],
+            "obj": -1.8,
+            "margins": {
+              "grasp": -1.0,
+              "lift": 0.0,
+              "transport": 0.0,
+              "insert": 0.0
+            },
+            "params": {
+              "grasp_height": 0.14,
+              "approach_offset": 0.0465,
+              "grip_width": 0.0161,
+              "lift_speed": 0.1922,
+              "pre_place_height": 0.145,
+              "insert_speed": 0.1169,
+              "release_height": 0.0078
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.013,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.004,
+              "lift_rise_mm": -0.68,
+              "lift_tilt_deg": 0.001,
+              "max_lift_vz": 0.0,
+              "lift_in_hand_slip_mm": 145.707
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 0.0,
+                "gT": 0.0,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 0.0,
+                "gT": 0.0,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 145.03
+              }
+            },
+            "physical_cues": [
+              "NO_GRIP_CONTACT_AIR_GRASP:grip_N=0.0N,lift_rise=-0.68mm",
+              "IN_HAND_LIFT_SLIP:145.707mm"
+            ]
+          },
+          {
+            "t": 3,
+            "op": "none",
+            "success": false,
+            "failed_stage": "transport",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "obj": -1.6,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.291,
+              "transport": -1.0,
+              "insert": 0.0
+            },
+            "params": {
+              "grasp_height": 0.1276,
+              "approach_offset": 0.039,
+              "grip_width": 0.019,
+              "lift_speed": 0.2931,
+              "pre_place_height": 0.1348,
+              "insert_speed": 0.1119,
+              "release_height": 0.0096
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.011,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.003,
+              "lift_rise_mm": 132.042,
+              "lift_tilt_deg": 0.062,
+              "max_lift_vz": 0.298,
+              "lift_in_hand_slip_mm": 2.308,
+              "trans_horiz_err_mm": 198.842,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 70.512,
+              "trans_end_slip_mm": 256.677,
+              "trans_end_z_sag_mm": 162.065
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 97.6,
+                "gT": 9.0,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 92.9,
+                "gT": 8.2,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.13
+              },
+              "transport": {
+                "gN": 258.7,
+                "gT": 144.1,
+                "barN": 21.6,
+                "rackN": 134.7,
+                "slip_mm": 250.5
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=92.905N,lift_rise=132.042mm",
+              "BARRIER_COLLISION:21.562N"
+            ]
+          },
+          {
+            "t": 4,
+            "op": "repick:transport",
+            "success": false,
+            "failed_stage": "transport",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport"
+            ],
+            "obj": -1.6,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.29,
+              "transport": -1.0,
+              "insert": 0.0
+            },
+            "params": {
+              "grasp_height": 0.1276,
+              "approach_offset": 0.039,
+              "grip_width": 0.019,
+              "lift_speed": 0.2931,
+              "pre_place_height": 0.135,
+              "insert_speed": 0.1119,
+              "release_height": 0.0096
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.011,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.003,
+              "lift_rise_mm": 132.28,
+              "lift_tilt_deg": 0.043,
+              "max_lift_vz": 0.298,
+              "lift_in_hand_slip_mm": 2.316,
+              "trans_horiz_err_mm": 89.079,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 122.913,
+              "trans_end_slip_mm": 140.489,
+              "trans_end_z_sag_mm": 108.484
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 97.6,
+                "gT": 9.0,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 92.9,
+                "gT": 8.2,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.14
+              },
+              "transport": {
+                "gN": 195.2,
+                "gT": 100.8,
+                "barN": 23.6,
+                "rackN": 0.0,
+                "slip_mm": 146.16
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=92.926N,lift_rise=132.28mm",
+              "BARRIER_COLLISION:23.601N"
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "physical_diagnosis": "SPATIAL_MISS_AIR_GRASP",
+        "action": "REALIGN",
+        "target_stage": "none",
+        "bound_adjustments": [],
+        "focus_params": [],
+        "anchor_mode": "farthest_from_failure",
+        "rationale": "E_ground > 2.5mm and air-grasp telemetry indicate spatial misalignment, requiring re-registration.",
+        "_used_fallback": false,
+        "_downgraded": false
+      }
+    },
+    {
+      "trial_index": 9,
+      "state": {
+        "trial_index": 9,
+        "remaining_rollouts": 4,
+        "remaining_queries": 0,
+        "grounding_residual_mm": 1.607,
+        "bottleneck_stage": "insert",
+        "has_feasible_candidate": true,
+        "allowed_actions": [
+          "REFINE_BO_REGION",
+          "EXPLORE"
+        ],
+        "allowed_repick_stages": [],
+        "active_bounds": {
+          "grasp_height": [
+            0.098,
+            0.126
+          ],
+          "approach_offset": [
+            0.02,
+            0.16
+          ],
+          "grip_width": [
+            0.012,
+            0.024
+          ],
+          "lift_speed": [
+            0.05,
+            0.6
+          ],
+          "pre_place_height": [
+            0.17,
+            0.215
+          ],
+          "insert_speed": [
+            0.02,
+            0.45
+          ],
+          "release_height": [
+            0.002,
+            0.05
+          ]
+        },
+        "recent_rollouts": [
+          {
+            "t": 6,
+            "op": "none",
+            "success": false,
+            "failed_stage": "lift",
+            "executed": [
+              "grasp",
+              "lift"
+            ],
+            "obj": -1.7,
+            "margins": {
+              "grasp": 0.932,
+              "lift": -1.0,
+              "transport": 0.0,
+              "insert": 0.0
+            },
+            "params": {
+              "grasp_height": 0.0992,
+              "approach_offset": 0.0553,
+              "grip_width": 0.0171,
+              "lift_speed": 0.3297,
+              "pre_place_height": 0.211,
+              "insert_speed": 0.1167,
+              "release_height": 0.007
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.012,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.002,
+              "lift_rise_mm": 185.038,
+              "lift_tilt_deg": 0.319,
+              "max_lift_vz": 0.381,
+              "lift_in_hand_slip_mm": 25.512
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 0.0,
+                "gT": 0.0,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 117.8,
+                "gT": 11.6,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 25.04
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=117.767N,lift_rise=185.038mm",
+              "IN_HAND_LIFT_SLIP:25.512mm",
+              "LIFT_VELOCITY_SPIKE:0.381mps"
+            ]
+          },
+          {
+            "t": 7,
+            "op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "obj": -1.062,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.044,
+              "transport": 0.695,
+              "insert": -0.124
+            },
+            "params": {
+              "grasp_height": 0.1211,
+              "approach_offset": 0.0636,
+              "grip_width": 0.0153,
+              "lift_speed": 0.3654,
+              "pre_place_height": 0.1883,
+              "insert_speed": 0.1148,
+              "release_height": 0.0092
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.011,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.004,
+              "lift_rise_mm": 185.011,
+              "lift_tilt_deg": 0.176,
+              "max_lift_vz": 0.402,
+              "lift_in_hand_slip_mm": 2.892,
+              "trans_horiz_err_mm": 4.581,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 0.266,
+              "trans_end_slip_mm": 5.368,
+              "trans_end_z_sag_mm": 1.153,
+              "final_horiz_err_mm": 0.936,
+              "final_z_dev_mm": 0.668,
+              "final_tilt_deg": 0.087,
+              "max_ins_vz": 0.258,
+              "max_drop_vz": 0.337
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 112.3,
+                "gT": 26.9,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 99.3,
+                "gT": 24.5,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.15
+              },
+              "transport": {
+                "gN": 98.0,
+                "gT": 14.7,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 6.03
+              },
+              "insert": {
+                "gN": 99.0,
+                "gT": 58.9,
+                "barN": 0.0,
+                "rackN": 74.5,
+                "slip_mm": 107.81
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=99.285N,lift_rise=185.011mm",
+              "LIFT_VELOCITY_SPIKE:0.402mps",
+              "INSERT_RACK_FUNNEL_CONTACT:74.529N",
+              "INSERT_DROP_BOUNCE:0.337mps"
+            ]
+          },
+          {
+            "t": 8,
+            "op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "obj": -1.5,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.175,
+              "transport": 0.697,
+              "insert": -1.0
+            },
+            "params": {
+              "grasp_height": 0.1116,
+              "approach_offset": 0.0564,
+              "grip_width": 0.0163,
+              "lift_speed": 0.2809,
+              "pre_place_height": 0.1926,
+              "insert_speed": 0.1278,
+              "release_height": 0.0025
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.013,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.004,
+              "lift_rise_mm": 189.712,
+              "lift_tilt_deg": 0.233,
+              "max_lift_vz": 0.346,
+              "lift_in_hand_slip_mm": 2.48,
+              "trans_horiz_err_mm": 4.548,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 0.282,
+              "trans_end_slip_mm": 5.027,
+              "trans_end_z_sag_mm": 1.07,
+              "final_horiz_err_mm": 6.671,
+              "final_z_dev_mm": 35.513,
+              "final_tilt_deg": 5.124,
+              "max_ins_vz": 0.252,
+              "max_drop_vz": 0.015
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 136.0,
+                "gT": 71.4,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 131.1,
+                "gT": 45.4,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.31
+              },
+              "transport": {
+                "gN": 105.3,
+                "gT": 27.1,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 5.38
+              },
+              "insert": {
+                "gN": 143.0,
+                "gT": 68.2,
+                "barN": 0.0,
+                "rackN": 70.0,
+                "slip_mm": 65.65
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=131.132N,lift_rise=189.712mm",
+              "INSERT_RACK_FUNNEL_CONTACT:69.984N"
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "physical_diagnosis": "TRANSPORT_SHEAR_TO_INSERT_MISS",
+        "action": "REFINE_BO_REGION",
+        "target_stage": "none",
+        "bound_adjustments": [
+          {
+            "param": "lift_speed",
+            "low": 0.05,
+            "high": 0.25
+          },
+          {
+            "param": "grip_width",
+            "low": 0.012,
+            "high": 0.018
+          },
+          {
+            "param": "insert_speed",
+            "low": 0.02,
+            "high": 0.15
+          }
+        ],
+        "focus_params": [
+          "lift_speed",
+          "grip_width",
+          "insert_speed"
+        ],
+        "anchor_mode": "best_stage_progress",
+        "rationale": "Slow lift and tighten grip to reduce transport shear causing insert funnel misses.",
+        "_used_fallback": false,
+        "_downgraded": false
+      }
+    },
+    {
+      "trial_index": 10,
+      "state": {
+        "trial_index": 10,
+        "remaining_rollouts": 3,
+        "remaining_queries": 0,
+        "grounding_residual_mm": 1.607,
+        "bottleneck_stage": "insert",
+        "has_feasible_candidate": true,
+        "allowed_actions": [
+          "REFINE_BO_REGION",
+          "EXPLORE"
+        ],
+        "allowed_repick_stages": [],
+        "active_bounds": {
+          "grasp_height": [
+            0.098,
+            0.126
+          ],
+          "approach_offset": [
+            0.02,
+            0.16
+          ],
+          "grip_width": [
+            0.012,
+            0.018
+          ],
+          "lift_speed": [
+            0.05,
+            0.25
+          ],
+          "pre_place_height": [
+            0.17,
+            0.215
+          ],
+          "insert_speed": [
+            0.02,
+            0.15
+          ],
+          "release_height": [
+            0.002,
+            0.05
+          ]
+        },
+        "recent_rollouts": [
+          {
+            "t": 7,
+            "op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "obj": -1.062,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.044,
+              "transport": 0.695,
+              "insert": -0.124
+            },
+            "params": {
+              "grasp_height": 0.1211,
+              "approach_offset": 0.0636,
+              "grip_width": 0.0153,
+              "lift_speed": 0.3654,
+              "pre_place_height": 0.1883,
+              "insert_speed": 0.1148,
+              "release_height": 0.0092
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.011,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.004,
+              "lift_rise_mm": 185.011,
+              "lift_tilt_deg": 0.176,
+              "max_lift_vz": 0.402,
+              "lift_in_hand_slip_mm": 2.892,
+              "trans_horiz_err_mm": 4.581,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 0.266,
+              "trans_end_slip_mm": 5.368,
+              "trans_end_z_sag_mm": 1.153,
+              "final_horiz_err_mm": 0.936,
+              "final_z_dev_mm": 0.668,
+              "final_tilt_deg": 0.087,
+              "max_ins_vz": 0.258,
+              "max_drop_vz": 0.337
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 112.3,
+                "gT": 26.9,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 99.3,
+                "gT": 24.5,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.15
+              },
+              "transport": {
+                "gN": 98.0,
+                "gT": 14.7,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 6.03
+              },
+              "insert": {
+                "gN": 99.0,
+                "gT": 58.9,
+                "barN": 0.0,
+                "rackN": 74.5,
+                "slip_mm": 107.81
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=99.285N,lift_rise=185.011mm",
+              "LIFT_VELOCITY_SPIKE:0.402mps",
+              "INSERT_RACK_FUNNEL_CONTACT:74.529N",
+              "INSERT_DROP_BOUNCE:0.337mps"
+            ]
+          },
+          {
+            "t": 8,
+            "op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "obj": -1.5,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.175,
+              "transport": 0.697,
+              "insert": -1.0
+            },
+            "params": {
+              "grasp_height": 0.1116,
+              "approach_offset": 0.0564,
+              "grip_width": 0.0163,
+              "lift_speed": 0.2809,
+              "pre_place_height": 0.1926,
+              "insert_speed": 0.1278,
+              "release_height": 0.0025
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.013,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.004,
+              "lift_rise_mm": 189.712,
+              "lift_tilt_deg": 0.233,
+              "max_lift_vz": 0.346,
+              "lift_in_hand_slip_mm": 2.48,
+              "trans_horiz_err_mm": 4.548,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 0.282,
+              "trans_end_slip_mm": 5.027,
+              "trans_end_z_sag_mm": 1.07,
+              "final_horiz_err_mm": 6.671,
+              "final_z_dev_mm": 35.513,
+              "final_tilt_deg": 5.124,
+              "max_ins_vz": 0.252,
+              "max_drop_vz": 0.015
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 136.0,
+                "gT": 71.4,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 131.1,
+                "gT": 45.4,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.31
+              },
+              "transport": {
+                "gN": 105.3,
+                "gT": 27.1,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 5.38
+              },
+              "insert": {
+                "gN": 143.0,
+                "gT": 68.2,
+                "barN": 0.0,
+                "rackN": 70.0,
+                "slip_mm": 65.65
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=131.132N,lift_rise=189.712mm",
+              "INSERT_RACK_FUNNEL_CONTACT:69.984N"
+            ]
+          },
+          {
+            "t": 9,
+            "op": "refine:TRANSPORT_SHEAR_TO_INSERT_MISS",
+            "success": false,
+            "failed_stage": "insert",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "obj": -1.2773,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.249,
+              "transport": 0.74,
+              "insert": -0.555
+            },
+            "params": {
+              "grasp_height": 0.1198,
+              "approach_offset": 0.0334,
+              "grip_width": 0.0145,
+              "lift_speed": 0.2277,
+              "pre_place_height": 0.1867,
+              "insert_speed": 0.0275,
+              "release_height": 0.0147
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.01,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.003,
+              "lift_rise_mm": 183.364,
+              "lift_tilt_deg": 0.166,
+              "max_lift_vz": 0.315,
+              "lift_in_hand_slip_mm": 2.874,
+              "trans_horiz_err_mm": 3.9,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 0.226,
+              "trans_end_slip_mm": 4.698,
+              "trans_end_z_sag_mm": 1.063,
+              "final_horiz_err_mm": 0.551,
+              "final_z_dev_mm": 0.674,
+              "final_tilt_deg": 0.049,
+              "max_ins_vz": 0.223,
+              "max_drop_vz": 0.466
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 132.1,
+                "gT": 23.2,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 92.6,
+                "gT": 12.7,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 3.5
+              },
+              "transport": {
+                "gN": 92.9,
+                "gT": 14.4,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.96
+              },
+              "insert": {
+                "gN": 92.9,
+                "gT": 61.5,
+                "barN": 0.0,
+                "rackN": 65.0,
+                "slip_mm": 113.22
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=92.601N,lift_rise=183.364mm",
+              "INSERT_RACK_FUNNEL_CONTACT:65.02N",
+              "INSERT_DROP_BOUNCE:0.466mps"
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "physical_diagnosis": "TRANSPORT_SHEAR_TO_INSERT_MISS",
+        "action": "REFINE_BO_REGION",
+        "target_stage": "none",
+        "bound_adjustments": [
+          {
+            "param": "lift_speed",
+            "low": 0.05,
+            "high": 0.15
+          },
+          {
+            "param": "grip_width",
+            "low": 0.012,
+            "high": 0.015
+          },
+          {
+            "param": "insert_speed",
+            "low": 0.02,
+            "high": 0.08
+          }
+        ],
+        "focus_params": [
+          "lift_speed",
+          "grip_width",
+          "insert_speed"
+        ],
+        "anchor_mode": "best_stage_progress",
+        "rationale": "Transport shear and high insert tangential forces indicate upstream lift instability causing funnel contact.",
+        "_used_fallback": false,
+        "_downgraded": false
+      }
+    },
+    {
+      "trial_index": 11,
+      "state": {
+        "trial_index": 11,
+        "remaining_rollouts": 2,
+        "remaining_queries": 0,
+        "grounding_residual_mm": 1.607,
+        "bottleneck_stage": "insert",
+        "has_feasible_candidate": true,
+        "allowed_actions": [
+          "REFINE_BO_REGION",
+          "EXPLORE"
+        ],
+        "allowed_repick_stages": [],
+        "active_bounds": {
+          "grasp_height": [
+            0.098,
+            0.126
+          ],
+          "approach_offset": [
+            0.02,
+            0.16
+          ],
+          "grip_width": [
+            0.012,
+            0.0172
+          ],
+          "lift_speed": [
+            0.05,
+            0.15
+          ],
+          "pre_place_height": [
+            0.17,
+            0.215
+          ],
+          "insert_speed": [
+            0.02,
+            0.08
+          ],
+          "release_height": [
+            0.002,
+            0.05
+          ]
+        },
+        "recent_rollouts": [
+          {
+            "t": 8,
+            "op": "none",
+            "success": false,
+            "failed_stage": "insert",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "obj": -1.5,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.175,
+              "transport": 0.697,
+              "insert": -1.0
+            },
+            "params": {
+              "grasp_height": 0.1116,
+              "approach_offset": 0.0564,
+              "grip_width": 0.0163,
+              "lift_speed": 0.2809,
+              "pre_place_height": 0.1926,
+              "insert_speed": 0.1278,
+              "release_height": 0.0025
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.013,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.004,
+              "lift_rise_mm": 189.712,
+              "lift_tilt_deg": 0.233,
+              "max_lift_vz": 0.346,
+              "lift_in_hand_slip_mm": 2.48,
+              "trans_horiz_err_mm": 4.548,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 0.282,
+              "trans_end_slip_mm": 5.027,
+              "trans_end_z_sag_mm": 1.07,
+              "final_horiz_err_mm": 6.671,
+              "final_z_dev_mm": 35.513,
+              "final_tilt_deg": 5.124,
+              "max_ins_vz": 0.252,
+              "max_drop_vz": 0.015
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 136.0,
+                "gT": 71.4,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 131.1,
+                "gT": 45.4,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.31
+              },
+              "transport": {
+                "gN": 105.3,
+                "gT": 27.1,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 5.38
+              },
+              "insert": {
+                "gN": 143.0,
+                "gT": 68.2,
+                "barN": 0.0,
+                "rackN": 70.0,
+                "slip_mm": 65.65
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=131.132N,lift_rise=189.712mm",
+              "INSERT_RACK_FUNNEL_CONTACT:69.984N"
+            ]
+          },
+          {
+            "t": 9,
+            "op": "refine:TRANSPORT_SHEAR_TO_INSERT_MISS",
+            "success": false,
+            "failed_stage": "insert",
+            "executed": [
+              "grasp",
+              "lift",
+              "transport",
+              "insert"
+            ],
+            "obj": -1.2773,
+            "margins": {
+              "grasp": 0.932,
+              "lift": 0.249,
+              "transport": 0.74,
+              "insert": -0.555
+            },
+            "params": {
+              "grasp_height": 0.1198,
+              "approach_offset": 0.0334,
+              "grip_width": 0.0145,
+              "lift_speed": 0.2277,
+              "pre_place_height": 0.1867,
+              "insert_speed": 0.0275,
+              "release_height": 0.0147
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 0.01,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.003,
+              "lift_rise_mm": 183.364,
+              "lift_tilt_deg": 0.166,
+              "max_lift_vz": 0.315,
+              "lift_in_hand_slip_mm": 2.874,
+              "trans_horiz_err_mm": 3.9,
+              "trans_z_drop_mm": 0.0,
+              "trans_tilt_deg": 0.226,
+              "trans_end_slip_mm": 4.698,
+              "trans_end_z_sag_mm": 1.063,
+              "final_horiz_err_mm": 0.551,
+              "final_z_dev_mm": 0.674,
+              "final_tilt_deg": 0.049,
+              "max_ins_vz": 0.223,
+              "max_drop_vz": 0.466
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 132.1,
+                "gT": 23.2,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              },
+              "lift": {
+                "gN": 92.6,
+                "gT": 12.7,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 3.5
+              },
+              "transport": {
+                "gN": 92.9,
+                "gT": 14.4,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 4.96
+              },
+              "insert": {
+                "gN": 92.9,
+                "gT": 61.5,
+                "barN": 0.0,
+                "rackN": 65.0,
+                "slip_mm": 113.22
+              }
+            },
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=92.601N,lift_rise=183.364mm",
+              "INSERT_RACK_FUNNEL_CONTACT:65.02N",
+              "INSERT_DROP_BOUNCE:0.466mps"
+            ]
+          },
+          {
+            "t": 10,
+            "op": "refine:TRANSPORT_SHEAR_TO_INSERT_MISS",
+            "success": false,
+            "failed_stage": "grasp",
+            "executed": [
+              "grasp"
+            ],
+            "obj": -1.6763,
+            "margins": {
+              "grasp": -0.753,
+              "lift": 0.0,
+              "transport": 0.0,
+              "insert": 0.0
+            },
+            "params": {
+              "grasp_height": 0.1019,
+              "approach_offset": 0.045,
+              "grip_width": 0.0149,
+              "lift_speed": 0.0546,
+              "pre_place_height": 0.1866,
+              "insert_speed": 0.0274,
+              "release_height": 0.0475
+            },
+            "tele_scalars": {
+              "app_z_err_mm": 17.527,
+              "app_disp_mm": 0.68,
+              "app_tilt_deg": 0.004
+            },
+            "tele_stage_peaks": {
+              "grasp": {
+                "gN": 0.0,
+                "gT": 0.0,
+                "barN": 0.0,
+                "rackN": 0.0,
+                "slip_mm": 0.0
+              }
+            },
+            "physical_cues": [
+              "APPROACH_Z_ERR_HIGH:17.527mm"
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "physical_diagnosis": "TRANSPORT_SHEAR_TO_INSERT_MISS",
+        "action": "REFINE_BO_REGION",
+        "target_stage": "none",
+        "bound_adjustments": [
+          {
+            "param": "lift_speed",
+            "low": 0.05,
+            "high": 0.1
+          },
+          {
+            "param": "grip_width",
+            "low": 0.012,
+            "high": 0.015
+          }
+        ],
+        "focus_params": [
+          "lift_speed",
+          "grip_width"
+        ],
+        "anchor_mode": "best_stage_progress",
+        "rationale": "Tighten grip and slow lift to reduce transport shear causing insert funnel misses.",
+        "_used_fallback": false,
+        "_downgraded": false
+      }
+    }
+  ]
+}

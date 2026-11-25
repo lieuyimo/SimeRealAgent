@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webar-bbo.local/schemas/virtual_scene_spec.schema.json",
+  "title": "Stage II Unified 3D Virtual Workspace Specification",
+  "description": "Single source of truth synchronizing Three.js 3D interactive WebAR modeling/annotation with MuJoCo 3.3.0 physics and EGL offscreen rendering.",
+  "type": "object",
+  "required": [
+    "scene_id",
+    "split",
+    "env_seed",
+    "variant",
+    "table_z_m",
+    "source_pos_m",
+    "target_pos_m",
+    "tube",
+    "barrier",
+    "camera",
+    "grounding"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "scene_id": { "type": "string", "minLength": 1 },
+    "split": {
+      "type": "string",
+      "enum": ["train", "val", "ood_test", "studio_manual"]
+    },
+    "env_seed": { "type": "integer", "minimum": 0 },
+    "variant": {
+      "type": "string",
+      "enum": ["nominal", "cluttered_wet"]
+    },
+    "table_z_m": { "type": "number", "minimum": 0.5, "maximum": 1.2 },
+    "source_pos_m": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "target_pos_m": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "tube": {
+      "type": "object",
+      "required": ["radius_m", "height_m", "mass_scale", "friction"],
+      "additionalProperties": false,
+      "properties": {
+        "radius_m": { "type": "number", "minimum": 0.008, "maximum": 0.030 },
+        "height_m": { "type": "number", "minimum": 0.080, "maximum": 0.160 },
+        "mass_scale": { "type": "number", "minimum": 0.5, "maximum": 10.0 },
+        "friction": { "type": "number", "minimum": 0.08, "maximum": 1.2 },
+        "body_rgba": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "cap_rgba": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "barrier": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "x_m",
+        "y_m",
+        "height_m",
+        "half_x_m",
+        "half_y_m",
+        "include_cryo_collar",
+        "include_target_collar"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "x_m": { "type": "number" },
+        "y_m": { "type": "number" },
+        "height_m": { "type": "number", "minimum": 0.0, "maximum": 0.25 },
+        "half_x_m": { "type": "number", "minimum": 0.02, "maximum": 0.40 },
+        "half_y_m": { "type": "number", "minimum": 0.004, "maximum": 0.10 },
+        "include_cryo_collar": { "type": "boolean" },
+        "include_target_collar": { "type": "boolean" },
+        "rgba": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "required": ["name", "pos_m", "lookat_m", "fovy_deg", "width_px", "height_px"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "pos_m": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "lookat_m": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "fovy_deg": { "type": "number", "minimum": 20.0, "maximum": 90.0 },
+        "width_px": { "type": "integer", "minimum": 64, "maximum": 1920 },
+        "height_px": { "type": "integer", "minimum": 64, "maximum": 1920 }
+      }
+    },
+    "grounding": {
+      "type": "object",
+      "required": [
+        "drift_offset_mm",
+        "pnp_reproj_err_px",
+        "is_low_residual_fn"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "drift_offset_mm": { "type": "number" },
+        "pnp_reproj_err_px": { "type": "number", "minimum": 0.0 },
+        "is_low_residual_fn": { "type": "boolean" }
+      }
+    },
+    "lab_props": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["prop_type", "pos_m"],
+        "additionalProperties": false,
+        "properties": {
+          "prop_type": {
+            "type": "string",
+            "enum": [
+              "mini_centrifuge",
+              "thermal_cycler",
+              "centrifuge_5430",
+              "tip_box",
+              "pcr_plate",
+              "pipette_rack",
+              "extra_rack"
+            ]
+          },
+          "pos_m": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "yaw_deg": { "type": "number" },
+          "collidable": { "type": "boolean" }
+        }
+      }
+    },
+    "notes": { "type": "string" }
+  }
+}

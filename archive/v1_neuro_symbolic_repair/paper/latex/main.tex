@@ -1,0 +1,368 @@
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\begin{document}
+
+\title[Dependency-Aware Neuro-Symbolic Repair in WebAR]{Human-Guided Robot Task Programming with Dependency-Aware Neuro-Symbolic Repair in Web-Based Augmented Reality}
+
+\author*[1]{\fnm{First} \sur{Author}}\email{first.author@example.edu}
+\author[1]{\fnm{Second} \sur{Author}}\email{second.author@example.edu}
+
+\affil*[1]{\orgdiv{Department of Computer Science and Robotics}, \orgname{Example University}, \orgaddress{\city{City}, \country{Country}}}
+
+\abstract{
+In continuous human-guided robot task programming inside video-see-through Web-based Augmented Reality (WebAR), human spatial instructions carry heterogeneous binding types, reference frames, evaluation timings, substitution permissions, and applicability scopes. When workspace layouts, virtual execution outcomes, or user intentions evolve across rounds, existing large language model (LLM) planners and generic incremental caches either over-invalidate valid program segments or misapply stale spatial constraints. We propose a dependency-aware neuro-symbolic repair framework compiled into a restricted JSON task program domain-specific language (DSL). Each program fragment maintains a four-tuple dependency contract $D(p) = \langle D_{\text{intent}}(p), D_{\text{binding}}(p), D_{\text{geometry}}(p), D_{\text{state}}(p) \rangle$ capturing negative occupancy footprints, swept motion corridors, state provenance (\texttt{observed}, \texttt{simulated}, \texttt{unknown}), and explicit scope lifecycles. By separating action legality, selection compliance, and intent adequacy---and deferring verification lazily to the next executable frontier---our repair algorithm escalates incrementally from zero-cost display registration and frame-relative parameter updates to policy-aware rebinding, bounded symbolic repair, targeted user clarification, and minimal subgraph LLM patching with optimistic concurrency verification. We specify a decoupled offline replay evaluation across 12 held-out scenario combinations and a $2 \times 2$ interactive WebAR study targeting the \emph{Virtual Reality} special issue on AI Agents and Multi-Agent Systems in VR/AR/MR~\cite{springer_vr_si2026}. [Quantitative empirical metrics to be populated upon completion of Study~A and Study~B.]
+}
+
+\keywords{Web-based Augmented Reality, Neuro-symbolic task programming, Dependency-aware plan repair, Human-robot interaction, Virtual robot simulation}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Motivation: Video-See-Through WebAR Robot Authoring}
+Browser-based video-see-through Augmented Reality (WebAR)~\cite{azuma1997survey} lowers the deployment barrier for human-guided robot task authoring in benchtop environments such as laboratory sample handling, where operators point at physical tubes, racks, and collection zones on live RGB video while inspecting virtual manipulator rehearsals anchored in 3D space. Crucially, WebAR serves not merely as a passive visualization shell, but as a direct semantic entry point that grounds object identities, rack-local coordinate frames, avoidance regions, and in-situ pre-execution rehearsal feedback.
+
+\subsection{The Reuse-versus-Over-Invalidation Dilemma}
+Once an operator authors an initial multi-stage workflow---such as selecting tubes, clamping and decapping them in a fixture, and transferring them to an output rack---subsequent iterations rarely require synthesizing a brand-new program from scratch. Yet continuous perturbations introduce a dilemma: camera viewpoint changes alter raw pixels without changing the task; rigid rack shifts preserve rack-local geometry; slot occupancy changes affect optimal-order selectors differently from satisficing targets; and single-item exceptions (e.g., keeping a cap on one tube) must expire cleanly before the next batch. Without coupling instruction semantics to program contracts, planners either waste LLM calls regenerating valid prefixes or silently execute stale constraints.
+
+\subsection{Connecting Spatial Instruction Semantics to Program Contracts}
+Our core thesis is that \emph{scene changes do not automatically invalidate action legality, and rebinding a role does not automatically necessitate rewriting a program}. We introduce a restricted JSON task DSL coupled to a typed four-tuple dependency footprint $D(p)$ and a three-level validity model, driving a tiered escalation ladder (Tier~0--6) with lazy frontier re-verification.
+
+\subsection{Research Hypotheses and Contributions}
+We organize our investigation around three falsifiable hypotheses:
+\begin{itemize}
+    \item \textbf{H1 (Change-Level Sensitivity)}: The semantic layer of a perturbation (display vs.\ geometry vs.\ binding vs.\ intent/structure), rather than visual image magnitude, governs repair tier and cost.
+    \item \textbf{H2 (Blast-Radius Breakeven)}: Local repair yields positive net savings inversely with dependency blast radius, converging toward full replanning above a structural edit threshold $\theta_{\text{full}}$.
+    \item \textbf{H3 (Instruction Lifetime Amortization)}: Structured dependency maintenance amortizes initialization overhead over repeated horizons ($1 \to 4 \to 8$ tasks), whereas volatile single-shot edits favor simpler templates or regeneration.
+\end{itemize}
+Our contributions are: (1) formalizing continuous WebAR instruction maintenance and three-level validity separation; (2) designing four-tuple dependency contracts $D(p)$ with lazy frontier re-verification and scope isolation; and (3) establishing paired offline replay and $2 \times 2$ WebAR protocols separating domain adaptation from generic incremental repair.
+
+\section{Related Work}\label{sec:related}
+
+\subsection{AR/MR Robot Programming and Spatial Authoring}
+\textbf{PRogramAR}~\cite{ikeda2024programar} pioneered end-user AR robot programming with spatial triggers, continuous condition monitoring, rule modification, and virtual execution previews. \textbf{ORCESTRA}~\cite{snegirev2026orcestra} advances VLM-driven Mixed Reality robot programming using digital-twin waypoints and structured plan checking, while \textbf{TIM}~\cite{mcgowan2025tim} investigates transparent, interpretable multimodal AR memory and task guidance. Rather than claiming spatial rule storage or AR previews as novel in themselves, our work investigates how polymorphic binding semantics and single-item/batch scopes propagate through multi-stage manipulation contracts when sparse human revisions occur.
+
+\subsection{Multimodal LLM Task Programming and Geometric Constraints}
+\textbf{Instruct2Act}~\cite{huang2023instruct2act} maps multimodal click and language instructions into robotic programs with environmental caching, while \textbf{ReKep}~\cite{huang2024rekep} formalizes relational keypoint constraints with closed-loop geometric checking and stage fallback, and \textbf{KnowNo}~\cite{ren2023knowno} aligns LLM planner uncertainty to ask for human help. Our system shares the principle of structured uncertainty escalation and constraint checking, but demonstrates that click-plus-LLM-plus-flat-cache mechanisms lack explicit scope lifecycles and fragment-level validity contracts across multi-round revisions.
+
+\subsection{Incremental Dependency Maintenance and Plan Repair}
+\textbf{MIND}~\cite{abouagour2026mind} compiles streaming language instructions into incremental dependency structures to update semantic judgments and target selections upon environmental events, drawing on classical plan stability and plan repair principles~\cite{fox2006planstability}. We explicitly acknowledge incremental dependency invalidation and local plan repair as our mechanistic foundation; our contribution is evaluating the specific structural adaptations required when human spatial instructions enter multi-stage AR task programs, isolated against a fair MIND-style incremental causal baseline (\texttt{B4}).
+
+\section{Problem Formulation and System Model}\label{sec:problem}
+
+\subsection{Video-See-Through WebAR Dual-State Model and Provenance}
+We study continuous human-guided task programming in a video-see-through WebAR workspace where a fixed or handheld RGB camera observes physical racks, test tubes, and collection zones while a virtual manipulator executes rehearsal programs overlaid onto the live desktop view (Fig.~\ref{fig:webar_arch}). At discrete event step $t$, the system maintains a decoupled dual-world state tuple:
+\begin{equation}\label{eq:dual_state}
+\mathcal{S}_t = \langle \mathcal{S}_t^{\text{real}},\ \mathcal{S}_t^{\text{sim}},\ T^{\text{cam}\leftarrow\text{world}}_t,\ v_t \rangle,
+\end{equation}
+where $\mathcal{S}_t^{\text{real}} = \langle \mathcal{R}^{\text{real}}, \mathcal{T}^{\text{real}}, \mathcal{O}^{\text{real}} \rangle$ captures the latest confirmed physical scene snapshot (rack poses, tube placements/cap states, and static obstacles), $\mathcal{S}_t^{\text{sim}} = \langle r_{\text{round}}, q_{\text{ee}}, h_{\text{grip}}, h_{\text{fix}}, \mathcal{R}^{\text{sim}}, \mathcal{T}^{\text{sim}}, \mathcal{O}^{\text{sim}}, \mathcal{C}_{\text{done}} \rangle$ tracks the virtual simulation state inside robosuite/MuJoCo (round index, end-effector pose, gripper and fixture occupancy, virtual racks/tubes/obstacles, and completed fragment identifiers), $T^{\text{cam}\leftarrow\text{world}}_t \in SE(3)$ represents continuous WebAR camera registration, and $v_t \in \mathbb{N}_0$ is a monotonically increasing world-state version.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig1_webar_architecture}
+\caption{Video-see-through WebAR dual-state architecture and spatial grounding loop. Continuous camera pose updates alter only $T^{\text{cam}\leftarrow\text{world}}_t$ (Tier~0 display path), whereas virtual robot actuation mutates $\mathcal{S}^{\text{sim}}_t$ without being overwritten by unmoved physical objects until an explicit round-boundary \texttt{real\_resync}.}\label{fig:webar_arch}
+\end{figure}
+
+Every physical or simulated entity state carries an explicit provenance tag:
+\begin{equation}
+\text{StateSource} \in \{\texttt{observed},\ \texttt{simulated},\ \texttt{unknown}\}.
+\end{equation}
+Physical observations derived from ArUco/PnP tracking receive \texttt{observed} (falling back to \texttt{unknown} under occlusion so the system asks the operator to re-confirm rather than guessing), whereas rehearsal states receive \texttt{simulated}. Crucially, emitting a symbolic manipulation skill (such as \texttt{decap}) never promotes an effect predicate into a verified fact; actual post-states must be read back from the simulator with explicit \texttt{simulated} provenance.
+
+All compared baselines share a strict \textbf{Round-Boundary Synchronization Protocol}:
+\begin{enumerate}
+    \item \emph{Camera-Update Isolation}: Updating $T^{\text{cam}\leftarrow\text{world}}_t$ adjusts only browser rendering projection and never mutates $\mathcal{S}^{\text{sim}}_t$ or marks program fragments dirty.
+    \item \emph{Virtual-Physical Decoupling}: Executing virtual skills mutates $\mathcal{S}^{\text{sim}}_t$ (e.g., moving virtual tube \texttt{sim.T3} to the decapping station) while leaving $\mathcal{S}^{\text{real}}_t$ intact, preventing subsequent camera frames from snapping virtual tubes back to unmoved physical poses.
+    \item \emph{Explicit Round Resync}: Re-initializing $\mathcal{S}^{\text{sim}}$ from $\mathcal{S}^{\text{real}}$ occurs exclusively at round boundaries via explicit \texttt{real\_resync} events.
+\end{enumerate}
+
+\subsection{Spatial Instruction Semantics and Binding Polymorphism}
+When an operator points at objects, selects regions, or issues short textual/spoken revisions in WebAR, each instruction compiles into a typed record:
+\begin{equation}\label{eq:instr}
+g = \langle \text{id},\ \tau_{\text{bind}},\ \sigma,\ \mathcal{F}_{\text{ref}},\ \tau_{\text{time}},\ \omega_{\text{scope}},\ \text{allow\_sub},\ \kappa_{\text{constraint}},\ \nu_g,\ \text{status} \rangle.
+\end{equation}
+The same physical click on a tube or rack slot can express fundamentally different intents captured by four typed fields:
+\begin{itemize}
+    \item \textbf{Binding Type ($\tau_{\text{bind}}$)}: Distinguishes \texttt{object\_id} (follow physical tube identity such as \texttt{T3} across slot swaps), \texttt{slot\_role} (bind to a functional location such as \texttt{RackOut.B2}), \texttt{dynamic\_selector} (evaluate rule $\sigma = \langle \text{cand}, \text{key}, \pi_{\text{sel}}, \text{filter} \rangle$ over workspace entities under policy $\pi_{\text{sel}} \in \{\texttt{satisficing}, \texttt{optimal\_order}, \texttt{none}\}$), and \texttt{zone\_constraint} (3D AABB region classified as \texttt{avoid}, \texttt{target\_region}, or \texttt{staging\_region}).
+    \item \textbf{Reference Frame ($\mathcal{F}_{\text{ref}}$)}: Anchors coordinates to \texttt{world}, \texttt{table}, \texttt{rack:}\textit{id}, \texttt{station:}\textit{id}, or \texttt{object:}\textit{id}. Rigid translation of a rack updates its world transform while keeping rack-local coordinates invariant.
+    \item \textbf{Binding Timing ($\tau_{\text{time}}$)}: Separates \texttt{at\_confirm} (standard WebAR clicks bound upon confirmation) from \texttt{per\_execution} (dynamic rules re-evaluated at execution time).
+    \item \textbf{Scope Lifecycle ($\omega_{\text{scope}}$)} and \textbf{Substitution Permission ($\text{allow\_sub}$)}: $\omega_{\text{scope}} = \langle \text{level}, \text{target\_ref}, \text{ttl} \rangle$ distinguishes \texttt{single\_item} exceptions (which expire automatically once execution advances past \texttt{target\_ref}), \texttt{current\_batch} rules, and \texttt{persistent\_class} constraints. Meanwhile, $\text{allow\_sub} \in \{\texttt{true}, \texttt{false}\}$ distinguishes flexible goals (\emph{any empty slot}, $\pi_{\text{sel}}=\texttt{satisficing}$, $\text{allow\_sub}=\texttt{true}$) from explicit target mandates (\emph{place T2 specifically in B2}, $\text{allow\_sub}=\texttt{false}$), forbidding silent substitution when conflicts occur.
+\end{itemize}
+
+\subsection{Three-Level Validity Separation}
+Given $(\mathcal{S}_t, \mathcal{G}_t)$, we decompose the runtime validity of every pending or running program fragment $p \in \mathcal{P}$ into three orthogonal predicates:
+\begin{enumerate}
+    \item \textbf{Level 1 --- Action Legality} ($\text{Legal}(p, \mathcal{S}_t)$): Are all preconditions $\text{Pre}(p)$ satisfied in $\mathcal{S}_t^{\text{sim}}$ with required provenance, is the target pose kinematically reachable, and is the swept corridor AABB clear of workspace obstacles and active avoid zones?
+    \item \textbf{Level 2 --- Selection Compliance} ($\text{Compliant}(p, \mathcal{S}_t, \mathcal{G}_t)$): Does the currently bound entity $e$ still satisfy its governing instruction's binding semantics and selection policy $\pi_{\text{sel}}$? Under \texttt{satisficing} (\emph{any empty slot in RackOut}), $e$ remains compliant whenever $e \in \text{EvalCandidates}(\sigma, \mathcal{S}_t)$; if \texttt{B2} was selected and \texttt{B1} subsequently becomes empty, \texttt{B2} stays both legal and compliant. Conversely, under \texttt{optimal\_order} (\emph{leftmost empty slot}), freeing \texttt{B1} renders \texttt{B2} \emph{Level-1 legal yet Level-2 non-compliant}, triggering deterministic symbolic rebinding to \texttt{B1} with zero LLM calls.
+    \item \textbf{Level 3 --- Intent Adequacy} ($\text{Adequate}(p, \mathcal{G}_t)$): Does fragment $p$'s control-flow structure and parameter contract remain consistent with all active instruction versions $\nu_g$ and non-expired scopes?
+\end{enumerate}
+Separating these three levels makes explicit why scene changes do not imply action illegality, and selection updates do not imply program rewriting.
+
+\section{Methodology: Dependency-Aware Neuro-Symbolic Repair}\label{sec:method}
+
+\subsection{Neuro-Symbolic Division of Responsibility and Cost Transparency}
+Our architecture assigns complementary responsibilities to a frozen LLM and a deterministic symbolic runtime. The \textbf{frozen LLM} handles open-ended semantic interpretation: (i) translating multi-modal pointing-plus-utterance inputs into initial restricted DSL programs, (ii) synthesizing minimal subgraph patches when a user introduces a structural revision outside existing control flow, and (iii) phrasing concise clarification prompts when spatial references or targets conflict. The \textbf{symbolic runtime} owns structural integrity: maintaining typed bindings and scope lifecycles, propagating four-tuple dependency closures, checking frame-relative geometry and swept corridors, executing deterministic Tier~1--3 repairs, and verifying LLM patch interfaces and state versions before committing.
+
+Token savings stem directly from avoiding redundant LLM re-interpretation of valid program prefixes and narrowing any necessary patch prompt to the minimal dirty subgraph plus its entry/exit boundary contracts. At the same time, symbolic index maintenance, collision checking, and verification incur CPU and latency costs that must be accounted for explicitly alongside token usage (Section~\ref{sec:setup}).
+
+\subsection{Restricted JSON Task Program DSL and Three-State Decapping}
+Rather than generating unrestricted Python scripts whose opaque side effects hinder dependency extraction, the planner targets a restricted JSON task program $\mathcal{P} = \langle \text{prog\_id}, \text{batch\_id}, \nu_{\mathcal{P}}, B_{\text{role}}, K_{\text{user}}, [p_1, \dots, p_m] \rangle$. Fragments $p \in \mathcal{P}$ belong to three composable kinds:
+\begin{enumerate}
+    \item \texttt{skill\_step}: invokes one of 11 bounded robot/verification skills (\texttt{approach}, \texttt{grasp}, \texttt{move\_to}, \texttt{place\_in\_fixture}, \texttt{clamp\_tube}, \texttt{unclamp\_tube}, \texttt{decap}, \texttt{verify\_state}, \texttt{place\_in\_slot}, \texttt{release}, \texttt{retreat});
+    \item \texttt{conditional\_branch}: branches on a typed predicate \texttt{condition} with non-empty \texttt{then\_branch} and optional \texttt{else\_branch};
+    \item \texttt{batch\_loop}: iterates \texttt{item\_var} over a selector instruction while holding scoped \texttt{item\_overrides} (e.g., skipping clamp/decap solely for \texttt{T2}).
+\end{enumerate}
+Each fragment carries an explicit contract $\text{Contract}(p) = \langle \text{Pre}(p), \text{Eff}(p), \text{Status}(p), \text{Evidence}(p), D(p) \rangle$ over 13 typed predicates (\texttt{gripper\_empty}, \texttt{holding}, \texttt{reachable}, \texttt{path\_collision\_free}, \texttt{slot\_empty}, \texttt{slot\_occupied}, \texttt{tube\_capped}, \texttt{tube\_cap\_loose}, \texttt{tube\_uncapped}, \texttt{tube\_clamped}, \texttt{tube\_unclamped}, \texttt{in\_fixture}, and \texttt{custom\_unverified}).
+
+To evaluate multi-stage decapping workflows without brittle MuJoCo contact-friction tuning, tube caps follow an interpretable task-level three-state model:
+\begin{equation}
+\text{CapState} \in \{\texttt{attached},\ \texttt{loose},\ \texttt{detached}\},
+\end{equation}
+evaluated from simulated relative cap rotation ($\Delta\psi$) and axial displacement ($\Delta z$). Insufficient torque or partial clamping leaves a tube in \texttt{loose} (\texttt{tube\_cap\_loose}), enabling structural retry-or-fallback branches to trigger realistically during execution verification.
+
+\subsection{Four-Tuple Dependency Representation and Conservative Footprints}
+For every fragment $p$, the runtime tracks a structured four-tuple dependency footprint (mapped to machine-readable fields in Table~\ref{tab:symbols}):
+\begin{equation}\label{eq:dep_tuple}
+D(p) = \langle D_{\text{intent}}(p),\ D_{\text{binding}}(p),\ D_{\text{geometry}}(p),\ D_{\text{state}}(p),\ \text{footprint\_complete}(p) \rangle.
+\end{equation}
+\begin{itemize}
+    \item $D_{\text{intent}}(p)$ records tuples $(\text{instruction\_id}, \nu_g, \text{scope\_id}, \text{constraint\_hash})$, invalidating only when instruction versions increment or scoped exceptions activate/expire.
+    \item $D_{\text{binding}}(p)$ records $(\text{role\_var}, \text{instruction\_id}, \tau_{\text{bind}}, \pi_{\text{sel}}, \text{candidate\_set\_spec}, \text{ordering\_key}, \text{bound\_entity\_id})$. Tracking the candidate-set specification (not just the prior winning entity) ensures newly freed or swapped candidates re-trigger compliance checks.
+    \item $D_{\text{geometry}}(p)$ records $(\mathcal{F}_{\text{ref}}, \text{frame\_pose\_hash}, \text{target\_pose\_in\_frame}, \text{swept\_corridor\_aabb}, \text{avoid\_zone\_ids})$. Frame-rigid shifts update \text{frame\_pose\_hash} without invalidating local coordinates, while new obstacles dirty $p$ iff their world AABB intersects \text{swept\_corridor\_aabb}.
+    \item $D_{\text{state}}(p)$ records $(\text{predicate}, \text{region\_or\_entity}, \text{expected\_value}, \text{required\_source})$, capturing \emph{negative occupancy footprints} (e.g., $\texttt{slot\_empty}(\texttt{RackOut.B2}) = \texttt{true}$ with provenance \texttt{simulated}) even when a prior query returned no blocking entity.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Symbol-to-Protocol Mapping for the Four-Tuple Dependency Model}\label{tab:symbols}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbol & Component & Machine-Readable Protocol Field \\
+\midrule
+$\mathcal{S}_t$ & Dual real/sim world state & \texttt{DualWorldState} (\texttt{real\_snapshot}, \texttt{sim\_state}) \\
+$g$ & Spatial instruction record & \texttt{SpatialInstructionRecord} (\texttt{allow\_substitution}) \\
+$\text{CapState}$ & Three-state cap model & \texttt{CapState} (\texttt{attached} / \texttt{loose} / \texttt{detached}) \\
+$D_{\text{intent}}(p)$ & Instruction version \& scope & \texttt{DependencyTuple.d\_intent} (\texttt{IntentDep}) \\
+$D_{\text{binding}}(p)$ & Role, selector \& policy $\pi_{\text{sel}}$ & \texttt{DependencyTuple.d\_binding} (\texttt{BindingDep}) \\
+$D_{\text{geometry}}(p)$ & Frame-local pose \& corridor AABB & \texttt{DependencyTuple.d\_geometry} (\texttt{GeometryDep}) \\
+$D_{\text{state}}(p)$ & Negative footprint \& provenance & \texttt{DependencyTuple.d\_state} (\texttt{StateDep}, \texttt{StateSource}) \\
+$\text{Evidence}(p)$ & Verification status \& config hash & \texttt{VerificationEvidence} (\texttt{VerificationStatus}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Each fragment's \texttt{VerificationEvidence} tracks $\text{status} \in \{\texttt{unverified}, \texttt{verified}, \texttt{stale\_pending\_reverify}, \texttt{failed}\}$ alongside the world version, instruction version map, and \texttt{validator\_config\_hash}. Crucially, our \textbf{Conservative Fallback Rule} mandates that whenever any predicate in $\text{Pre}(p) \cup \text{Eff}(p) \cup \{\text{Cond}(p)\}$ uses \texttt{custom\_unverified}, $\text{footprint\_complete}(p)$ must be \texttt{false}, forcing conservative re-verification across all dimensions rather than silent reuse.
+
+\subsection{Lazy Frontier Re-Verification, Escalation Ladder, and Execution Constraints}
+Algorithm~\ref{alg:repair} and Fig.~\ref{fig:repair_pipeline} formalize our incremental repair loop. Rather than eagerly re-checking every dirty fragment in the remainder of a long batch whenever an event arrives, \texttt{DependencyClosure} transitions affected fragments to \texttt{stale\_pending\_reverify}. Note that \texttt{stale\_pending\_reverify} means \emph{evidence must be re-checked before execution}---neither \emph{assumed false} nor \emph{safe to execute unchecked}. We verify only the \textbf{next executable frontier} $F$, leaving downstream fragments lazily marked until execution reaches them; if a subsequent revision overwrites those future steps, redundant checks are avoided altogether.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig2_repair_pipeline}
+\caption{Four-tuple dependency closure and Tier~0--6 lazy frontier repair pipeline (Algorithm~\ref{alg:repair}). Display-only camera motions short-circuit at Tier~0; geometric, policy, and bounded recovery repairs resolve deterministically at Tiers~1--3; explicit target conflicts escalate to Tier~4; and structural gaps invoke schema- and version-checked subgraph LLM patching (Tier~5) or full replanning above $\theta_{\text{full}}$ (Tier~6).}\label{fig:repair_pipeline}
+\end{figure}
+
+Table~\ref{tab:tiers} summarizes the Tier~0--6 escalation hierarchy, while Algorithm~\ref{alg:repair} enforces four mandatory execution constraints shared as invariants across the runtime:
+\begin{enumerate}
+    \item \emph{Shared Pre-Action Safety Gate}: Every method executes the same pre-execution precondition validator immediately prior to skill actuation; selective re-verification never bypasses safety preconditions.
+    \item \emph{Entry/Exit Interface Compatibility}: Any LLM-generated patch $P_{\text{patch}}$ must satisfy the entry preconditions and exit postconditions expected by preserved upstream and downstream fragments.
+    \item \emph{Optimistic Concurrency Version Check}: If $\mathcal{S}.\text{version}$ advances while waiting on an asynchronous LLM patch ($v_{\text{now}} \neq v_{\text{call}}$), the returned patch is rejected from direct commit and must undergo full re-verification or replanning.
+    \item \emph{Explicit-Target Non-Substitution}: When an instruction sets \texttt{allow\_substitution=false}, symbolic recovery is strictly prohibited from substituting an alternate slot (e.g., replacing occupied \texttt{RackOut.B2} with \texttt{B3}) and must escalate to \texttt{TIER4\_CLARIFY\_USER}.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Tier 0--6 Escalation Ladder and Trigger Conditions}\label{tab:tiers}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+Tier & Enum Identifier & Immediate Symbolic Action & Escalation Trigger \\
+\midrule
+Tier 0 & \texttt{TIER0\_DISPLAY\_ONLY} & Update $T^{\text{cam}\leftarrow\text{world}}_t$ only (0 LLM, 0 checks) & Any non-camera event \\
+Tier 1 & \texttt{TIER1\_PARAM\_GEOM\_UPDATE} & Expire out-of-scope overrides; update frame transforms & Level~2 non-compliance or Level~1/3 failure \\
+Tier 2 & \texttt{TIER2\_SYMBOLIC\_REBIND} & Re-evaluate $\sigma$ under $\pi_{\text{sel}}$; re-check Level~1 & No compliant candidate or Level~1 fails \\
+Tier 3 & \texttt{TIER3\_SYMBOLIC\_REPAIR} & Alternate slot (if \texttt{allow\_sub}) / waypoint detour & Structural intent gap or unrecoverable failure \\
+Tier 4 & \texttt{TIER4\_CLARIFY\_USER} & Request targeted disambiguation / conflict resolution & Ambiguous ID or \texttt{allow\_sub=false} conflict \\
+Tier 5 & \texttt{TIER5\_LLM\_LOCAL\_PATCH} & Minimal subgraph $P_{\text{sub}}$ + boundary contract patch & $|P_{\text{sub}}|/|\mathcal{P}_{\text{rem}}| > \theta_{\text{full}}$ or check failure \\
+Tier 6 & \texttt{TIER6\_LLM\_FULL\_REPLAN} & Regenerate remaining plan from current $\mathcal{S}_t, \mathcal{G}_t$ & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{algorithm}[t]
+\caption{Dependency-Aware Incremental Repair with Lazy Frontier Verification}\label{alg:repair}
+\begin{algorithmic}[1]
+\Require Dual state $\mathcal{S}$, Program $\mathcal{P}$, Instructions $\mathcal{G}$, Event $e$, Threshold $\theta_{\text{full}}$
+\Ensure Updated program $\mathcal{P}'$, Repair tier $\tau$, Validity reports $R$
+\If{$e.\text{type} == \texttt{camera\_move}$}
+    \State Update $T^{\text{cam}\leftarrow\text{world}}$ only
+    \State \Return $(\mathcal{P}, \texttt{TIER0\_DISPLAY\_ONLY}, \emptyset)$
+\EndIf
+\State $(\mathcal{S}, \mathcal{G}, \Omega_{\text{exp}}) \gets \text{ApplyEventAndScopeLifecycle}(\mathcal{S}, \mathcal{G}, e)$
+\State $\mathcal{P}_{\text{dirty}} \gets \text{DependencyClosure}(\mathcal{P}, \mathcal{S}, \mathcal{G}, \Omega_{\text{exp}})$
+\State Mark $p \in \mathcal{P}_{\text{dirty}}$ as \texttt{stale\_pending\_reverify}; compute frontier $F \gets \text{NextExecutableFrontier}(\mathcal{P}_{\text{dirty}})$
+\If{$\text{HasAmbiguityOrExplicitConflict}(\mathcal{G}, F)$}
+    \State \Return $(\mathcal{P}, \texttt{TIER4\_CLARIFY\_USER}, R)$
+\EndIf
+\ForAll{$p \in F$}
+    \State Update frame-relative targets if $D_{\text{geometry}}$ dirty (\texttt{TIER1\_PARAM\_GEOM\_UPDATE})
+    \State $(\text{legal}, \text{compl}, \text{adeq}) \gets \text{CheckThreeLevels}(p, \mathcal{S}, \mathcal{G})$
+    \If{$\text{adeq}$ and not $\text{compl}$}
+        \State Attempt policy-compliant rebinding (\texttt{TIER2\_SYMBOLIC\_REBIND})
+    \ElsIf{$\text{adeq}$ and $\text{compl}$ and not $\text{legal}$}
+        \State Attempt bounded symbolic recovery if $\text{allow\_sub}$ holds (\texttt{TIER3\_SYMBOLIC\_REPAIR})
+    \ElsIf{not $\text{adeq}$}
+        \State Apply scoped override if deterministic, else mark $p$ as structural gap
+    \EndIf
+\EndFor
+\State Extract minimal gap subgraph $P_{\text{sub}}$
+\If{$P_{\text{sub}} == \emptyset$}
+    \State \Return $(\mathcal{P}, \tau_{\max}, R)$
+\EndIf
+\If{$|P_{\text{sub}}| / \max(1, |\mathcal{P}_{\text{rem}}|) > \theta_{\text{full}}$}
+    \State \Return $(\text{LLMFullReplan}(\mathcal{S}, \mathcal{G}), \texttt{TIER6\_LLM\_FULL\_REPLAN}, R)$
+\EndIf
+\State $v_{\text{call}} \gets \mathcal{S}.\text{version}$; $P_{\text{patch}} \gets \text{LLMPatchSubgraph}(\text{BoundaryContext}(P_{\text{sub}}, \mathcal{G}_{\text{rel}}))$
+\If{$\text{SchemaAndInterfaceValid}(P_{\text{patch}})$ and $\mathcal{S}.\text{version} == v_{\text{call}}$}
+    \State \Return $(\text{Splice}(P, P_{\text{sub}}, P_{\text{patch}}), \texttt{TIER5\_LLM\_LOCAL\_PATCH}, R)$
+\EndIf
+\State \Return $(\text{ReverifyOrFullReplan}(P_{\text{patch}}, \mathcal{S}, \mathcal{G}), \tau_{\text{fallback}}, R)$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Worked 7-Event Composite Trace.}
+Consider a batch program processing three tubes (\texttt{T1}, \texttt{T2}, \texttt{T3}) into \texttt{RackOut} under \texttt{satisficing} slot selection, a \texttt{single\_item} exception (\emph{keep cap on T2}), and a persistent rear avoid zone:
+(1) \texttt{camera\_move} triggers \texttt{TIER0\_DISPLAY\_ONLY};
+(2) \texttt{rack\_rigid\_translate} on \texttt{RackOut} updates the frame hash at \texttt{TIER1\_PARAM\_GEOM\_UPDATE} with zero LLM calls;
+(3) freeing \texttt{RackOut.B1} while \texttt{B2} is bound preserves \texttt{B2} under \texttt{satisficing} (\texttt{TIER1}), whereas an \texttt{optimal\_order} target rebinds cleanly to \texttt{B1} at \texttt{TIER2\_SYMBOLIC\_REBIND};
+(4) swapping \texttt{T1} and \texttt{T3} re-evaluates the dynamic selector cleanly at \texttt{TIER2};
+(5) inserting a mid-batch cap-verification retry branch exceeds fixed templates and invokes \texttt{TIER5\_LLM\_LOCAL\_PATCH};
+(6) \texttt{batch\_advance} past \texttt{T2} automatically expires \texttt{T2}'s \texttt{single\_item} exception at \texttt{TIER1} without corrupting \texttt{T3}; and
+(7) a strict revision forcing \texttt{T2} into occupied \texttt{RackOut.B2} (\texttt{allow\_substitution=false}) triggers \texttt{TIER4\_CLARIFY\_USER} rather than silently substituting \texttt{B3}.
+
+\subsection{Architectural Separation from Incremental Causal Repair (B4) and Templates (B1)}
+Table~\ref{tab:baselines} defines the exact architectural capability profile across all five evaluated methods. Crucially, \texttt{B4\_INCREMENTAL\_CAUSAL\_REPAIR} implements a MIND-style~\cite{abouagour2026mind} flat predicate-level causal invalidation and local repair backend supplied with the \emph{exact same} stable object IDs, frame transforms, and corridor/negative sensing inputs as our Full Method. Because \texttt{B4} treats dependencies as untyped flat predicates without four-tuple $D(p)$ dispatch, frame-relative pose anchoring, selection policy $\pi_{\text{sel}}$, scope isolation $\omega_{\text{scope}}$, or lazy frontier deferral, it differs on four concrete mechanisms: (i) rigid rack motion dirties world-space motion predicates; (ii) slot occupancy changes either trigger unnecessary re-planning under \texttt{satisficing} or miss \texttt{optimal\_order} rebinding; (iii) \texttt{single\_item} exceptions leak across \texttt{batch\_advance} or require LLM patches to undo; and (iv) future dirty nodes are re-checked eagerly before subsequent events overwrite them. Meanwhile, \texttt{B1\_PARAM\_BT} handles parametric and rigid-frame updates with zero tokens, but fails (\texttt{UNSUPPORTED\_FAIL}) whenever a structural revision alters control flow beyond the frozen behavior tree.
+
+\begin{table}[t]
+\centering
+\caption{Architectural Capability Separation Across Baselines and the Proposed Full Method}\label{tab:baselines}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Method ID & LLM & Local & 4-Tuple & Policy & Scope & Frame-Rel & Neg/Corr & Lazy \\
+ & & Repair & $D(p)$ & $\pi_{\text{sel}}$ & $\omega_{\text{scope}}$ & Geom & Footprint & Frontier \\
+\midrule
+\texttt{B1\_PARAM\_BT} & No & No & No & Yes & Yes & Yes & Yes & No \\
+\texttt{B2\_EVENT\_FULL\_REPLAN} & Yes & No & No & No & No & No & No & No \\
+\texttt{B3\_PLAIN\_SEMANTIC\_CACHE} & Yes & No & No & No & No & No & No & No \\
+\texttt{B4\_INCREMENTAL\_CAUSAL\_REPAIR} & Yes & Yes & No & No & No & No & Yes & No \\
+\texttt{FULL\_DEPENDENCY\_AWARE\_NS} & Yes & Yes & Yes & Yes & Yes & Yes & Yes & Yes \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{WebAR System Implementation}\label{sec:system}
+The live WebAR prototype integrates a browser Three.js~\cite{threejs} video-see-through interface with OpenCV ArUco/PnP camera pose estimation~\cite{opencv_aruco}, communicating over WebSocket with a six-module Python backend (\texttt{scene\_registry}, \texttt{task\_dsl}, \texttt{dependency\_index}, \texttt{repair\_engine}, \texttt{skill\_executor}, and \texttt{event\_log}) backed by robosuite~\cite{robosuite} and MuJoCo~\cite{mujoco}. Physical benchmarks render as calibrated reference silhouettes while virtual robot motions actuate only virtual tube replicas using task-level kinematic weld constraints and three-state relative cap-angle/axial-displacement verification, avoiding brittle contact-friction tuning while cleanly separating rehearsal visualization from physical desktop state.
+
+\section{Experimental Setup}\label{sec:setup}
+
+\subsection{Task Families, Perturbation Regimes, and 6$\times$4 Pilot Matrix}
+We evaluate three manipulation families: (1) Selection and Transfer; (2) Decapping Workflow; and (3) Continuous Batch and Structural Revision. Perturbations span seven base conditions (static repetition, camera-only negative control, rigid rack translation, tube identity swap, transient slot/outcome change, local revision, and global/conflicting revision) alongside composite bursts and structural control-flow insertions that exceed fixed templates (\texttt{B1}). Table~\ref{tab:pilot_matrix} summarizes our $6 \times 4$ pilot matrix ($72$ decoupled replay runs across \texttt{B1}, \texttt{B4}, and \texttt{FULL\_DEPENDENCY\_AWARE\_NS}).
+
+\begin{table}[t]
+\centering
+\caption{6$\times$4 Pilot Replay Matrix (72 Runs across \texttt{B1}, \texttt{B4}, and \texttt{FULL\_DEPENDENCY\_AWARE\_NS})}\label{tab:pilot_matrix}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+ID & Task Family & C1--C2 (Display/Frame \& Binding/Occupancy) & C3--C4 (Scoped Conflict \& Structural Revision) \\
+\midrule
+S1 & Selection \& Transfer & \texttt{camera\_move} + \texttt{RackOut} shift; \texttt{T1}/\texttt{T3} swap + \texttt{B2} occupied & Batch \texttt{BufferZone} route + \texttt{allow\_sub=false} conflict; insert \texttt{avoid\_zone} branch \\
+S2 & Selection \& Transfer & \texttt{camera\_move} + \texttt{RackIn} shift; \texttt{B1} freed (\texttt{satisficing}) + swap & Single-item priority + \texttt{batch\_advance}; conditional fallback branch + corridor obstacle \\
+S3 & Selection \& Transfer & Dual rack shift; \texttt{B1} freed (\texttt{optimal\_order}, Tier~2 rebind) & Single-item pin to \texttt{B4} + expiry; post-place verify branch + fixture avoid zone \\
+S4 & Decapping Workflow & $45^\circ$ camera orbit + fixture shift; swap + \texttt{B1} occupied & \texttt{T2} keep-cap + explicit \texttt{B2} conflict (\texttt{TIER4}); cap \texttt{loose} anomaly retry branch \\
+S5 & Decapping Workflow & Dual rack shift; mid-batch swap + \texttt{B1} freed (lazy frontier) & Item~\#2 keep-cap + persistent avoid zone; structural verify \texttt{CapState==detached} loop \\
+S6 & Continuous Batch & Camera + shift + \texttt{real\_resync}; swap + outside obstacle & Composite expiry + batch target shift; global batch structural edit (H2 breakeven) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Study A (Offline Replay), Five-Axis Ablations, and Study B (Interactive WebAR)}
+\textbf{Study A} scales from the 72-run pilot to 420 held-out replay sequences ($12 \text{ held-out scenarios} \times 7 \text{ conditions} \times 5 \text{ methods}$, 4 tasks per sequence, 1,680 total executions), plus five separately budgeted ablations (removing scope isolation, four-tuple split, local verification, local patching, and lazy frontier deferral) and horizon sweeps ($1, 4, 8$ tasks). Evaluation spans five dimensions: Task Quality (separating rejected candidate programs from actual execution failures), Model Cost (reporting logical vs.\ cached tokens separately if prompt caching is enabled), Human Cost, System Cost, and Mechanism Diagnostics. \textbf{Study B} specifies a $2 \times 2$ within-subjects interactive study (\texttt{Text vs.\ AR Pointing} $\times$ \texttt{Plain Cache vs.\ Full Method}, 4--6 pilot $\to$ 20--24 formal participants, 3-task sequences) measuring pointing accuracy, reference ambiguity, frame-drift errors, and dual-state comprehension (note: claims against explicit rule editors such as PRogramAR~\cite{ikeda2024programar} would require adding a fifth rule-editing condition).
+
+\section{Evaluation and Analysis}\label{sec:eval}
+[Pending execution of Study~A on Day~3--4/6--7 and Study~B. Tables~\ref{tab:study_a_placeholder} and~\ref{tab:study_b_placeholder} reserve the reporting schemas for five-pillar offline replay outcomes and $2 \times 2$ WebAR interactive metrics.]
+
+\begin{table}[t]
+\centering
+\caption{Study A Five-Pillar Offline Replay Comparison Schema [TBD --- Day 4/6]}\label{tab:study_a_placeholder}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l c c c c c@{}}
+\toprule
+Method ID & Task Succ.\ (\%) & Stale Misuse (\%) & Total Tokens & Human Corr.\ (s) & Recovery (ms) \\
+\midrule
+\texttt{B1\_PARAM\_BT} & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+\texttt{B2\_EVENT\_FULL\_REPLAN} & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+\texttt{B3\_PLAIN\_SEMANTIC\_CACHE} & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+\texttt{B4\_INCREMENTAL\_CAUSAL\_REPAIR} & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+\texttt{FULL\_DEPENDENCY\_AWARE\_NS} & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Study B $2 \times 2$ WebAR Interactive Study Schema [Pending Post-Day-10 User Study]}\label{tab:study_b_placeholder}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l c c c c@{}}
+\toprule
+Experimental Condition & Init Time (s) & Corr.\ Time (s) & Ref.\ Ambiguity (\%) & Dual-State Acc.\ (\%) \\
+\midrule
+Text + Plain Cache & [TBD] & [TBD] & [TBD] & [TBD] \\
+Text + Full Method & [TBD] & [TBD] & [TBD] & [TBD] \\
+AR Pointing + Plain Cache & [TBD] & [TBD] & [TBD] & [TBD] \\
+AR Pointing + Full Method & [TBD] & [TBD] & [TBD] & [TBD] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Discussion, Limitations, and Threats to Validity}\label{sec:discussion}
+Our first-edition prototype assumes known tube and rack identities anchored by planar ArUco markers rather than monocular 3D reconstruction of arbitrary transparent glassware, relies on task-level kinematic decapping rather than real torque control, and restricts evaluation to virtual rehearsal. Public egocentric datasets such as IndustReal (the WACV~2024 procedure-step recognition dataset handling execution errors~\cite{schoonbeek2024industreal}) and HoloAssist~\cite{wang2023holoassist} offer valuable future benchmarks for perception-level step monitoring and natural intervention analysis, though offline video corpora cannot supply counterfactual simulation outcomes for closed-loop program repair.
+
+\section{Conclusion}\label{sec:conclusion}
+We presented a dependency-aware neuro-symbolic repair framework that connects WebAR spatial instruction semantics---binding type, reference frame, selection policy, substitution constraints, and scope lifecycle---to multi-stage robot task contracts via four-tuple dependencies and lazy frontier verification. [Final quantitative conclusions to be finalized upon Study~A completion.]
+
+\backmatter
+
+\section*{Declarations}
+
+\begin{itemize}
+\item \textbf{Funding}: [To be completed with grant numbers prior to submission.]
+\item \textbf{Competing interests}: The authors declare that they have no competing interests.
+\item \textbf{Ethics approval and consent to participate}: [To be completed with institutional ethics approval protocol prior to Study~B human-subject data collection.]
+\item \textbf{Data availability}: Replay scenario specifications, schemas, and evaluation logs will be archived in a public research repository upon publication.
+\item \textbf{Code availability}: Complete source code for the WebAR frontend, neuro-symbolic repair engine, and replay harness will be released under an open-source license upon publication.
+\item \textbf{Author contribution}: [To be completed with CRediT author contribution statements prior to submission.]
+\end{itemize}
+
+\bibliography{references}
+
+\end{document}

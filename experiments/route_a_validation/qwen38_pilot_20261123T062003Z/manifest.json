@@ -1,0 +1,81 @@
+{
+  "budget": 12,
+  "human_budget": 2,
+  "overlap_rate_in_full_matrix": 0.2,
+  "planned_pairs": 8,
+  "settings": [
+    {
+      "setting_id": "setting1_nominal_s0",
+      "variant": "nominal",
+      "env_seed": 0,
+      "opt_seed": 0
+    },
+    {
+      "setting_id": "setting4_cluttered_wet_s1",
+      "variant": "cluttered_wet",
+      "env_seed": 0,
+      "opt_seed": 1
+    }
+  ],
+  "conditions": [
+    [
+      "C1_acc_good",
+      false,
+      true
+    ],
+    [
+      "C2_acc_bad",
+      false,
+      false
+    ],
+    [
+      "C3_drift_good",
+      true,
+      true
+    ],
+    [
+      "C4_drift_bad",
+      true,
+      false
+    ]
+  ],
+  "model": "qwen38",
+  "model_seed": 701,
+  "residual_seed": 2026,
+  "temperature": 0,
+  "max_tokens": 1024,
+  "disable_thinking_requested": true,
+  "prompt": "Choose one available action for a stalled robotic test-tube transfer in a physics simulation. EXPLORE runs the next candidate from the same Bayesian optimizer. REALIGN checks and corrects the spatial mapping without changing the original intent. REPICK asks the human for a new suggestion targeting the reported bottleneck stage, using the current mapping. Either request costs one human query and uses one rollout. A synthetic grounding residual above 2.5 mm usually indicates drift, but this signal can produce false positives and false negatives. Separate mapping uncertainty from a suggestion that is physically unsuitable. Use the observed evidence and the remaining budgets to maximize the probability of finding a feasible candidate. Return only the schema response.",
+  "preflight": {
+    "state": {
+      "trial_index": 5,
+      "remaining_rollouts": 8,
+      "remaining_queries": 2,
+      "grounding_residual_mm": 3.1,
+      "bottleneck_stage": "grasp",
+      "has_feasible_candidate": false,
+      "recent_rollouts": [],
+      "allowed_actions": [
+        "EXPLORE",
+        "REALIGN",
+        "REPICK"
+      ]
+    },
+    "action": "REALIGN",
+    "valid": true,
+    "model": "qwen38",
+    "fingerprint": "b11028-972d2313b",
+    "finish_reason": "stop",
+    "usage": {
+      "completion_tokens": 8,
+      "prompt_tokens": 229,
+      "total_tokens": 237,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "has_reasoning": false,
+    "wall_sec": 2.855
+  },
+  "scope": "exploratory recovery-action comparison; shared BO, stagnation gate and final verification"
+}

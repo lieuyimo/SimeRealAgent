@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebAR 3D Virtual Workspace & World Model Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .studio-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; max-width: 1440px; margin: 16px auto; padding: 0 16px; }
+    .panel-card { background: #ffffff; border: 1px solid #d7e0ea; border-radius: 10px; padding: 14px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); }
+    .canvas-wrap { position: relative; background: #0f172a; border-radius: 8px; overflow: hidden; }
+    #studioCanvas { width: 100%; height: auto; display: block; cursor: crosshair; }
+    .control-row { display: grid; grid-template-columns: 150px 1fr 64px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .btn-primary { background: #1d4ed8; color: #fff; border: none; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+    .telemetry-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; font-family: monospace; font-size: 12px; white-space: pre-wrap; margin-top: 10px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #dbeafe; color: #1e40af; }
+    .section-h { margin: 12px 0 8px; font-size: 14px; font-weight: 700; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <header style="max-width:1440px;margin:12px auto 0;padding:0 16px;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <h1 style="margin:0;font-size:20px;color:#0f172a;">WebAR 3D Virtual Workspace & World Model Studio</h1>
+      <p style="margin:4px 0 0;font-size:13px;color:#475569;">Synchronized Three.js-style 3D Geometry, Ray-Cylinder Annotation GT & Stage-Transition World Model Preview (Stage II Isolated)</p>
+    </div>
+    <div>
+      <a href="http://127.0.0.1:8080" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;" title="Launch via: PYTHONPATH=src MUJOCO_GL=egl third_party/.venv_autobio/bin/python scripts/launch_viser_studio.py --port 8080">Real CAD 3D Studio (mjviser)</a>
+      <a href="index.html" class="btn-secondary" style="text-decoration:none;margin-left:6px;">Stage I Pilot</a>
+      <a href="video_demo.html" class="btn-secondary" style="text-decoration:none;margin-left:6px;">RoboCOIN Replay</a>
+    </div>
+  </header>
+
+  <main class="studio-grid">
+    <section class="panel-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <span class="badge" id="sceneIdBadge">preset_cluttered_wet_s0</span>
+          <span style="font-size:12px;color:#475569;margin-left:8px;">Left-click tube to annotate 3D grasp | Drag background to orbit | Wheel to zoom</span>
+        </div>
+        <div>
+          <button id="camFrontBtn" class="btn-secondary">Front</button>
+          <button id="camLeftBtn" class="btn-secondary">Left</button>
+          <button id="camTopBtn" class="btn-secondary">Oblique 45°</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="studioCanvas" width="840" height="560"></canvas>
+      </div>
+      <div class="telemetry-box" id="clickReadout">Click anywhere on the 3D centrifuge tube barrel to compute exact ray-cylinder vs. planar-raycast 3D coordinates (mm).</div>
+    </section>
+
+    <section class="panel-card">
+      <div class="section-h">1. Synchronized 3D Workspace Spec</div>
+      <div class="control-row">
+        <label for="presetSelect">Preset Layout</label>
+        <select id="presetSelect">
+          <option value="cluttered_wet_s0">cluttered_wet_s0 (Barrier 164mm)</option>
+          <option value="nominal_s0">nominal_s0 (Clean Transfer)</option>
+          <option value="multilayout_slot1">multilayout_slot1 (OOD env_seed=1)</option>
+          <option value="multilayout_slot11">multilayout_slot11 (OOD env_seed=11)</option>
+        </select>
+        <button id="randomizeBtn" class="btn-secondary">Rand</button>
+      </div>
+      <div class="control-row">
+        <label for="barrierHeight">Barrier Height (mm)</label>
+        <input id="barrierHeight" type="range" min="0" max="210" step="2" value="164" />
+        <span id="barrierHeightVal">164</span>
+      </div>
+      <div class="control-row">
+        <label for="tubeFriction">Surface Friction mu</label>
+        <input id="tubeFriction" type="range" min="0.08" max="0.85" step="0.005" value="0.14" />
+        <span id="tubeFrictionVal">0.14</span>
+      </div>
+      <div class="control-row">
+        <label for="tubeMassScale">Tube Mass Scale</label>
+        <input id="tubeMassScale" type="range" min="1.0" max="8.0" step="0.5" value="6.0" />
+        <span id="tubeMassScaleVal">6.0x</span>
+      </div>
+      <div class="control-row">
+        <label for="driftSelect">Injected Grounding Drift</label>
+        <select id="driftSelect">
+          <option value="0.0|1.5|0">Accurate (0.0 mm, PnP 1.5 px)</option>
+          <option value="11.5|7.8|0">Upper Drift (+11.5 mm, PnP 7.8 px)</option>
+          <option value="-14.0|8.4|0">Lower Drift (-14.0 mm, PnP 8.4 px)</option>
+          <option value="9.5|1.4|1">Low-PnP FN Drift (+9.5 mm, PnP 1.4 px)</option>
+          <option value="26.0|1.6|1">Hidden Drift (+26.0 mm, PnP 1.6 px)</option>
+          <option value="0.0|4.2|0">High PnP False Alarm (0.0 mm, PnP 4.2 px)</option>
+        </select>
+        <span></span>
+      </div>
+      <div class="control-row">
+        <label>Cryo / Target Collar</label>
+        <div style="display:flex;gap:12px;">
+          <label><input id="cryoCheck" type="checkbox" checked /> Cryo</label>
+          <label><input id="targetCollarCheck" type="checkbox" checked /> Funnel</label>
+        </div>
+        <span></span>
+      </div>
+
+      <div class="section-h">2. Candidate 7D Skill Ghost & Counterfactual Preview</div>
+      <div class="control-row">
+        <label for="thetaGraspH">grasp_height (mm)</label>
+        <input id="thetaGraspH" type="range" min="20" max="140" step="1" value="112" />
+        <span id="thetaGraspHVal">112</span>
+      </div>
+      <div class="control-row">
+        <label for="thetaPrePlace">pre_place_h (mm)</label>
+        <input id="thetaPrePlace" type="range" min="30" max="220" step="2" value="190" />
+        <span id="thetaPrePlaceVal">190</span>
+      </div>
+      <div class="control-row">
+        <label for="thetaGripW">grip_width (mm)</label>
+        <input id="thetaGripW" type="range" min="12" max="55" step="1" value="16" />
+        <span id="thetaGripWVal">16</span>
+      </div>
+
+      <div class="btn-row">
+        <button id="saveSceneBtn" class="btn-primary">Save 3D Scene</button>
+        <button id="saveAnnBtn" class="btn-primary">Save 3D Annotation</button>
+        <button id="predictWmBtn" class="btn-secondary">Query World Model</button>
+        <button id="exportSpecBtn" class="btn-secondary">Export scene_spec.json</button>
+      </div>
+
+      <div class="section-h">3. Stage III SemLang Compiler &amp; User-Study Logger</div>
+      <div class="control-row">
+        <label for="participantId">Operator / Subject ID</label>
+        <input id="participantId" type="text" value="pilot_operator" />
+        <span></span>
+      </div>
+      <div class="control-row">
+        <label for="semlangBackend">Compiler Backend</label>
+        <select id="semlangBackend">
+          <option value="qwen">Live Qwen (qwen38)</option>
+          <option value="regex">Regex Baseline Ablation</option>
+        </select>
+        <span></span>
+      </div>
+      <div class="btn-row" style="margin-top:4px;margin-bottom:6px;">
+        <button id="chipTallShield" class="btn-secondary" type="button">Tall 19cm Shield</button>
+        <button id="chipCryoNeg" class="btn-secondary" type="button">Cryo Frost Negation</button>
+        <button id="chipFalseAlarm" class="btn-secondary" type="button">False Drift Alarm</button>
+      </div>
+      <textarea id="semlangUtterance" rows="2" style="width:100%;box-sizing:border-box;font-size:12px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;">Do not skim low over the raised 19cm divider, and don't grip weakly or lift fast on this frosty dense tube.</textarea>
+      <div class="btn-row">
+        <button id="compileSemlangBtn" class="btn-primary" type="button">Compile SemLang -&gt; 3D Ghost</button>
+        <button id="logInteractionBtn" class="btn-secondary" type="button">Log User-Study Session</button>
+      </div>
+      <div class="telemetry-box" id="trustReadout">WM Stage Trust tau_s: grasp=1.00 | lift=1.00 | transport=1.00 | insert=1.00</div>
+      <div class="telemetry-box" id="studioStatus">Studio ready. Stage I frozen logs isolated.</div>
+    </section>
+  </main>
+  <script src="studio_3d.js"></script>
+</body>
+</html>

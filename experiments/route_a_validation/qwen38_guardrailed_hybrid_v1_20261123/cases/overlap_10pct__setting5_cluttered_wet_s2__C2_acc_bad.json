@@ -1,0 +1,588 @@
+{
+  "run": {
+    "setting_id": "setting5_cluttered_wet_s2",
+    "variant": "cluttered_wet",
+    "condition_id": "C2_acc_bad",
+    "is_drifted": false,
+    "is_good_suggestion": false,
+    "method": "DUAL_EVIDENCE_SCHEDULER",
+    "opt_seed": 2,
+    "final_success": true,
+    "best_feasible_objective": 0.6325,
+    "first_success_trial": 6,
+    "verified_best": true,
+    "human_queries_used": 2,
+    "realign_calls": 0,
+    "repick_calls": 2,
+    "total_human_clicks": 8,
+    "simulated_human_sec": 20.5,
+    "total_rollouts": 12,
+    "runtime_error_count": 0,
+    "overlap_regime": "overlap_10pct",
+    "initial_grounding_residual_mm": 1.654,
+    "is_false_positive": false,
+    "is_false_negative": false,
+    "scheduler": "hybrid_qwen38",
+    "wall_sec": 63.8594,
+    "decision_points": 2,
+    "llm_calls": 2,
+    "guardrail_fallbacks": 0,
+    "guardrail_arbiter_calls": 2,
+    "feasible_tradeoff_calls": 0,
+    "model_errors": 0,
+    "model_wall_sec": 2.7175,
+    "model_prompt_tokens": 631,
+    "model_completion_tokens": 16,
+    "model_calls_without_usage": 0
+  },
+  "rollouts": [
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 1,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": false,
+      "failed_stage": "transport",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.6,
+      "is_verification": false,
+      "human_queries_used": 0,
+      "simulated_human_sec": 8.5,
+      "params": {
+        "grasp_height": 0.131,
+        "approach_offset": 0.10832152789857534,
+        "grip_width": 0.03298568338931743,
+        "lift_speed": 0.3427678459983314,
+        "pre_place_height": 0.11122383134554806,
+        "insert_speed": 0.11718521402383664,
+        "release_height": 0.01038687820980772
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 2,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": false,
+      "failed_stage": "grasp",
+      "executed_stages": [
+        "grasp"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.8,
+      "is_verification": false,
+      "human_queries_used": 0,
+      "simulated_human_sec": 8.5,
+      "params": {
+        "grasp_height": 0.1347858060717158,
+        "approach_offset": 0.06709297656921964,
+        "grip_width": 0.034992961694929714,
+        "lift_speed": 0.13304886566724716,
+        "pre_place_height": 0.10655870781001643,
+        "insert_speed": 0.10180491657322761,
+        "release_height": 0.004794095948149232
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 3,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": false,
+      "failed_stage": "grasp",
+      "executed_stages": [
+        "grasp"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.8,
+      "is_verification": false,
+      "human_queries_used": 0,
+      "simulated_human_sec": 8.5,
+      "params": {
+        "grasp_height": 0.13824985027099984,
+        "approach_offset": 0.11168819313128778,
+        "grip_width": 0.03059179437151448,
+        "lift_speed": 0.43134033075442435,
+        "pre_place_height": 0.12073312568460287,
+        "insert_speed": 0.14210361074046524,
+        "release_height": 0.005340474110100071
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 4,
+      "action_taken": "ASK_HUMAN",
+      "recovery_op": "repick:grasp",
+      "observable_grounding_residual_mm": 1.654,
+      "success": false,
+      "failed_stage": "transport",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.6,
+      "is_verification": false,
+      "human_queries_used": 1,
+      "simulated_human_sec": 14.5,
+      "params": {
+        "grasp_height": 0.112,
+        "approach_offset": 0.10832152789857534,
+        "grip_width": 0.015,
+        "lift_speed": 0.14,
+        "pre_place_height": 0.11122383134554806,
+        "insert_speed": 0.11718521402383664,
+        "release_height": 0.01038687820980772
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 5,
+      "action_taken": "ASK_HUMAN",
+      "recovery_op": "repick:transport",
+      "observable_grounding_residual_mm": 1.654,
+      "success": false,
+      "failed_stage": "transport",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.6,
+      "is_verification": false,
+      "human_queries_used": 2,
+      "simulated_human_sec": 20.5,
+      "params": {
+        "grasp_height": 0.131,
+        "approach_offset": 0.10832152789857534,
+        "grip_width": 0.03298568338931743,
+        "lift_speed": 0.3427678459983314,
+        "pre_place_height": 0.19,
+        "insert_speed": 0.11718521402383664,
+        "release_height": 0.01038687820980772
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 6,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": true,
+      "failed_stage": null,
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": 0.6059,
+      "is_verification": false,
+      "human_queries_used": 2,
+      "simulated_human_sec": 20.5,
+      "params": {
+        "grasp_height": 0.125,
+        "approach_offset": 0.09733990056007175,
+        "grip_width": 0.015778414484600933,
+        "lift_speed": 0.161143252688292,
+        "pre_place_height": 0.1857364046023426,
+        "insert_speed": 0.14772658927556231,
+        "release_height": 0.007806931809155227
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 7,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": true,
+      "failed_stage": null,
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": 0.6121,
+      "is_verification": false,
+      "human_queries_used": 2,
+      "simulated_human_sec": 20.5,
+      "params": {
+        "grasp_height": 0.125,
+        "approach_offset": 0.08814966803105007,
+        "grip_width": 0.015806143629384692,
+        "lift_speed": 0.14333044128028824,
+        "pre_place_height": 0.215,
+        "insert_speed": 0.17412843803988473,
+        "release_height": 0.005577126031683956
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 8,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": true,
+      "failed_stage": null,
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": 0.6143,
+      "is_verification": false,
+      "human_queries_used": 2,
+      "simulated_human_sec": 20.5,
+      "params": {
+        "grasp_height": 0.11972516889543851,
+        "approach_offset": 0.09092120101928944,
+        "grip_width": 0.012458700421575502,
+        "lift_speed": 0.14579019209479327,
+        "pre_place_height": 0.21423243457056965,
+        "insert_speed": 0.13045689626160736,
+        "release_height": 0.005880797833332428
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 9,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": true,
+      "failed_stage": null,
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": 0.6169,
+      "is_verification": false,
+      "human_queries_used": 2,
+      "simulated_human_sec": 20.5,
+      "params": {
+        "grasp_height": 0.12091809237554946,
+        "approach_offset": 0.10581351041851474,
+        "grip_width": 0.012,
+        "lift_speed": 0.16273909617036364,
+        "pre_place_height": 0.2019694340435486,
+        "insert_speed": 0.15473871245091972,
+        "release_height": 0.006421145076879789
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 10,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": false,
+      "failed_stage": "insert",
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": -1.1672,
+      "is_verification": false,
+      "human_queries_used": 2,
+      "simulated_human_sec": 20.5,
+      "params": {
+        "grasp_height": 0.125,
+        "approach_offset": 0.0991796583178471,
+        "grip_width": 0.016368365656778343,
+        "lift_speed": 0.07403300900007675,
+        "pre_place_height": 0.19541249976452169,
+        "insert_speed": 0.10910639906108001,
+        "release_height": 0.011887342204720873
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 11,
+      "action_taken": "EXPLORE",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": true,
+      "failed_stage": null,
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": 0.6325,
+      "is_verification": false,
+      "human_queries_used": 2,
+      "simulated_human_sec": 20.5,
+      "params": {
+        "grasp_height": 0.11874854034525999,
+        "approach_offset": 0.11034747085349121,
+        "grip_width": 0.012,
+        "lift_speed": 0.1787366324677364,
+        "pre_place_height": 0.1839165443765017,
+        "insert_speed": 0.19347482288643417,
+        "release_height": 0.002
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    },
+    {
+      "setting_id": "setting5_cluttered_wet_s2",
+      "variant": "cluttered_wet",
+      "condition_id": "C2_acc_bad",
+      "is_drifted": false,
+      "is_good_suggestion": false,
+      "method": "DUAL_EVIDENCE_SCHEDULER",
+      "opt_seed": 2,
+      "trial_index": 12,
+      "action_taken": "VERIFY",
+      "recovery_op": "none",
+      "observable_grounding_residual_mm": 1.654,
+      "success": true,
+      "failed_stage": null,
+      "executed_stages": [
+        "grasp",
+        "lift",
+        "transport",
+        "insert"
+      ],
+      "runtime_error": null,
+      "objective_score": 0.6325,
+      "is_verification": true,
+      "human_queries_used": 2,
+      "simulated_human_sec": 20.5,
+      "params": {
+        "grasp_height": 0.11874854034525999,
+        "approach_offset": 0.11034747085349121,
+        "grip_width": 0.012,
+        "lift_speed": 0.1787366324677364,
+        "pre_place_height": 0.1839165443765017,
+        "insert_speed": 0.19347482288643417,
+        "release_height": 0.002
+      },
+      "overlap_regime": "overlap_10pct",
+      "initial_grounding_residual_mm": 1.654
+    }
+  ],
+  "decisions": [
+    {
+      "state": {
+        "trial_index": 4,
+        "remaining_rollouts": 9,
+        "remaining_queries": 2,
+        "grounding_residual_mm": 1.654,
+        "bottleneck_stage": "grasp",
+        "has_feasible_candidate": false,
+        "recent_rollouts": [
+          {
+            "success": false,
+            "failed_stage": "transport",
+            "recovery_op": "none",
+            "objective_score": -1.6
+          },
+          {
+            "success": false,
+            "failed_stage": "grasp",
+            "recovery_op": "none",
+            "objective_score": -1.8
+          },
+          {
+            "success": false,
+            "failed_stage": "grasp",
+            "recovery_op": "none",
+            "objective_score": -1.8
+          }
+        ],
+        "allowed_actions": [
+          "EXPLORE",
+          "REALIGN",
+          "REPICK"
+        ]
+      },
+      "action": "REPICK",
+      "valid": true,
+      "model": "qwen38",
+      "fingerprint": "b11028-972d2313b",
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 8,
+        "prompt_tokens": 314,
+        "total_tokens": 322,
+        "prompt_tokens_details": {
+          "cached_tokens": 142
+        }
+      },
+      "has_reasoning": false,
+      "wall_sec": 1.1742,
+      "effective_allowed_actions": [
+        "REALIGN",
+        "REPICK"
+      ],
+      "decision_source": "qwen_guardrailed_arbiter"
+    },
+    {
+      "state": {
+        "trial_index": 5,
+        "remaining_rollouts": 8,
+        "remaining_queries": 1,
+        "grounding_residual_mm": 1.654,
+        "bottleneck_stage": "transport",
+        "has_feasible_candidate": false,
+        "recent_rollouts": [
+          {
+            "success": false,
+            "failed_stage": "grasp",
+            "recovery_op": "none",
+            "objective_score": -1.8
+          },
+          {
+            "success": false,
+            "failed_stage": "grasp",
+            "recovery_op": "none",
+            "objective_score": -1.8
+          },
+          {
+            "success": false,
+            "failed_stage": "transport",
+            "recovery_op": "repick:grasp",
+            "objective_score": -1.6
+          }
+        ],
+        "allowed_actions": [
+          "EXPLORE",
+          "REALIGN",
+          "REPICK"
+        ]
+      },
+      "action": "REPICK",
+      "valid": true,
+      "model": "qwen38",
+      "fingerprint": "b11028-972d2313b",
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 8,
+        "prompt_tokens": 317,
+        "total_tokens": 325,
+        "prompt_tokens_details": {
+          "cached_tokens": 142
+        }
+      },
+      "has_reasoning": false,
+      "wall_sec": 1.5433,
+      "effective_allowed_actions": [
+        "REALIGN",
+        "REPICK"
+      ],
+      "decision_source": "qwen_guardrailed_arbiter"
+    }
+  ],
+  "source": "guardrailed_hybrid_run"
+}

@@ -1,0 +1,116 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\small,
+    node distance=7mm and 9mm,
+    proc/.style={
+        draw=blue!60!black,
+        fill=blue!5,
+        rounded corners=3pt,
+        thick,
+        align=center,
+        minimum width=36mm,
+        minimum height=10mm,
+        inner sep=4pt
+    },
+    dec/.style={
+        draw=orange!70!black,
+        fill=orange!8,
+        diamond,
+        aspect=2.4,
+        thick,
+        align=center,
+        inner sep=2pt,
+        font=\footnotesize
+    },
+    tier/.style={
+        draw=teal!65!black,
+        fill=teal!8,
+        rounded corners=2pt,
+        thick,
+        align=center,
+        minimum width=34mm,
+        minimum height=8.5mm,
+        inner sep=3pt,
+        font=\footnotesize
+    },
+    llm/.style={
+        draw=red!65!black,
+        fill=red!6,
+        rounded corners=2pt,
+        thick,
+        align=center,
+        minimum width=38mm,
+        minimum height=10mm,
+        inner sep=4pt,
+        font=\footnotesize
+    },
+    arrow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!80}
+]
+
+% Row 1: Event & Camera Check
+\node[proc] (ev) {\textbf{Incoming Event $e$}};
+\node[dec, right=10mm of ev] (iscam) {\texttt{camera\_move}?};
+\node[tier, right=10mm of iscam] (t0) {\textbf{Tier 0}: Display Only\\Update $T^{\text{cam}\leftarrow\text{world}}$ (0 LLM)};
+
+% Row 2: Closure & Frontier
+\node[proc, below=9mm of iscam, minimum width=62mm] (closure) {
+    Apply Event \& Scope Lifecycle ($v \leftarrow v+1$)\\
+    4-Tuple Closure $D(p)$ $\rightarrow$ Mark \texttt{stale\_pending\_reverify}
+};
+\node[proc, below=8mm of closure, minimum width=62mm] (frontier) {
+    Extract Next Executable Frontier $F$\\
+    (Future dirty fragments stay lazily marked)
+};
+
+% Row 3: Ambiguity / Explicit Conflict Gate
+\node[dec, below=8mm of frontier] (amb) {Ambiguous or\\\texttt{allow\_sub=false} conflict?};
+\node[tier, right=12mm of amb, draw=orange!85!black, fill=yellow!12] (t4) {
+    \textbf{Tier 4}: Clarify User\\\texttt{TIER4\_CLARIFY\_USER}
+};
+
+% Row 4: Three-Level Validity Gate
+\node[proc, below=8mm of amb, minimum width=62mm] (three) {
+    Three-Level Gate on $F$: \textbf{Legality} $\mid$ \textbf{Compliance} $\mid$ \textbf{Adequacy}
+};
+
+% Tier 1, 2, 3 horizontal row
+\node[tier, below left=10mm and 22mm of three] (t1) {\textbf{Tier 1}: Frame Geom\\\& Scope Update (0 LLM)};
+\node[tier, right=6mm of t1] (t2) {\textbf{Tier 2}: Policy Rebind\\($\pi_{\text{sel}}$, 0 LLM)};
+\node[tier, right=6mm of t2] (t3) {\textbf{Tier 3}: Symbolic Repair\\(if \texttt{allow\_sub}, 0 LLM)};
+
+% Row 5: Structural Gap & Blast-Radius Gate
+\node[dec, below=24mm of three] (gap) {Structural gap\\$|P_{\text{sub}}|/|\mathcal{P}_{\text{rem}}| > \theta_{\text{full}}$?};
+\node[llm, below left=10mm and 6mm of gap] (t5) {
+    \textbf{Tier 5}: Subgraph LLM Patch\\
+    Schema + Interface Contract\\
+    + Version Gate ($v_{\text{now}} == v_{\text{call}}$)
+};
+\node[llm, below right=10mm and 6mm of gap] (t6) {
+    \textbf{Tier 6}: Full Replan\\
+    \texttt{TIER6\_LLM\_FULL\_REPLAN}\\
+    (H2 Blast-Radius Fallback)
+};
+
+% Connections
+\draw[arrow] (ev) -- (iscam);
+\draw[arrow] (iscam) -- node[above, font=\scriptsize] {Yes} (t0);
+\draw[arrow] (iscam) -- node[right, font=\scriptsize] {No} (closure);
+\draw[arrow] (closure) -- (frontier);
+\draw[arrow] (frontier) -- (amb);
+\draw[arrow] (amb) -- node[above, font=\scriptsize] {Yes} (t4);
+\draw[arrow] (amb) -- node[right, font=\scriptsize] {No} (three);
+
+\draw[arrow] (three.south) -- ++(0,-3.5mm) -| node[pos=0.25, above, font=\scriptsize] {Geom/Scope} (t1.north);
+\draw[arrow] (three.south) -- ++(0,-3.5mm) -| node[pos=0.7, above, font=\scriptsize] {Level 2} (t2.north);
+\draw[arrow] (three.south) -- ++(0,-3.5mm) -| node[pos=0.75, above, font=\scriptsize] {Level 1} (t3.north);
+
+\draw[arrow] (t1.south) -- ++(0,-3mm) -| (gap.north);
+\draw[arrow] (t2.south) -- ++(0,-3mm) -| (gap.north);
+\draw[arrow] (t3.south) -- ++(0,-3mm) -| (gap.north);
+
+\draw[arrow] (gap) -| node[pos=0.25, above, font=\scriptsize] {No ($P_{\text{sub}} \neq \emptyset$)} (t5.north);
+\draw[arrow] (gap) -| node[pos=0.25, above, font=\scriptsize] {Yes} (t6.north);
+\draw[arrow, dashed] (t5.east) -- node[above, font=\scriptsize] {Invalid / Stale} (t6.west);
+
+\end{tikzpicture}%
+}

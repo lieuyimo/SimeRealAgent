@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebAR BBO Pilot Prototype — Tube Grasp Calibration &amp; Separated Control</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>WebAR Agentic BBO — Browser Pilot &amp; Calibration Workbench</h1>
+      <p class="subtitle">
+        Stage I Frozen Real-Physics Benchmark (1,161 MuJoCo rollouts, 240 open-source projections) +
+        Stage II Embedded WebAR vs. Separated-View User Study Harness
+      </p>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn btn-primary" href="video_demo.html">
+        Open RoboCOIN Real-Video Replay Demo (5 Episodes)
+      </a>
+      <a class="btn btn-outline" href="calibration_sheet_a4.svg" target="_blank" rel="noopener">
+        Open Printable A4 Sheet (ArUco IDs 0-3 + 8x6 Chessboard + 150 mm Strip)
+      </a>
+    </div>
+  </header>
+
+  <section class="status-strip" id="statusStrip">
+    <div class="stat-pill"><span class="label">Real MuJoCo Rollouts</span><strong id="statRollouts">--</strong></div>
+    <div class="stat-pill"><span class="label">Open-Source Cam Proj.</span><strong id="statProj">--</strong></div>
+    <div class="stat-pill"><span class="label">Frozen <code>camera_oblique</code></span><strong id="statCamOblique">--</strong></div>
+    <div class="stat-pill"><span class="label">Route A Real <code>camera_oblique</code></span><strong id="statRouteACamCount">0 recorded</strong></div>
+    <div class="stat-pill"><span class="label">Isolated Demo Trials</span><strong id="statDemoCount">--</strong></div>
+    <div class="stat-pill warning" id="honestyPill">
+      <span class="label">Log Isolation Mode</span>
+      <strong id="statLogTarget">DEMO -&gt; webar_ui_demo_trials.jsonl</strong>
+    </div>
+  </section>
+
+  <main class="layout-grid">
+    <!-- Left Column: Experimental Controls & Calibration -->
+    <section class="panel controls-panel">
+      <div class="mode-tabs" role="tablist">
+        <button id="tabEmbedded" class="tab-btn active" type="button">Condition A: Embedded WebAR View</button>
+        <button id="tabSeparated" class="tab-btn" type="button">Condition B: Separated-View Control</button>
+      </div>
+
+      <div id="embeddedControls" class="control-group">
+        <h2>Video Source &amp; Oblique Camera Model</h2>
+        <label class="field">
+          <span>Camera Source</span>
+          <select id="cameraSource">
+            <option value="synthetic_front">Synthetic AutoBio Oblique Canvas (table_cam_front, 29.87 deg)</option>
+            <option value="live_webcam">Live Physical Webcam (getUserMedia + A4 Printed Sheet)</option>
+          </select>
+        </label>
+        <div class="row-buttons">
+          <button id="btnStartWebcam" class="btn btn-secondary" type="button" disabled>Start Webcam</button>
+          <button id="btnStopWebcam" class="btn btn-outline" type="button" disabled>Stop Webcam</button>
+        </div>
+
+        <label class="field">
+          <span>Projection Geometry</span>
+          <select id="projectionMode">
+            <option value="cylinder_aware">Cylinder-Aware Raycast (R = 14.0 mm tube surface)</option>
+            <option value="planar_raycast">Planar Raycast (center plane parallax bias ~7.2-8.2 mm)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Synthetic Oblique PnP Drift Preset (Demo Only)</span>
+          <select id="driftPreset">
+            <option value="off">Calibrated (0.0 mm drift — post realign)</option>
+            <option value="upper_10">Oblique FMAC Drift (+11.0 mm / caps miss zone)</option>
+            <option value="lower_9">Oblique FMAC Drift (-9.0 mm / rim zone)</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="separatedControls" class="control-group hidden">
+        <h2>Separated-View Control (2D Schematic + 7D Sliders)</h2>
+        <p class="hint-text">Matched Stage II control interface without video overlay clicking.</p>
+        <div class="slider-grid">
+          <label class="field">
+            <span><code>grasp_height_mm</code> (<strong id="valSepGrasp">110.0</strong> mm)</span>
+            <input id="sepGrasp" type="range" min="45" max="135" step="0.5" value="110.0" />
+          </label>
+          <label class="field">
+            <span><code>pre_place_height_m</code> (<strong id="valSepPrePlace">0.125</strong> m)</span>
+            <input id="sepPrePlace" type="range" min="0.06" max="0.22" step="0.005" value="0.125" />
+          </label>
+          <label class="field">
+            <span><code>grip_width_norm</code> (<strong id="valSepGrip">0.56</strong>)</span>
+            <input id="sepGrip" type="range" min="0.25" max="0.95" step="0.01" value="0.56" />
+          </label>
+          <label class="field">
+            <span><code>insert_speed_mps</code> (<strong id="valSepInsert">0.055</strong> m/s)</span>
+            <input id="sepInsert" type="range" min="0.02" max="0.14" step="0.005" value="0.055" />
+          </label>
+        </div>
+        <button id="btnApplySeparated" class="btn btn-primary" type="button">Apply Slider Estimate</button>
+      </div>
+
+      <div class="control-group">
+        <h2>Trial Task &amp; Recovery Action</h2>
+        <label class="field">
+          <span>Reference True Tube Height <code>true_height_mm</code> (<strong id="valTrueHeight">105.0</strong> mm)</span>
+          <input id="trueHeightSlider" type="range" min="50" max="135" step="0.5" value="105.0" />
+        </label>
+        <div class="row-buttons">
+          <button id="btnRandomTarget" class="btn btn-outline" type="button">Randomize Target (75-125 mm)</button>
+          <button id="btnStartTimer" class="btn btn-secondary" type="button">Reset &amp; Start Timer</button>
+        </div>
+
+        <label class="field">
+          <span>Recovery Action Category (<code>PilotActionType</code>)</span>
+          <select id="actionSelect">
+            <option value="initial">initial (First oblique indication)</option>
+            <option value="realign">realign (2-point 0 mm / 100 mm calibration)</option>
+            <option value="repick">repick (Adjust grasp height along barrel)</option>
+            <option value="reverify">reverify (Final consistency check)</option>
+          </select>
+        </label>
+        <button id="btnStartRealign" class="btn btn-warning" type="button">
+          Start 2-Point 0 mm / 100 mm Re-alignment
+        </button>
+        <p id="realignHint" class="hint-text">2-point calibration ready on synthetic view (0 mm -&gt; 100 mm ticks).</p>
+      </div>
+
+      <div class="control-group">
+        <h2>Live Webcam Hardware Gate (Protected)</h2>
+        <label class="checkbox-row">
+          <input id="confirmPhysicalProp" type="checkbox" />
+          <span>Physical 50 mL graduated tube + printed A4 sheet verified on desk (unlocks real <code>camera_oblique</code> logging when webcam active)</span>
+        </label>
+      </div>
+
+      <div id="routeAControls" class="control-group route-a-box">
+        <h2>Route A Real Webcam Protocol (<code>camera_oblique</code>)</h2>
+        <label class="field">
+          <span>Viewing Angle Tag (<code>view_tag</code>)</span>
+          <select id="viewTagSelect">
+            <option value="oblique_30deg">oblique_30deg (~30 deg oblique)</option>
+            <option value="oblique_45deg">oblique_45deg (~45 deg oblique)</option>
+            <option value="oblique_15deg">oblique_15deg (~15 deg shallow)</option>
+            <option value="custom">custom (type below)</option>
+          </select>
+        </label>
+        <input id="viewTagCustom" type="text" placeholder="e.g. oblique_35deg" class="hidden" style="width:100%;margin-bottom:8px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:5px;" />
+
+        <div class="row-buttons">
+          <label class="field" style="flex:1 1 130px;">
+            <span>Physical Ruler <code>h_true_mm</code></span>
+            <input id="physHTrueInput" type="number" min="0" max="150" step="0.5" value="105.0" />
+          </label>
+          <label class="field" style="flex:1 1 95px;">
+            <span>Webcam <code>fovy_deg</code></span>
+            <input id="webcamFovyInput" type="number" min="25" max="90" step="1" value="50" />
+          </label>
+        </div>
+
+        <button id="btnSaveRouteACam" class="btn btn-primary" type="button" style="width:100%;margin-bottom:6px;" disabled>
+          Save Real camera_oblique Record (Route A)
+        </button>
+        <button id="btnExportRouteACam" class="btn btn-outline" type="button" style="width:100%;">
+          Export camera_oblique JSONL
+        </button>
+        <div id="routeAFeedback" class="feedback-msg"></div>
+      </div>
+    </section>
+
+    <!-- Center Column: Interactive Workspace Canvas -->
+    <section class="panel workspace-panel">
+      <div class="canvas-header">
+        <div>
+          <strong id="canvasTitle">Oblique WebAR Workspace (29.87 deg Elevation, fovy 45 deg)</strong>
+          <span id="calibStatusBadge" class="badge badge-ok">Calibrated</span>
+        </div>
+        <div class="live-timer">
+          Timer: <strong id="timerDisplay">0.00 s</strong> | Clicks: <strong id="clickDisplay">0</strong>
+        </div>
+      </div>
+
+      <div class="viewport-wrap">
+        <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
+        <canvas id="webarCanvas" width="840" height="540"></canvas>
+      </div>
+
+      <div class="readout-grid">
+        <div class="readout-card">
+          <span>Estimated Height</span>
+          <strong id="outEstHeight">-- mm</strong>
+        </div>
+        <div class="readout-card">
+          <span>True Reference</span>
+          <strong id="outTrueHeight">105.0 mm</strong>
+        </div>
+        <div class="readout-card">
+          <span>Pointing Error (est - true)</span>
+          <strong id="outSignedErr">-- mm</strong>
+        </div>
+        <div class="readout-card">
+          <span>Absolute |delta_click|</span>
+          <strong id="outAbsErr">-- mm</strong>
+        </div>
+      </div>
+
+      <div class="readout-grid-5" id="pnpReadoutGrid">
+        <div class="readout-card">
+          <span>ArUco IDs (0..3)</span>
+          <strong id="outArucoCount">0 / 4</strong>
+        </div>
+        <div class="readout-card">
+          <span>2D PnP Reproj Err</span>
+          <strong id="outPnpReproj">-- px</strong>
+        </div>
+        <div class="readout-card">
+          <span>Camera Elev.</span>
+          <strong id="outElevDeg">-- deg</strong>
+        </div>
+        <div class="readout-card">
+          <span>Route A h_sys</span>
+          <strong id="outRouteASys">-- mm</strong>
+        </div>
+        <div class="readout-card">
+          <span>delta_click (sys - true)</span>
+          <strong id="outRouteADelta">-- mm</strong>
+        </div>
+      </div>
+
+      <div id="cliffAlert" class="cliff-alert hidden"></div>
+    </section>
+
+    <!-- Right Column: Logging, NASA-TLX, and Session History -->
+    <section class="panel log-panel">
+      <h2>Trial Submission &amp; NASA-TLX</h2>
+      <label class="field">
+        <span>Operator Notes (optional)</span>
+        <input id="trialNotes" type="text" placeholder="e.g. oblique cap edge check" />
+      </label>
+
+      <details class="tlx-box" open>
+        <summary>NASA-TLX Quick Workload (1 = Very Low, 21 = Very High)</summary>
+        <div class="tlx-grid">
+          <label>Mental <input type="number" id="tlxMental" min="1" max="21" value="6" /></label>
+          <label>Physical <input type="number" id="tlxPhysical" min="1" max="21" value="4" /></label>
+          <label>Temporal <input type="number" id="tlxTemporal" min="1" max="21" value="7" /></label>
+          <label>Performance <input type="number" id="tlxPerf" min="1" max="21" value="5" /></label>
+          <label>Effort <input type="number" id="tlxEffort" min="1" max="21" value="6" /></label>
+          <label>Frustration <input type="number" id="tlxFrust" min="1" max="21" value="4" /></label>
+        </div>
+      </details>
+
+      <div class="row-buttons">
+        <button id="btnSubmitTrial" class="btn btn-primary" type="button">Record Trial to Server</button>
+        <button id="btnExportJson" class="btn btn-outline" type="button">Export Session JSON</button>
+      </div>
+      <div id="submitFeedback" class="feedback-msg"></div>
+
+      <h3>Recent UI Session Trials (<span id="sessionCount">0</span>)</h3>
+      <div class="table-wrap">
+        <table id="sessionTable">
+          <thead>
+            <tr>
+              <th>Mode</th>
+              <th>Action</th>
+              <th>Est (mm)</th>
+              <th>|delta|</th>
+              <th>Time (s)</th>
+              <th>Target Log</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="aruco_pnp.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

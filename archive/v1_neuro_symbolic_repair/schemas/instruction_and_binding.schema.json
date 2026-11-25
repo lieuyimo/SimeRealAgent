@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vr-webar.local/schemas/instruction_and_binding.schema.json",
+  "title": "WebAR Spatial Instruction and Binding Schema",
+  "description": "Typed schema for WebAR spatial instructions, binding polymorphism, reference frames, substitution rules, and scope lifecycles.",
+  "type": "object",
+  "$defs": {
+    "BindingType": {
+      "type": "string",
+      "enum": ["object_id", "slot_role", "dynamic_selector", "zone_constraint"]
+    },
+    "SelectionPolicy": {
+      "type": "string",
+      "enum": ["satisficing", "optimal_order", "none"]
+    },
+    "BindingTime": {
+      "type": "string",
+      "enum": ["at_confirm", "per_execution"]
+    },
+    "ScopeLevel": {
+      "type": "string",
+      "enum": ["single_item", "current_batch", "persistent_class"]
+    },
+    "InstructionStatus": {
+      "type": "string",
+      "enum": ["active", "superseded", "expired"]
+    },
+    "ScopeSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope_id", "level"],
+      "properties": {
+        "scope_id": { "type": "string", "minLength": 1 },
+        "level": { "$ref": "#/$defs/ScopeLevel" },
+        "target_ref": { "type": ["string", "null"] },
+        "ttl": { "type": ["integer", "null"], "minimum": 0 }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "level": { "enum": ["single_item", "current_batch"] }
+            },
+            "required": ["level"]
+          },
+          "then": {
+            "properties": {
+              "target_ref": { "type": "string", "minLength": 1 }
+            },
+            "required": ["target_ref"]
+          }
+        }
+      ]
+    },
+    "SelectorSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_set_spec", "ordering_key", "selection_policy"],
+      "properties": {
+        "candidate_set_spec": { "type": "string", "minLength": 1 },
+        "ordering_key": { "type": "string", "minLength": 1 },
+        "selection_policy": { "$ref": "#/$defs/SelectionPolicy" },
+        "filter_expr": { "type": ["string", "null"] }
+      }
+    },
+    "ZoneGeometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zone_id", "reference_frame", "aabb_min", "aabb_max", "zone_role"],
+      "properties": {
+        "zone_id": { "type": "string", "minLength": 1 },
+        "reference_frame": {
+          "type": "string",
+          "pattern": "^(world|table|rack:[^:\\s]+|station:[^:\\s]+|object:[^:\\s]+)$"
+        },
+        "aabb_min": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "aabb_max": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "zone_role": {
+          "type": "string",
+          "enum": ["avoid", "target_region", "staging_region"]
+        }
+      }
+    },
+    "SpatialInstructionRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "binding_type",
+        "reference_frame",
+        "binding_time",
+        "scope",
+        "allow_substitution",
+        "constraint_spec",
+        "utterance",
+        "version",
+        "status"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "binding_type": { "$ref": "#/$defs/BindingType" },
+        "binding_target": { "type": ["string", "null"] },
+        "selector": {
+          "oneOf": [{ "$ref": "#/$defs/SelectorSpec" }, { "type": "null" }]
+        },
+        "zone_geometry": {
+          "oneOf": [{ "$ref": "#/$defs/ZoneGeometry" }, { "type": "null" }]
+        },
+        "reference_frame": {
+          "type": "string",
+          "pattern": "^(world|table|rack:[^:\\s]+|station:[^:\\s]+|object:[^:\\s]+)$"
+        },
+        "binding_time": { "$ref": "#/$defs/BindingTime" },
+        "scope": { "$ref": "#/$defs/ScopeSpec" },
+        "allow_substitution": { "type": "boolean" },
+        "constraint_spec": { "type": "object" },
+        "utterance": { "type": "string" },
+        "version": { "type": "integer", "minimum": 1 },
+        "status": { "$ref": "#/$defs/InstructionStatus" },
+        "supersedes_id": { "type": ["string", "null"] }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "binding_type": { "const": "dynamic_selector" } },
+            "required": ["binding_type"]
+          },
+          "then": {
+            "required": ["selector"],
+            "properties": {
+              "selector": {
+                "allOf": [
+                  { "$ref": "#/$defs/SelectorSpec" },
+                  {
+                    "properties": {
+                      "selection_policy": { "enum": ["satisficing", "optimal_order"] }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "binding_type": { "const": "zone_constraint" } },
+            "required": ["binding_type"]
+          },
+          "then": {
+            "required": ["zone_geometry"],
+            "properties": {
+              "zone_geometry": { "$ref": "#/$defs/ZoneGeometry" }
+            }
+          }
+        }
+      ]
+    },
+    "InstructionSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["batch_id", "instructions"],
+      "properties": {
+        "batch_id": { "type": "string", "minLength": 1 },
+        "instructions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SpatialInstructionRecord" }
+        }
+      }
+    }
+  },
+  "$ref": "#/$defs/InstructionSet"
+}

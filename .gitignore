@@ -1,0 +1,44 @@
+# Python / tooling caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Matplotlib / charting temp artifacts
+.chart-data-*/
+*.tmp
+
+# External upstream repos & virtualenvs (pinned separately)
+third_party/
+
+# Heavy binary assets, videos, raw simulation trajectories & datasets
+experiments/offline_video/robocoin/
+experiments/offline_video/robocoin_demo/
+experiments/offline_video/robocoin_formal10/browser_mp4/
+experiments/offline_video/robocoin_formal10/keyframes/
+experiments/pilot_1130/trajectories/
+experiments/pilot_1130/trajectories_2x2/
+experiments/stage_ii_virtual_space/datasets/
+presentations/*/build/
+*.mp4
+*.avi
+*.mov
+*.pt
+*.pth
+*.pptx
+*.docx
+*.wav
+*.webm
+
+# LaTeX build intermediates (keep source .tex, .bib, figures/ & final PDFs/ZIPs)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+paper/**/main.log

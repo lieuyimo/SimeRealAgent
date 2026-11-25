@@ -1,0 +1,422 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vr-webar.local/schemas/task_program.schema.json",
+  "title": "Restricted WebAR Neuro-Symbolic Task Program DSL Schema",
+  "description": "Schema for parameterized robot task programs, bounded skills, typed contracts, state provenance, verification status, and four-tuple dependencies D(p).",
+  "type": "object",
+  "$defs": {
+    "SkillName": {
+      "type": "string",
+      "enum": [
+        "approach",
+        "grasp",
+        "move_to",
+        "place_in_fixture",
+        "clamp_tube",
+        "unclamp_tube",
+        "decap",
+        "verify_state",
+        "place_in_slot",
+        "release",
+        "retreat"
+      ]
+    },
+    "PredicateName": {
+      "type": "string",
+      "enum": [
+        "gripper_empty",
+        "holding",
+        "reachable",
+        "path_collision_free",
+        "slot_empty",
+        "slot_occupied",
+        "tube_capped",
+        "tube_cap_loose",
+        "tube_uncapped",
+        "tube_clamped",
+        "tube_unclamped",
+        "in_fixture",
+        "custom_unverified"
+      ]
+    },
+    "StateSource": {
+      "type": "string",
+      "enum": ["observed", "simulated", "unknown"]
+    },
+    "VerificationStatus": {
+      "type": "string",
+      "enum": ["unverified", "verified", "stale_pending_reverify", "failed"]
+    },
+    "ExecutionStatus": {
+      "type": "string",
+      "enum": ["pending", "running", "completed", "failed", "skipped"]
+    },
+    "Pose3D": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "quat_xyzw"],
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "quat_xyzw": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "AABB3D": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aabb_min", "aabb_max"],
+      "properties": {
+        "aabb_min": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "aabb_max": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "PredicateExpr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["predicate", "args", "negated"],
+      "properties": {
+        "predicate": { "$ref": "#/$defs/PredicateName" },
+        "args": { "type": "object" },
+        "negated": { "type": "boolean" }
+      }
+    },
+    "IntentDep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instruction_id", "instruction_version", "scope_id", "constraint_hash"],
+      "properties": {
+        "instruction_id": { "type": "string", "minLength": 1 },
+        "instruction_version": { "type": "integer", "minimum": 1 },
+        "scope_id": { "type": "string", "minLength": 1 },
+        "constraint_hash": { "type": "string", "minLength": 1 }
+      }
+    },
+    "BindingDep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role_var",
+        "instruction_id",
+        "binding_type",
+        "selection_policy",
+        "candidate_set_spec",
+        "ordering_key"
+      ],
+      "properties": {
+        "role_var": { "type": "string", "minLength": 1 },
+        "instruction_id": { "type": "string", "minLength": 1 },
+        "binding_type": {
+          "$ref": "./instruction_and_binding.schema.json#/$defs/BindingType"
+        },
+        "selection_policy": {
+          "$ref": "./instruction_and_binding.schema.json#/$defs/SelectionPolicy"
+        },
+        "candidate_set_spec": { "type": "string", "minLength": 1 },
+        "ordering_key": { "type": "string", "minLength": 1 },
+        "bound_entity_id": { "type": ["string", "null"] }
+      }
+    },
+    "GeometryDep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame_id", "frame_pose_hash", "avoid_zone_ids"],
+      "properties": {
+        "frame_id": {
+          "type": "string",
+          "pattern": "^(world|table|rack:[^:\\s]+|station:[^:\\s]+|object:[^:\\s]+)$"
+        },
+        "frame_pose_hash": { "type": "string", "minLength": 1 },
+        "target_pose_in_frame": {
+          "oneOf": [{ "$ref": "#/$defs/Pose3D" }, { "type": "null" }]
+        },
+        "swept_corridor_aabb": {
+          "oneOf": [{ "$ref": "#/$defs/AABB3D" }, { "type": "null" }]
+        },
+        "avoid_zone_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "StateDep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["predicate", "region_or_entity", "expected_value"],
+      "properties": {
+        "predicate": { "$ref": "#/$defs/PredicateName" },
+        "region_or_entity": { "type": "string", "minLength": 1 },
+        "expected_value": { "type": "boolean" },
+        "required_source": {
+          "oneOf": [{ "$ref": "#/$defs/StateSource" }, { "type": "null" }]
+        }
+      }
+    },
+    "DependencyTuple": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["d_intent", "d_binding", "d_geometry", "d_state", "footprint_complete"],
+      "properties": {
+        "d_intent": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/IntentDep" }
+        },
+        "d_binding": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BindingDep" }
+        },
+        "d_geometry": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/GeometryDep" }
+        },
+        "d_state": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StateDep" }
+        },
+        "footprint_complete": { "type": "boolean" }
+      }
+    },
+    "VerificationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verified_at_world_version",
+        "verified_at_instruction_versions",
+        "passed",
+        "checked_tier",
+        "status",
+        "validator_config_hash"
+      ],
+      "properties": {
+        "verified_at_world_version": { "type": "integer", "minimum": 0 },
+        "verified_at_instruction_versions": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 1 }
+        },
+        "passed": { "type": "boolean" },
+        "checked_tier": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/VerificationStatus" },
+        "validator_config_hash": { "type": "string", "minLength": 1 }
+      }
+    },
+    "SkillStepFragment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fragment_id",
+        "kind",
+        "description",
+        "skill_name",
+        "params",
+        "preconditions",
+        "effects",
+        "execution_status",
+        "dependencies"
+      ],
+      "properties": {
+        "fragment_id": { "type": "string", "minLength": 1 },
+        "kind": { "const": "skill_step" },
+        "description": { "type": "string" },
+        "skill_name": { "$ref": "#/$defs/SkillName" },
+        "params": { "type": "object" },
+        "preconditions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PredicateExpr" }
+        },
+        "effects": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PredicateExpr" }
+        },
+        "execution_status": { "$ref": "#/$defs/ExecutionStatus" },
+        "verification_evidence": {
+          "oneOf": [{ "$ref": "#/$defs/VerificationEvidence" }, { "type": "null" }]
+        },
+        "dependencies": { "$ref": "#/$defs/DependencyTuple" }
+      }
+    },
+    "ConditionalBranchFragment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fragment_id",
+        "kind",
+        "description",
+        "condition",
+        "then_branch",
+        "else_branch",
+        "preconditions",
+        "effects",
+        "execution_status",
+        "dependencies"
+      ],
+      "properties": {
+        "fragment_id": { "type": "string", "minLength": 1 },
+        "kind": { "const": "conditional_branch" },
+        "description": { "type": "string" },
+        "condition": { "$ref": "#/$defs/PredicateExpr" },
+        "then_branch": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/ProgramFragment" }
+        },
+        "else_branch": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ProgramFragment" }
+        },
+        "preconditions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PredicateExpr" }
+        },
+        "effects": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PredicateExpr" }
+        },
+        "execution_status": { "$ref": "#/$defs/ExecutionStatus" },
+        "verification_evidence": {
+          "oneOf": [{ "$ref": "#/$defs/VerificationEvidence" }, { "type": "null" }]
+        },
+        "dependencies": { "$ref": "#/$defs/DependencyTuple" }
+      }
+    },
+    "BatchLoopFragment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fragment_id",
+        "kind",
+        "description",
+        "item_var",
+        "selector_instruction_id",
+        "body",
+        "item_overrides",
+        "preconditions",
+        "effects",
+        "execution_status",
+        "dependencies"
+      ],
+      "properties": {
+        "fragment_id": { "type": "string", "minLength": 1 },
+        "kind": { "const": "batch_loop" },
+        "description": { "type": "string" },
+        "item_var": { "type": "string", "minLength": 1 },
+        "selector_instruction_id": { "type": "string", "minLength": 1 },
+        "body": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/ProgramFragment" }
+        },
+        "item_overrides": {
+          "type": "object",
+          "additionalProperties": { "type": "object" }
+        },
+        "preconditions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PredicateExpr" }
+        },
+        "effects": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PredicateExpr" }
+        },
+        "execution_status": { "$ref": "#/$defs/ExecutionStatus" },
+        "verification_evidence": {
+          "oneOf": [{ "$ref": "#/$defs/VerificationEvidence" }, { "type": "null" }]
+        },
+        "dependencies": { "$ref": "#/$defs/DependencyTuple" }
+      }
+    },
+    "ProgramFragment": {
+      "oneOf": [
+        { "$ref": "#/$defs/SkillStepFragment" },
+        { "$ref": "#/$defs/ConditionalBranchFragment" },
+        { "$ref": "#/$defs/BatchLoopFragment" }
+      ]
+    },
+    "RoleBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role_var",
+        "instruction_id",
+        "binding_type",
+        "binding_time",
+        "selection_policy"
+      ],
+      "properties": {
+        "role_var": { "type": "string", "minLength": 1 },
+        "instruction_id": { "type": "string", "minLength": 1 },
+        "bound_entity_id": { "type": ["string", "null"] },
+        "binding_type": {
+          "$ref": "./instruction_and_binding.schema.json#/$defs/BindingType"
+        },
+        "binding_time": {
+          "$ref": "./instruction_and_binding.schema.json#/$defs/BindingTime"
+        },
+        "selection_policy": {
+          "$ref": "./instruction_and_binding.schema.json#/$defs/SelectionPolicy"
+        }
+      }
+    },
+    "UserConstraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["constraint_id", "instruction_id", "kind", "params", "scope"],
+      "properties": {
+        "constraint_id": { "type": "string", "minLength": 1 },
+        "instruction_id": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "minLength": 1 },
+        "params": { "type": "object" },
+        "scope": {
+          "$ref": "./instruction_and_binding.schema.json#/$defs/ScopeSpec"
+        }
+      }
+    },
+    "TaskProgram": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prog_id",
+        "batch_id",
+        "program_version",
+        "role_bindings",
+        "user_constraints",
+        "fragments"
+      ],
+      "properties": {
+        "prog_id": { "type": "string", "minLength": 1 },
+        "batch_id": { "type": "string", "minLength": 1 },
+        "program_version": { "type": "integer", "minimum": 1 },
+        "role_bindings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RoleBinding" }
+        },
+        "user_constraints": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UserConstraint" }
+        },
+        "fragments": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ProgramFragment" }
+        }
+      }
+    }
+  },
+  "$ref": "#/$defs/TaskProgram"
+}

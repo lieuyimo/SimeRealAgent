@@ -1,0 +1,348 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vr-webar.local/schemas/replay_event.schema.json",
+  "title": "WebAR Dual-State Replay Event & Evaluation Record Schema",
+  "description": "Schema for decoupled offline replay scenarios, real/sim dual world states, three-state decapping, provenance, mechanism diagnostics, and evaluation logs.",
+  "type": "object",
+  "$defs": {
+    "Pose3D": {
+      "$ref": "./task_program.schema.json#/$defs/Pose3D"
+    },
+    "AABB3D": {
+      "$ref": "./task_program.schema.json#/$defs/AABB3D"
+    },
+    "StateSource": {
+      "$ref": "./task_program.schema.json#/$defs/StateSource"
+    },
+    "CapState": {
+      "type": "string",
+      "enum": ["attached", "loose", "detached"]
+    },
+    "SlotState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot_id", "local_pose"],
+      "properties": {
+        "slot_id": { "type": "string", "minLength": 1 },
+        "local_pose": { "$ref": "#/$defs/Pose3D" },
+        "occupied_by": { "type": ["string", "null"] }
+      }
+    },
+    "RackState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rack_id", "pose_world", "slots"],
+      "properties": {
+        "rack_id": { "type": "string", "minLength": 1 },
+        "pose_world": { "$ref": "#/$defs/Pose3D" },
+        "slots": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SlotState" }
+        }
+      }
+    },
+    "TubeRealState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tube_id", "pose_world", "cap_state", "state_source"],
+      "properties": {
+        "tube_id": { "type": "string", "minLength": 1 },
+        "pose_world": { "$ref": "#/$defs/Pose3D" },
+        "rack_id": { "type": ["string", "null"] },
+        "slot_id": { "type": ["string", "null"] },
+        "cap_state": { "$ref": "#/$defs/CapState" },
+        "state_source": { "$ref": "#/$defs/StateSource" }
+      }
+    },
+    "TubeSimState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tube_id",
+        "pose_world",
+        "cap_state",
+        "cap_rel_angle_rad",
+        "cap_axial_disp_m",
+        "state_source",
+        "clamped",
+        "in_fixture",
+        "held_by_gripper"
+      ],
+      "properties": {
+        "tube_id": { "type": "string", "minLength": 1 },
+        "pose_world": { "$ref": "#/$defs/Pose3D" },
+        "rack_id": { "type": ["string", "null"] },
+        "slot_id": { "type": ["string", "null"] },
+        "cap_state": { "$ref": "#/$defs/CapState" },
+        "cap_rel_angle_rad": { "type": "number" },
+        "cap_axial_disp_m": { "type": "number" },
+        "state_source": { "$ref": "#/$defs/StateSource" },
+        "clamped": { "type": "boolean" },
+        "in_fixture": { "type": "boolean" },
+        "held_by_gripper": { "type": "boolean" }
+      }
+    },
+    "ObstacleState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["obstacle_id", "reference_frame", "aabb_world", "is_avoid_zone"],
+      "properties": {
+        "obstacle_id": { "type": "string", "minLength": 1 },
+        "reference_frame": {
+          "type": "string",
+          "pattern": "^(world|table|rack:[^:\\s]+|station:[^:\\s]+|object:[^:\\s]+)$"
+        },
+        "aabb_world": { "$ref": "#/$defs/AABB3D" },
+        "is_avoid_zone": { "type": "boolean" }
+      }
+    },
+    "RealSceneSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshot_id", "timestamp_sec", "racks", "tubes", "obstacles"],
+      "properties": {
+        "snapshot_id": { "type": "string", "minLength": 1 },
+        "timestamp_sec": { "type": "number", "minimum": 0 },
+        "racks": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/RackState" }
+        },
+        "tubes": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/TubeRealState" }
+        },
+        "obstacles": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/ObstacleState" }
+        }
+      }
+    },
+    "VirtualExecutionState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "round_id",
+        "gripper_empty",
+        "end_effector_pose",
+        "fixture_clamped",
+        "racks",
+        "tubes",
+        "obstacles",
+        "completed_fragment_ids"
+      ],
+      "properties": {
+        "round_id": { "type": "integer", "minimum": 0 },
+        "gripper_empty": { "type": "boolean" },
+        "holding_tube_id": { "type": ["string", "null"] },
+        "end_effector_pose": { "$ref": "#/$defs/Pose3D" },
+        "fixture_tube_id": { "type": ["string", "null"] },
+        "fixture_clamped": { "type": "boolean" },
+        "racks": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/RackState" }
+        },
+        "tubes": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/TubeSimState" }
+        },
+        "obstacles": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/ObstacleState" }
+        },
+        "completed_fragment_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "DualWorldState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["real_snapshot", "sim_state", "camera_pose_world", "version"],
+      "properties": {
+        "real_snapshot": { "$ref": "#/$defs/RealSceneSnapshot" },
+        "sim_state": { "$ref": "#/$defs/VirtualExecutionState" },
+        "camera_pose_world": { "$ref": "#/$defs/Pose3D" },
+        "version": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "EventType": {
+      "type": "string",
+      "enum": [
+        "camera_move",
+        "rack_rigid_translate",
+        "tube_swap",
+        "slot_occupancy_change",
+        "obstacle_added",
+        "obstacle_removed",
+        "sim_outcome_anomaly",
+        "user_param_revision",
+        "user_exception_revision",
+        "user_structural_revision",
+        "user_global_revision",
+        "batch_advance",
+        "real_resync"
+      ]
+    },
+    "ReplayEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step_index", "event_id", "event_type", "timestamp_sec", "payload", "description"],
+      "properties": {
+        "step_index": { "type": "integer", "minimum": 0 },
+        "event_id": { "type": "string", "minLength": 1 },
+        "event_type": { "$ref": "#/$defs/EventType" },
+        "timestamp_sec": { "type": "number", "minimum": 0 },
+        "payload": { "type": "object" },
+        "description": { "type": "string" }
+      }
+    },
+    "ReplayScenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario_id",
+        "task_family",
+        "description",
+        "initial_world",
+        "initial_instructions",
+        "events"
+      ],
+      "properties": {
+        "scenario_id": { "type": "string", "minLength": 1 },
+        "task_family": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "initial_world": { "$ref": "#/$defs/DualWorldState" },
+        "initial_instructions": {
+          "type": "array",
+          "items": {
+            "$ref": "./instruction_and_binding.schema.json#/$defs/SpatialInstructionRecord"
+          }
+        },
+        "initial_program": {
+          "oneOf": [
+            { "$ref": "./task_program.schema.json#/$defs/TaskProgram" },
+            { "type": "null" }
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ReplayEvent" }
+        },
+        "expected_behaviors": { "type": "object" }
+      }
+    },
+    "CostBreakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_input_tokens",
+        "model_output_tokens",
+        "llm_calls",
+        "clarification_turns",
+        "human_clicks",
+        "human_correction_sec",
+        "dependency_eval_ms",
+        "symbolic_check_ms",
+        "sim_step_ms",
+        "llm_latency_ms"
+      ],
+      "properties": {
+        "model_input_tokens": { "type": "integer", "minimum": 0 },
+        "model_output_tokens": { "type": "integer", "minimum": 0 },
+        "llm_calls": { "type": "integer", "minimum": 0 },
+        "clarification_turns": { "type": "integer", "minimum": 0 },
+        "human_clicks": { "type": "integer", "minimum": 0 },
+        "human_correction_sec": { "type": "number", "minimum": 0 },
+        "dependency_eval_ms": { "type": "number", "minimum": 0 },
+        "symbolic_check_ms": { "type": "number", "minimum": 0 },
+        "sim_step_ms": { "type": "number", "minimum": 0 },
+        "llm_latency_ms": { "type": "number", "minimum": 0 }
+      }
+    },
+    "QualityOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_completed",
+        "wrong_object_or_target",
+        "constraint_violated",
+        "stale_constraint_used",
+        "plan_edit_distance"
+      ],
+      "properties": {
+        "task_completed": { "type": "boolean" },
+        "wrong_object_or_target": { "type": "boolean" },
+        "constraint_violated": { "type": "boolean" },
+        "stale_constraint_used": { "type": "boolean" },
+        "plan_edit_distance": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "MechanismDiagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dirty_fragment_ratio",
+        "reverified_count",
+        "reused_without_recheck_count",
+        "local_patch_fragment_count",
+        "event_to_recovery_ms",
+        "candidate_rejected_count"
+      ],
+      "properties": {
+        "dirty_fragment_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "reverified_count": { "type": "integer", "minimum": 0 },
+        "reused_without_recheck_count": { "type": "integer", "minimum": 0 },
+        "local_patch_fragment_count": { "type": "integer", "minimum": 0 },
+        "event_to_recovery_ms": { "type": "number", "minimum": 0 },
+        "candidate_rejected_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "EvaluationRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario_id",
+        "method_id",
+        "event_index",
+        "event_type",
+        "tier_used",
+        "quality",
+        "cost",
+        "diagnostics"
+      ],
+      "properties": {
+        "scenario_id": { "type": "string", "minLength": 1 },
+        "method_id": {
+          "type": "string",
+          "enum": [
+            "B1_PARAM_BT",
+            "B2_EVENT_FULL_REPLAN",
+            "B3_PLAIN_SEMANTIC_CACHE",
+            "B4_INCREMENTAL_CAUSAL_REPAIR",
+            "FULL_DEPENDENCY_AWARE_NS"
+          ]
+        },
+        "event_index": { "type": "integer", "minimum": 0 },
+        "event_type": { "$ref": "#/$defs/EventType" },
+        "tier_used": {
+          "type": "string",
+          "enum": [
+            "TIER0_DISPLAY_ONLY",
+            "TIER1_PARAM_GEOM_UPDATE",
+            "TIER2_SYMBOLIC_REBIND",
+            "TIER3_SYMBOLIC_REPAIR",
+            "TIER4_CLARIFY_USER",
+            "TIER5_LLM_LOCAL_PATCH",
+            "TIER6_LLM_FULL_REPLAN",
+            "UNSUPPORTED_FAIL"
+          ]
+        },
+        "quality": { "$ref": "#/$defs/QualityOutcome" },
+        "cost": { "$ref": "#/$defs/CostBreakdown" },
+        "diagnostics": { "$ref": "#/$defs/MechanismDiagnostics" }
+      }
+    }
+  },
+  "$ref": "#/$defs/ReplayScenario"
+}

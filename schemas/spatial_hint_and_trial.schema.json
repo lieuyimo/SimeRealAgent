@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vr-webar.local/schemas/spatial_hint_and_trial.schema.json",
+  "title": "WebAR Spatial Hint, Transfer Scope & Optimization Trial Schema",
+  "description": "Schema for grounded WebAR spatial hints, reliability weights, cross-task transfer scopes, optimization trial records, and run summaries.",
+  "type": "object",
+  "$defs": {
+    "HintKind": {
+      "type": "string",
+      "enum": [
+        "grasp_point_marker",
+        "avoid_volume_box",
+        "insertion_axis_guide",
+        "speed_caution_tag",
+        "grip_tightness_tag",
+        "stage_correction_feedback"
+      ]
+    },
+    "TransferScope": {
+      "type": "string",
+      "enum": [
+        "frame_relative_invariant",
+        "object_geometry_dependent",
+        "clearance_dependent",
+        "task_specific"
+      ]
+    },
+    "WebARSpatialHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hint_id",
+        "hint_kind",
+        "target_stage",
+        "target_params",
+        "prior_center",
+        "prior_std",
+        "hard_bounds",
+        "confidence",
+        "transfer_scope",
+        "source_utterance"
+      ],
+      "properties": {
+        "hint_id": { "type": "string", "minLength": 1 },
+        "hint_kind": { "$ref": "#/$defs/HintKind" },
+        "target_stage": {
+          "oneOf": [
+            { "$ref": "./skill_params_and_eval.schema.json#/$defs/StageName" },
+            { "type": "null" }
+          ]
+        },
+        "target_params": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "prior_center": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "prior_std": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "hard_bounds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "transfer_scope": { "$ref": "#/$defs/TransferScope" },
+        "source_utterance": { "type": "string" }
+      }
+    },
+    "AgentActionType": {
+      "type": "string",
+      "enum": ["EXPLORE", "VERIFY", "ASK_HUMAN"]
+    },
+    "MethodId": {
+      "type": "string",
+      "enum": [
+        "B1_STANDARD_CBO",
+        "B2_STATIC_PRIOR_BO",
+        "B3_GENERIC_LLM_BBO",
+        "B4_INTERACTIVE_BO",
+        "FULL_AGENTIC_WEBAR_BBO"
+      ]
+    },
+    "OptimizationTrialRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "method_id",
+        "trial_index",
+        "action_type",
+        "params",
+        "eval_result",
+        "best_feasible_obj_so_far",
+        "first_success_trial",
+        "human_queries_used",
+        "human_clicks",
+        "human_interaction_sec",
+        "llm_input_tokens",
+        "llm_output_tokens",
+        "optimizer_overhead_ms",
+        "active_hint_confidences"
+      ],
+      "properties": {
+        "task_id": { "type": "string", "minLength": 1 },
+        "method_id": { "$ref": "#/$defs/MethodId" },
+        "trial_index": { "type": "integer", "minimum": 1 },
+        "action_type": { "$ref": "#/$defs/AgentActionType" },
+        "params": { "$ref": "./skill_params_and_eval.schema.json#/$defs/SkillParams7D" },
+        "eval_result": { "$ref": "./skill_params_and_eval.schema.json#/$defs/SkillEvalResult" },
+        "best_feasible_obj_so_far": { "type": ["number", "null"] },
+        "first_success_trial": { "type": ["integer", "null"], "minimum": 1 },
+        "human_queries_used": { "type": "integer", "minimum": 0 },
+        "human_clicks": { "type": "integer", "minimum": 0 },
+        "human_interaction_sec": { "type": "number", "minimum": 0 },
+        "llm_input_tokens": { "type": "integer", "minimum": 0 },
+        "llm_output_tokens": { "type": "integer", "minimum": 0 },
+        "optimizer_overhead_ms": { "type": "number", "minimum": 0 },
+        "active_hint_confidences": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "RunSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "method_id",
+        "prior_regime",
+        "seed",
+        "budget",
+        "human_budget",
+        "final_success",
+        "best_feasible_objective",
+        "first_success_trial",
+        "total_trials",
+        "human_queries_used",
+        "total_human_clicks",
+        "total_human_sec",
+        "total_llm_tokens",
+        "total_sim_ms",
+        "total_optimizer_ms",
+        "verified_best"
+      ],
+      "properties": {
+        "task_id": { "type": "string", "minLength": 1 },
+        "method_id": { "$ref": "#/$defs/MethodId" },
+        "prior_regime": { "type": "string", "minLength": 1 },
+        "seed": { "type": "integer" },
+        "budget": { "type": "integer", "minimum": 1 },
+        "human_budget": { "type": "integer", "minimum": 0 },
+        "final_success": { "type": "boolean" },
+        "best_feasible_objective": { "type": ["number", "null"] },
+        "first_success_trial": { "type": ["integer", "null"], "minimum": 1 },
+        "total_trials": { "type": "integer", "minimum": 0 },
+        "human_queries_used": { "type": "integer", "minimum": 0 },
+        "total_human_clicks": { "type": "integer", "minimum": 0 },
+        "total_human_sec": { "type": "number", "minimum": 0 },
+        "total_llm_tokens": { "type": "integer", "minimum": 0 },
+        "total_sim_ms": { "type": "number", "minimum": 0 },
+        "total_optimizer_ms": { "type": "number", "minimum": 0 },
+        "verified_best": { "type": "boolean" }
+      }
+    }
+  },
+  "$ref": "#/$defs/OptimizationTrialRecord"
+}

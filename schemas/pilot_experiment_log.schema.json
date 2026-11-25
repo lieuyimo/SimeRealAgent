@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webar-bbo.local/schemas/pilot_experiment_log.schema.json",
+  "title": "WebAR Agentic BBO November Pilot Experiment Log Schema",
+  "description": "Unified log schema for 11/21-11/28 single-tube 1D grasp_height sweeps, AutoBio baseline runs, and oblique-camera graduated-tube pointing trials.",
+  "type": "object",
+  "$defs": {
+    "PilotSourceBackend": {
+      "type": "string",
+      "enum": ["autobio_sim", "camera_oblique", "autobio_camera_bench", "python_surrogate"]
+    },
+    "PilotFailedStage": {
+      "type": "string",
+      "enum": ["none", "approach", "grasp", "lift", "transport", "insert"]
+    },
+    "PilotActionType": {
+      "type": "string",
+      "enum": ["initial", "sweep", "reverify", "realign", "repick"]
+    },
+    "PilotTrialRecord": {
+      "type": "object",
+      "required": [
+        "trial_id",
+        "date",
+        "source_backend",
+        "tube_id",
+        "target_slot",
+        "failed_stage",
+        "approach_ok",
+        "tube_slipped",
+        "stable_insert",
+        "human_time_sec",
+        "sim_count",
+        "action_taken"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trial_id": { "type": "string", "minLength": 1 },
+        "date": { "type": "string", "minLength": 1 },
+        "source_backend": { "$ref": "#/$defs/PilotSourceBackend" },
+        "tube_id": { "type": "string", "minLength": 1 },
+        "target_slot": { "type": "string", "minLength": 1 },
+        "grasp_height_mm": { "type": ["number", "null"], "minimum": 0.0 },
+        "failed_stage": { "$ref": "#/$defs/PilotFailedStage" },
+        "approach_ok": { "type": "boolean" },
+        "tube_slipped": { "type": "boolean" },
+        "stable_insert": { "type": "boolean" },
+        "human_time_sec": { "type": "number", "minimum": 0.0 },
+        "sim_count": { "type": "integer", "minimum": 0 },
+        "action_taken": { "$ref": "#/$defs/PilotActionType" },
+        "true_height_mm": { "type": ["number", "null"], "minimum": 0.0 },
+        "system_est_height_mm": { "type": ["number", "null"], "minimum": 0.0 },
+        "pointing_error_mm": { "type": ["number", "null"] },
+        "abs_error_mm": { "type": ["number", "null"], "minimum": 0.0 },
+        "raw_score": { "type": ["number", "null"] },
+        "trajectory_path": { "type": ["string", "null"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "PilotSummaryReport": {
+      "type": "object",
+      "required": [
+        "sim_backend",
+        "camera_backend",
+        "total_records",
+        "sim_trial_count",
+        "sim_success_count",
+        "sim_failure_count",
+        "camera_trial_count",
+        "open_source_camera_trial_count",
+        "surrogate_trial_count",
+        "failed_stage_counts",
+        "total_sim_count",
+        "total_sim_human_time_sec",
+        "total_camera_human_time_sec",
+        "camera_action_stats",
+        "magnitude_assessment"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sim_backend": { "$ref": "#/$defs/PilotSourceBackend" },
+        "camera_backend": { "$ref": "#/$defs/PilotSourceBackend" },
+        "total_records": { "type": "integer", "minimum": 0 },
+        "sim_trial_count": { "type": "integer", "minimum": 0 },
+        "sim_success_count": { "type": "integer", "minimum": 0 },
+        "sim_failure_count": { "type": "integer", "minimum": 0 },
+        "camera_trial_count": { "type": "integer", "minimum": 0 },
+        "open_source_camera_trial_count": { "type": "integer", "minimum": 0 },
+        "surrogate_trial_count": { "type": "integer", "minimum": 0 },
+        "failed_stage_counts": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "total_sim_count": { "type": "integer", "minimum": 0 },
+        "total_sim_human_time_sec": { "type": "number", "minimum": 0.0 },
+        "feasible_min_mm": { "type": ["number", "null"] },
+        "feasible_max_mm": { "type": ["number", "null"] },
+        "delta_h_sens_mm": { "type": ["number", "null"] },
+        "nearest_fail_gap_mm": { "type": ["number", "null"] },
+        "mean_signed_error_mm": { "type": ["number", "null"] },
+        "mean_abs_error_mm": { "type": ["number", "null"] },
+        "std_abs_error_mm": { "type": ["number", "null"] },
+        "min_abs_error_mm": { "type": ["number", "null"] },
+        "max_abs_error_mm": { "type": ["number", "null"] },
+        "total_camera_human_time_sec": { "type": "number", "minimum": 0.0 },
+        "camera_action_stats": { "type": "object" },
+        "magnitude_ratio": { "type": ["number", "null"] },
+        "magnitude_assessment": {
+          "type": "string",
+          "enum": [
+            "comparable_order",
+            "pointing_smaller_than_margin",
+            "pointing_exceeds_margin",
+            "insufficient_data"
+          ]
+        }
+      }
+    }
+  }
+}

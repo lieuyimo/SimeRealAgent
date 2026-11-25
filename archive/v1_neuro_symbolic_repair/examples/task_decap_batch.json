@@ -1,0 +1,643 @@
+{
+  "prog_id": "prog_decap_batch_001",
+  "batch_id": "batch_2026_11_20_01",
+  "program_version": 1,
+  "role_bindings": [
+    {
+      "role_var": "$source_tube",
+      "instruction_id": "instr_src_batch",
+      "bound_entity_id": "T1",
+      "binding_type": "dynamic_selector",
+      "binding_time": "per_execution",
+      "selection_policy": "optimal_order"
+    },
+    {
+      "role_var": "$dest_slot",
+      "instruction_id": "instr_dst_any_empty",
+      "bound_entity_id": "RackOut.B2",
+      "binding_type": "dynamic_selector",
+      "binding_time": "per_execution",
+      "selection_policy": "satisficing"
+    },
+    {
+      "role_var": "$fallback_slot",
+      "instruction_id": "instr_buffer_slot",
+      "bound_entity_id": "BufferZone.BUF1",
+      "binding_type": "slot_role",
+      "binding_time": "at_confirm",
+      "selection_policy": "none"
+    }
+  ],
+  "user_constraints": [
+    {
+      "constraint_id": "uc_t2_keep_cap",
+      "instruction_id": "instr_t2_keep_cap",
+      "kind": "keep_cap",
+      "params": {
+        "tube_id": "T2",
+        "skip_decap": true
+      },
+      "scope": {
+        "scope_id": "scope_t2_single",
+        "level": "single_item",
+        "target_ref": "T2",
+        "ttl": 1
+      }
+    }
+  ],
+  "fragments": [
+    {
+      "fragment_id": "frag_batch_loop_1",
+      "kind": "batch_loop",
+      "description": "Process 3 tubes from RackIn: decap (unless T2 keep-cap override) and transfer to RackOut empty slot.",
+      "item_var": "$source_tube",
+      "selector_instruction_id": "instr_src_batch",
+      "item_overrides": {
+        "T2": {
+          "skip_decap": true,
+          "scope_id": "scope_t2_single",
+          "instruction_id": "instr_t2_keep_cap"
+        }
+      },
+      "preconditions": [
+        {
+          "predicate": "gripper_empty",
+          "args": {},
+          "negated": false
+        }
+      ],
+      "effects": [
+        {
+          "predicate": "slot_occupied",
+          "args": { "slot_id": "$dest_slot" },
+          "negated": false
+        }
+      ],
+      "execution_status": "pending",
+      "verification_evidence": {
+        "verified_at_world_version": 0,
+        "verified_at_instruction_versions": {
+          "instr_src_batch": 1,
+          "instr_dst_any_empty": 1,
+          "instr_t2_keep_cap": 1
+        },
+        "passed": true,
+        "checked_tier": "INIT",
+        "status": "verified",
+        "validator_config_hash": "sim_checker_v1"
+      },
+      "dependencies": {
+        "d_intent": [
+          {
+            "instruction_id": "instr_src_batch",
+            "instruction_version": 1,
+            "scope_id": "scope_batch_01",
+            "constraint_hash": "h_batch_decap_v1"
+          }
+        ],
+        "d_binding": [
+          {
+            "role_var": "$source_tube",
+            "instruction_id": "instr_src_batch",
+            "binding_type": "dynamic_selector",
+            "selection_policy": "optimal_order",
+            "candidate_set_spec": "RackIn.occupied_slots",
+            "ordering_key": "x_asc",
+            "bound_entity_id": "T1"
+          }
+        ],
+        "d_geometry": [],
+        "d_state": [],
+        "footprint_complete": true
+      },
+      "body": [
+        {
+          "fragment_id": "frag_approach_src",
+          "kind": "skill_step",
+          "description": "Approach bound source tube in RackIn local frame",
+          "skill_name": "approach",
+          "params": {
+            "target_role": "$source_tube",
+            "frame_id": "rack:RackIn",
+            "offset_z": 0.08
+          },
+          "preconditions": [
+            {
+              "predicate": "gripper_empty",
+              "args": {},
+              "negated": false
+            },
+            {
+              "predicate": "path_collision_free",
+              "args": { "corridor": "rack:RackIn->approach" },
+              "negated": false
+            }
+          ],
+          "effects": [
+            {
+              "predicate": "reachable",
+              "args": { "target": "$source_tube" },
+              "negated": false
+            }
+          ],
+          "execution_status": "pending",
+          "verification_evidence": {
+            "verified_at_world_version": 0,
+            "verified_at_instruction_versions": { "instr_src_batch": 1 },
+            "passed": true,
+            "checked_tier": "INIT",
+            "status": "verified",
+            "validator_config_hash": "sim_checker_v1"
+          },
+          "dependencies": {
+            "d_intent": [
+              {
+                "instruction_id": "instr_src_batch",
+                "instruction_version": 1,
+                "scope_id": "scope_batch_01",
+                "constraint_hash": "h_batch_decap_v1"
+              }
+            ],
+            "d_binding": [
+              {
+                "role_var": "$source_tube",
+                "instruction_id": "instr_src_batch",
+                "binding_type": "dynamic_selector",
+                "selection_policy": "optimal_order",
+                "candidate_set_spec": "RackIn.occupied_slots",
+                "ordering_key": "x_asc",
+                "bound_entity_id": "T1"
+              }
+            ],
+            "d_geometry": [
+              {
+                "frame_id": "rack:RackIn",
+                "frame_pose_hash": "pose_rack_in_v0",
+                "target_pose_in_frame": {
+                  "position": [0.0, 0.0, 0.08],
+                  "quat_xyzw": [0.0, 0.0, 0.0, 1.0]
+                },
+                "swept_corridor_aabb": {
+                  "aabb_min": [-0.35, -0.2, 0.02],
+                  "aabb_max": [-0.1, 0.2, 0.28]
+                },
+                "avoid_zone_ids": []
+              }
+            ],
+            "d_state": [
+              {
+                "predicate": "gripper_empty",
+                "region_or_entity": "robot_gripper",
+                "expected_value": true,
+                "required_source": "simulated"
+              }
+            ],
+            "footprint_complete": true
+          }
+        },
+        {
+          "fragment_id": "frag_grasp_src",
+          "kind": "skill_step",
+          "description": "Grasp bound source tube",
+          "skill_name": "grasp",
+          "params": {
+            "target_role": "$source_tube"
+          },
+          "preconditions": [
+            {
+              "predicate": "gripper_empty",
+              "args": {},
+              "negated": false
+            }
+          ],
+          "effects": [
+            {
+              "predicate": "holding",
+              "args": { "tube_id": "$source_tube" },
+              "negated": false
+            }
+          ],
+          "execution_status": "pending",
+          "verification_evidence": null,
+          "dependencies": {
+            "d_intent": [
+              {
+                "instruction_id": "instr_src_batch",
+                "instruction_version": 1,
+                "scope_id": "scope_batch_01",
+                "constraint_hash": "h_batch_decap_v1"
+              }
+            ],
+            "d_binding": [
+              {
+                "role_var": "$source_tube",
+                "instruction_id": "instr_src_batch",
+                "binding_type": "dynamic_selector",
+                "selection_policy": "optimal_order",
+                "candidate_set_spec": "RackIn.occupied_slots",
+                "ordering_key": "x_asc",
+                "bound_entity_id": "T1"
+              }
+            ],
+            "d_geometry": [],
+            "d_state": [
+              {
+                "predicate": "gripper_empty",
+                "region_or_entity": "robot_gripper",
+                "expected_value": true,
+                "required_source": "simulated"
+              }
+            ],
+            "footprint_complete": true
+          }
+        },
+        {
+          "fragment_id": "frag_place_fixture",
+          "kind": "skill_step",
+          "description": "Place held tube into DecapStation fixture",
+          "skill_name": "place_in_fixture",
+          "params": {
+            "station_id": "DecapStation",
+            "target_role": "$source_tube"
+          },
+          "preconditions": [
+            {
+              "predicate": "holding",
+              "args": { "tube_id": "$source_tube" },
+              "negated": false
+            }
+          ],
+          "effects": [
+            {
+              "predicate": "in_fixture",
+              "args": { "tube_id": "$source_tube" },
+              "negated": false
+            }
+          ],
+          "execution_status": "pending",
+          "verification_evidence": null,
+          "dependencies": {
+            "d_intent": [
+              {
+                "instruction_id": "instr_src_batch",
+                "instruction_version": 1,
+                "scope_id": "scope_batch_01",
+                "constraint_hash": "h_batch_decap_v1"
+              }
+            ],
+            "d_binding": [],
+            "d_geometry": [
+              {
+                "frame_id": "station:DecapStation",
+                "frame_pose_hash": "pose_decap_station_v0",
+                "target_pose_in_frame": {
+                  "position": [0.0, 0.0, 0.05],
+                  "quat_xyzw": [0.0, 0.0, 0.0, 1.0]
+                },
+                "swept_corridor_aabb": {
+                  "aabb_min": [-0.25, -0.15, 0.04],
+                  "aabb_max": [0.1, 0.15, 0.3]
+                },
+                "avoid_zone_ids": []
+              }
+            ],
+            "d_state": [],
+            "footprint_complete": true
+          }
+        },
+        {
+          "fragment_id": "frag_clamp_tube",
+          "kind": "skill_step",
+          "description": "Clamp tube body inside DecapStation before unscrewing",
+          "skill_name": "clamp_tube",
+          "params": {
+            "station_id": "DecapStation",
+            "target_role": "$source_tube"
+          },
+          "preconditions": [
+            {
+              "predicate": "in_fixture",
+              "args": { "tube_id": "$source_tube" },
+              "negated": false
+            }
+          ],
+          "effects": [
+            {
+              "predicate": "tube_clamped",
+              "args": { "tube_id": "$source_tube" },
+              "negated": false
+            }
+          ],
+          "execution_status": "pending",
+          "verification_evidence": null,
+          "dependencies": {
+            "d_intent": [
+              {
+                "instruction_id": "instr_t2_keep_cap",
+                "instruction_version": 1,
+                "scope_id": "scope_t2_single",
+                "constraint_hash": "h_t2_keep_cap_v1"
+              }
+            ],
+            "d_binding": [],
+            "d_geometry": [],
+            "d_state": [
+              {
+                "predicate": "in_fixture",
+                "region_or_entity": "DecapStation",
+                "expected_value": true,
+                "required_source": "simulated"
+              }
+            ],
+            "footprint_complete": true
+          }
+        },
+        {
+          "fragment_id": "frag_check_clamp_branch",
+          "kind": "conditional_branch",
+          "description": "If clamped cleanly, decap and transfer to RackOut empty slot; otherwise route to BufferZone staging slot.",
+          "condition": {
+            "predicate": "tube_clamped",
+            "args": { "tube_id": "$source_tube" },
+            "negated": false
+          },
+          "preconditions": [
+            {
+              "predicate": "in_fixture",
+              "args": { "tube_id": "$source_tube" },
+              "negated": false
+            }
+          ],
+          "effects": [],
+          "execution_status": "pending",
+          "verification_evidence": null,
+          "dependencies": {
+            "d_intent": [
+              {
+                "instruction_id": "instr_dst_any_empty",
+                "instruction_version": 1,
+                "scope_id": "scope_batch_01",
+                "constraint_hash": "h_dst_satisficing_v1"
+              }
+            ],
+            "d_binding": [],
+            "d_geometry": [],
+            "d_state": [
+              {
+                "predicate": "tube_clamped",
+                "region_or_entity": "DecapStation",
+                "expected_value": true,
+                "required_source": "simulated"
+              }
+            ],
+            "footprint_complete": true
+          },
+          "then_branch": [
+            {
+              "fragment_id": "frag_decap_step",
+              "kind": "skill_step",
+              "description": "Task-level decap via relative rotation and axial lift",
+              "skill_name": "decap",
+              "params": {
+                "target_role": "$source_tube",
+                "delta_yaw_rad": 6.28318,
+                "lift_z_m": 0.04
+              },
+              "preconditions": [
+                {
+                  "predicate": "tube_clamped",
+                  "args": { "tube_id": "$source_tube" },
+                  "negated": false
+                },
+                {
+                  "predicate": "tube_capped",
+                  "args": { "tube_id": "$source_tube" },
+                  "negated": false
+                }
+              ],
+              "effects": [
+                {
+                  "predicate": "tube_uncapped",
+                  "args": { "tube_id": "$source_tube" },
+                  "negated": false
+                }
+              ],
+              "execution_status": "pending",
+              "verification_evidence": null,
+              "dependencies": {
+                "d_intent": [
+                  {
+                    "instruction_id": "instr_t2_keep_cap",
+                    "instruction_version": 1,
+                    "scope_id": "scope_t2_single",
+                    "constraint_hash": "h_t2_keep_cap_v1"
+                  }
+                ],
+                "d_binding": [],
+                "d_geometry": [],
+                "d_state": [
+                  {
+                    "predicate": "tube_clamped",
+                    "region_or_entity": "DecapStation",
+                    "expected_value": true,
+                    "required_source": "simulated"
+                  }
+                ],
+                "footprint_complete": true
+              }
+            },
+            {
+              "fragment_id": "frag_unclamp_step",
+              "kind": "skill_step",
+              "description": "Release fixture clamp and re-grasp tube",
+              "skill_name": "unclamp_tube",
+              "params": {
+                "station_id": "DecapStation",
+                "target_role": "$source_tube"
+              },
+              "preconditions": [
+                {
+                  "predicate": "tube_clamped",
+                  "args": { "tube_id": "$source_tube" },
+                  "negated": false
+                }
+              ],
+              "effects": [
+                {
+                  "predicate": "tube_unclamped",
+                  "args": { "tube_id": "$source_tube" },
+                  "negated": false
+                }
+              ],
+              "execution_status": "pending",
+              "verification_evidence": null,
+              "dependencies": {
+                "d_intent": [],
+                "d_binding": [],
+                "d_geometry": [],
+                "d_state": [],
+                "footprint_complete": true
+              }
+            },
+            {
+              "fragment_id": "frag_place_rackout",
+              "kind": "skill_step",
+              "description": "Place processed tube into any empty slot of RackOut (satisficing policy)",
+              "skill_name": "place_in_slot",
+              "params": {
+                "target_slot": "$dest_slot",
+                "frame_id": "rack:RackOut"
+              },
+              "preconditions": [
+                {
+                  "predicate": "slot_empty",
+                  "args": { "slot_id": "$dest_slot" },
+                  "negated": false
+                },
+                {
+                  "predicate": "path_collision_free",
+                  "args": { "corridor": "station:DecapStation->rack:RackOut" },
+                  "negated": false
+                }
+              ],
+              "effects": [
+                {
+                  "predicate": "slot_occupied",
+                  "args": { "slot_id": "$dest_slot" },
+                  "negated": false
+                }
+              ],
+              "execution_status": "pending",
+              "verification_evidence": {
+                "verified_at_world_version": 0,
+                "verified_at_instruction_versions": { "instr_dst_any_empty": 1 },
+                "passed": true,
+                "checked_tier": "INIT",
+                "status": "verified",
+                "validator_config_hash": "sim_checker_v1"
+              },
+              "dependencies": {
+                "d_intent": [
+                  {
+                    "instruction_id": "instr_dst_any_empty",
+                    "instruction_version": 1,
+                    "scope_id": "scope_batch_01",
+                    "constraint_hash": "h_dst_satisficing_v1"
+                  }
+                ],
+                "d_binding": [
+                  {
+                    "role_var": "$dest_slot",
+                    "instruction_id": "instr_dst_any_empty",
+                    "binding_type": "dynamic_selector",
+                    "selection_policy": "satisficing",
+                    "candidate_set_spec": "RackOut.empty_slots",
+                    "ordering_key": "slot_index_asc",
+                    "bound_entity_id": "RackOut.B2"
+                  }
+                ],
+                "d_geometry": [
+                  {
+                    "frame_id": "rack:RackOut",
+                    "frame_pose_hash": "pose_rack_out_v0",
+                    "target_pose_in_frame": {
+                      "position": [0.05, 0.0, 0.04],
+                      "quat_xyzw": [0.0, 0.0, 0.0, 1.0]
+                    },
+                    "swept_corridor_aabb": {
+                      "aabb_min": [-0.05, -0.2, 0.02],
+                      "aabb_max": [0.35, 0.2, 0.3]
+                    },
+                    "avoid_zone_ids": []
+                  }
+                ],
+                "d_state": [
+                  {
+                    "predicate": "slot_empty",
+                    "region_or_entity": "RackOut.B2",
+                    "expected_value": true,
+                    "required_source": "simulated"
+                  }
+                ],
+                "footprint_complete": true
+              }
+            }
+          ],
+          "else_branch": [
+            {
+              "fragment_id": "frag_place_buffer_fallback",
+              "kind": "skill_step",
+              "description": "Route unclamped/failed tube to BufferZone staging slot",
+              "skill_name": "place_in_slot",
+              "params": {
+                "target_slot": "$fallback_slot",
+                "frame_id": "rack:BufferZone"
+              },
+              "preconditions": [
+                {
+                  "predicate": "slot_empty",
+                  "args": { "slot_id": "$fallback_slot" },
+                  "negated": false
+                }
+              ],
+              "effects": [
+                {
+                  "predicate": "slot_occupied",
+                  "args": { "slot_id": "$fallback_slot" },
+                  "negated": false
+                }
+              ],
+              "execution_status": "pending",
+              "verification_evidence": null,
+              "dependencies": {
+                "d_intent": [
+                  {
+                    "instruction_id": "instr_buffer_slot",
+                    "instruction_version": 1,
+                    "scope_id": "scope_batch_01",
+                    "constraint_hash": "h_buffer_v1"
+                  }
+                ],
+                "d_binding": [
+                  {
+                    "role_var": "$fallback_slot",
+                    "instruction_id": "instr_buffer_slot",
+                    "binding_type": "slot_role",
+                    "selection_policy": "none",
+                    "candidate_set_spec": "BufferZone.slots",
+                    "ordering_key": "none",
+                    "bound_entity_id": "BufferZone.BUF1"
+                  }
+                ],
+                "d_geometry": [
+                  {
+                    "frame_id": "rack:BufferZone",
+                    "frame_pose_hash": "pose_buffer_v0",
+                    "target_pose_in_frame": {
+                      "position": [0.0, 0.0, 0.04],
+                      "quat_xyzw": [0.0, 0.0, 0.0, 1.0]
+                    },
+                    "swept_corridor_aabb": {
+                      "aabb_min": [-0.1, -0.35, 0.02],
+                      "aabb_max": [0.2, -0.1, 0.25]
+                    },
+                    "avoid_zone_ids": []
+                  }
+                ],
+                "d_state": [
+                  {
+                    "predicate": "slot_empty",
+                    "region_or_entity": "BufferZone.BUF1",
+                    "expected_value": true,
+                    "required_source": "simulated"
+                  }
+                ],
+                "footprint_complete": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

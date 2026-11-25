@@ -1,0 +1,48 @@
+% Auto-generated from unified pilot experiment logs (zero fabricated entries)
+\begin{table}[t]
+\centering
+\caption{Preliminary 1D \texttt{grasp\_height} Sensitivity Sweep (Single Tube, Single Target Slot)}\label{tab:pilot_sweep}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}c c c c l c c@{}}
+\toprule
+\texttt{grasp\_height} (mm) & Approach OK? & Tube Slipped? & Stable Insert? & \texttt{failed\_stage} & \texttt{sim\_count} & \texttt{human\_time} (s) \\
+\midrule
+45.0 & No & No & No & \texttt{approach} & 1 & 0.0 \\
+55.0 & Yes & No & No & \texttt{insert} & 1 & 0.0 \\
+60.0 & Yes & No & No & \texttt{insert} & 1 & 0.0 \\
+62.5 & Yes & Yes & No & \texttt{transport} & 1 & 0.0 \\
+65.0 & Yes & No & Yes & \texttt{none} & 1 & 0.0 \\
+75.0 & Yes & No & No & \texttt{insert} & 1 & 0.0 \\
+85.0 & Yes & No & Yes & \texttt{none} & 1 & 0.0 \\
+95.0 & Yes & No & Yes & \texttt{none} & 1 & 0.0 \\
+105.0 & Yes & No & Yes & \texttt{none} & 1 & 0.0 \\
+114.7 & Yes & No & Yes & \texttt{none} & 1 & 0.0 \\
+115.0 & Yes & No & Yes & \texttt{none} & 1 & 0.0 \\
+125.0 & Yes & No & Yes & \texttt{none} & 1 & 0.0 \\
+130.0 & Yes & No & Yes & \texttt{none} & 1 & 0.0 \\
+132.5 & Yes & Yes & No & \texttt{grasp} & 1 & 0.0 \\
+135.0 & Yes & Yes & No & \texttt{grasp} & 1 & 0.0 \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Derived sensitivity margin $\Delta h_{\text{sens}}$:} [65.0, 130.0] mm (width = 65.0 mm, nearest fail gap = 2.5 mm)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Physical Magnitude Comparison: WebAR Oblique-Camera Pointing Bias ($\delta_{\text{click}}$) vs.\ Grasp Sensitivity ($\Delta h_{\text{sens}}$)}\label{tab:pilot_magnitude}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l c c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+Measurement Item & Trials ($N$) & Mean Error / Margin (mm) & Std / Range (mm) & Pilot Status / Action Note \\
+\midrule
+Oblique-cam pointing $\delta_{\text{click}}$ & 0 & [Pending] & [Pending] & Empty graduated tube ($|\hat{h}_{\text{sys}} - h_{\text{true}}|$) \\
+Recovery: \texttt{realign} vs.\ \texttt{repick} & 0 & [Pending] & [Pending] & Camera re-alignment vs.\ WebAR re-pick \\
+1D grasp sensitivity $\Delta h_{\text{sens}}$ & 15 & 65.00 & [65.0, 130.0] & Succ=8, Fail=7 \\
+\midrule
+Magnitude ratio $\delta_{\text{click}} / \Delta h_{\text{sens}}$ & --- & [Pending] & --- & Assessment: \texttt{insufficient\_data} \\
+\bottomrule
+\end{tabularx}
+\end{table}

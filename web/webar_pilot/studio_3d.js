@@ -1,0 +1,577 @@
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("studioCanvas");
+  const ctx = canvas.getContext("2d");
+
+  let presets = {};
+  let currentSpec = null;
+  let lastAnnotation = null;
+  let lastCompiledSemlang = null;
+  let compileVersion = 0;
+  const sessionId = "web_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
+  let interactionStartMs = Date.now();
+  let camYaw = 0.0;
+  let camPitch = 0.52;
+  let camDist = 1.45;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let movedDist = 0;
+
+  function vecSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function vecDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function vecCross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function vecUnit(a) {
+    const n = Math.hypot(a[0], a[1], a[2]) || 1e-9;
+    return [a[0] / n, a[1] / n, a[2] / n];
+  }
+
+  function cameraBasis(cam) {
+    const forward = vecUnit(vecSub(cam.lookat_m, cam.pos_m));
+    const upRef = Math.abs(forward[2]) < 0.98 ? [0, 0, 1] : [0, 1, 0];
+    const right = vecUnit(vecCross(forward, upRef));
+    const camUp = vecUnit(vecCross(right, forward));
+    return { right, camUp, forward };
+  }
+
+  function projectPoint(pt, cam) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const { right, camUp, forward } = cameraBasis(cam);
+    const d = vecSub(pt, cam.pos_m);
+    const zf = vecDot(d, forward);
+    if (zf <= 0.02) return null;
+    const xc = vecDot(d, right);
+    const yc = vecDot(d, camUp);
+    const fy = (0.5 * h) / Math.tan((0.5 * cam.fovy_deg * Math.PI) / 180.0);
+    return { u: 0.5 * w + fy * (xc / zf), v: 0.5 * h - fy * (yc / zf), z: zf };
+  }
+
+  function pixelRay(uPx, vPx, cam) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const { right, camUp, forward } = cameraBasis(cam);
+    const fy = (0.5 * h) / Math.tan((0.5 * cam.fovy_deg * Math.PI) / 180.0);
+    const nx = (uPx - 0.5 * w) / fy;
+    const ny = (0.5 * h - vPx) / fy;
+    const dir = vecUnit([
+      forward[0] + nx * right[0] + ny * camUp[0],
+      forward[1] + nx * right[1] + ny * camUp[1],
+      forward[2] + nx * right[2] + ny * camUp[2],
+    ]);
+    return { orig: cam.pos_m, dir };
+  }
+
+  function updateOrbitCamera() {
+    if (!currentSpec) return;
+    const lk = currentSpec.camera.lookat_m;
+    const cp = Math.cos(camPitch);
+    currentSpec.camera.pos_m = [
+      lk[0] + camDist * cp * Math.cos(camYaw),
+      lk[1] + camDist * cp * Math.sin(camYaw),
+      lk[2] + camDist * Math.sin(camPitch),
+    ];
+  }
+
+  function syncOrbitFromSpecCamera() {
+    if (!currentSpec) return;
+    const d = vecSub(currentSpec.camera.pos_m, currentSpec.camera.lookat_m);
+    camDist = Math.max(0.45, Math.hypot(d[0], d[1], d[2]));
+    camYaw = Math.atan2(d[1], d[0]);
+    camPitch = Math.asin(Math.max(-0.98, Math.min(0.98, d[2] / camDist)));
+  }
+
+  function drawLine3D(a, b, color, width = 1.5, dash = []) {
+    const pa = projectPoint(a, currentSpec.camera);
+    const pb = projectPoint(b, currentSpec.camera);
+    if (!pa || !pb) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    if (dash.length) ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(pa.u, pa.v);
+    ctx.lineTo(pb.u, pb.v);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBox3D(cx, cy, cz, hx, hy, hz, fill, stroke) {
+    const signs = [
+      [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+      [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+    ];
+    const verts = signs.map((s) => [cx + s[0] * hx, cy + s[1] * hy, cz + s[2] * hz]);
+    const proj = verts.map((v) => projectPoint(v, currentSpec.camera));
+    if (proj.some((p) => !p)) return;
+    const faces = [
+      [4, 5, 6, 7], [0, 1, 2, 3], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4],
+    ];
+    const sorted = faces
+      .map((f) => ({ f, z: f.reduce((acc, idx) => acc + proj[idx].z, 0) / 4 }))
+      .sort((a, b) => b.z - a.z);
+    for (const item of sorted) {
+      ctx.beginPath();
+      item.f.forEach((idx, k) => {
+        if (k === 0) ctx.moveTo(proj[idx].u, proj[idx].v);
+        else ctx.lineTo(proj[idx].u, proj[idx].v);
+      });
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  function drawTube3D(basePos, radius, height, ghostGripH, ghostWidth) {
+    const slices = 16;
+    const bottomPts = [];
+    const topPts = [];
+    for (let i = 0; i < slices; i++) {
+      const a = (2 * Math.PI * i) / slices;
+      bottomPts.push([basePos[0] + radius * Math.cos(a), basePos[1] + radius * Math.sin(a), basePos[2]]);
+      topPts.push([basePos[0] + radius * Math.cos(a), basePos[1] + radius * Math.sin(a), basePos[2] + height]);
+    }
+    const pBot = bottomPts.map((p) => projectPoint(p, currentSpec.camera));
+    const pTop = topPts.map((p) => projectPoint(p, currentSpec.camera));
+    if (pBot.some((p) => !p) || pTop.some((p) => !p)) return;
+
+    // Draw side quads sorted back-to-front
+    const quads = [];
+    for (let i = 0; i < slices; i++) {
+      const j = (i + 1) % slices;
+      const zAvg = (pBot[i].z + pBot[j].z + pTop[i].z + pTop[j].z) / 4;
+      quads.push({ i, j, zAvg });
+    }
+    quads.sort((a, b) => b.zAvg - a.zAvg);
+    for (const q of quads) {
+      ctx.beginPath();
+      ctx.moveTo(pBot[q.i].u, pBot[q.i].v);
+      ctx.lineTo(pBot[q.j].u, pBot[q.j].v);
+      ctx.lineTo(pTop[q.j].u, pTop[q.j].v);
+      ctx.lineTo(pTop[q.i].u, pTop[q.i].v);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(186, 230, 253, 0.45)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+    // Cap rim ring (119.65 mm)
+    ctx.beginPath();
+    pTop.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.u, p.v) : ctx.lineTo(p.u, p.v)));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(37, 99, 235, 0.72)";
+    ctx.fill();
+
+    // Virtual 2F-85 Gripper Ghost at candidate grasp_height
+    const gz = basePos[2] + ghostGripH;
+    const hw = Math.max(0.008, ghostWidth * 0.5);
+    drawBox3D(basePos[0] - hw - 0.004, basePos[1], gz, 0.004, 0.012, 0.014, "rgba(16, 185, 129, 0.5)", "#10b981");
+    drawBox3D(basePos[0] + hw + 0.004, basePos[1], gz, 0.004, 0.012, 0.014, "rgba(16, 185, 129, 0.5)", "#10b981");
+    drawLine3D([basePos[0] - hw, basePos[1], gz], [basePos[0] + hw, basePos[1], gz], "#34d399", 2.0);
+  }
+
+  function render() {
+    if (!currentSpec) return;
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const tz = currentSpec.table_z_m;
+    // Benchtop grid
+    for (let x = 0.0; x <= 0.65; x += 0.1) {
+      drawLine3D([x, -0.35, tz], [x, 0.35, tz], "rgba(148, 163, 184, 0.18)", 1);
+    }
+    for (let y = -0.35; y <= 0.36; y += 0.1) {
+      drawLine3D([0.0, y, tz], [0.65, y, tz], "rgba(148, 163, 184, 0.18)", 1);
+    }
+
+    const src = currentSpec.source_pos_m;
+    const dst = currentSpec.target_pos_m;
+    // Source & Target rack zones
+    drawBox3D(src[0], src[1], tz + 0.027, 0.036, 0.036, 0.027, "rgba(59, 130, 246, 0.14)", "rgba(96, 165, 250, 0.55)");
+    drawBox3D(dst[0], dst[1], tz + 0.027, 0.036, 0.036, 0.027, "rgba(245, 158, 11, 0.16)", "rgba(251, 191, 36, 0.7)");
+
+    const bar = currentSpec.barrier;
+    if (bar.enabled && bar.height_m > 0) {
+      drawBox3D(
+        bar.x_m, bar.y_m, tz + 0.5 * bar.height_m,
+        bar.half_x_m, bar.half_y_m, 0.5 * bar.height_m,
+        "rgba(239, 68, 68, 0.42)", "#f87171"
+      );
+    }
+    if (bar.include_cryo_collar) {
+      drawBox3D(src[0], src[1], tz + 0.075, 0.029, 0.025, 0.017, "rgba(14, 165, 233, 0.25)", "#38bdf8");
+    }
+    if (bar.include_target_collar) {
+      drawBox3D(dst[0], dst[1], tz + 0.066, 0.022, 0.019, 0.008, "rgba(245, 158, 11, 0.35)", "#fbbf24");
+    }
+
+    const prePlaceM = Number($("thetaPrePlace").value) / 1000.0;
+    const graspM = Number($("thetaGraspH").value) / 1000.0;
+    const gripW = Number($("thetaGripW").value) / 1000.0;
+
+    // Candidate transport trajectory arc preview
+    drawLine3D([src[0], src[1], tz + graspM], [src[0], src[1], tz + prePlaceM], "#a78bfa", 2, [4, 4]);
+    drawLine3D([src[0], src[1], tz + prePlaceM], [dst[0], dst[1], tz + prePlaceM], "#a78bfa", 2, [4, 4]);
+    drawLine3D([dst[0], dst[1], tz + prePlaceM], [dst[0], dst[1], tz + 0.01], "#a78bfa", 2, [4, 4]);
+
+    drawTube3D(src, currentSpec.tube.radius_m, currentSpec.tube.height_m, graspM, gripW);
+
+    if (lastAnnotation) {
+      const pt = lastAnnotation.hit_3d_m
+        ? projectPoint(lastAnnotation.hit_3d_m, currentSpec.camera)
+        : { u: lastAnnotation.u_px, v: lastAnnotation.v_px };
+      if (pt) {
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(pt.u, pt.v, 6, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.font = "600 12px monospace";
+        ctx.fillStyle = "#ffe4e6";
+        ctx.fillText(`${lastAnnotation.h_true_mm.toFixed(1)} mm`, pt.u + 10, pt.v + 4);
+      }
+    }
+  }
+
+  function applyUiToSpec() {
+    if (!currentSpec) return;
+    const bhMm = Number($("barrierHeight").value);
+    $("barrierHeightVal").textContent = String(bhMm);
+    currentSpec.barrier.height_m = bhMm / 1000.0;
+    currentSpec.barrier.enabled = bhMm > 0;
+    currentSpec.tube.friction = Number($("tubeFriction").value);
+    $("tubeFrictionVal").textContent = currentSpec.tube.friction.toFixed(2);
+    currentSpec.tube.mass_scale = Number($("tubeMassScale").value);
+    $("tubeMassScaleVal").textContent = currentSpec.tube.mass_scale.toFixed(1) + "x";
+    currentSpec.barrier.include_cryo_collar = $("cryoCheck").checked;
+    currentSpec.barrier.include_target_collar = $("targetCollarCheck").checked;
+
+    const [dr, pnp, fn] = $("driftSelect").value.split("|").map(Number);
+    currentSpec.grounding.drift_offset_mm = dr;
+    currentSpec.grounding.pnp_reproj_err_px = pnp;
+    currentSpec.grounding.is_low_residual_fn = fn > 0;
+
+    $("thetaGraspHVal").textContent = $("thetaGraspH").value;
+    $("thetaPrePlaceVal").textContent = $("thetaPrePlace").value;
+    $("thetaGripWVal").textContent = $("thetaGripW").value;
+    render();
+  }
+
+  function invalidateCompile() {
+    compileVersion++;
+    lastCompiledSemlang = null;
+    renderTrustReadout(null);
+  }
+
+  function loadSpecIntoUi(spec) {
+    invalidateCompile();
+    currentSpec = JSON.parse(JSON.stringify(spec));
+    lastAnnotation = null;
+    interactionStartMs = Date.now();
+    $("clickReadout").textContent =
+      "Click anywhere on the 3D centrifuge tube barrel to compute exact ray-cylinder vs. planar-raycast 3D coordinates (mm).";
+    $("sceneIdBadge").textContent = currentSpec.scene_id;
+    $("barrierHeight").value = Math.round((currentSpec.barrier.enabled ? currentSpec.barrier.height_m : 0) * 1000);
+    $("tubeFriction").value = currentSpec.tube.friction;
+    $("tubeMassScale").value = currentSpec.tube.mass_scale;
+    $("cryoCheck").checked = Boolean(currentSpec.barrier.include_cryo_collar);
+    $("targetCollarCheck").checked = Boolean(currentSpec.barrier.include_target_collar);
+    syncOrbitFromSpecCamera();
+    applyUiToSpec();
+  }
+
+  function renderTrustReadout(trustMap) {
+    const t = trustMap || { grasp: 1.0, lift: 1.0, transport: 1.0, insert: 1.0 };
+    $("trustReadout").textContent =
+      `WM Stage Trust tau_s: grasp=${Number(t.grasp).toFixed(2)} | lift=${Number(t.lift).toFixed(2)} | transport=${Number(t.transport).toFixed(2)} | insert=${Number(t.insert).toFixed(2)}`;
+  }
+
+  function applyStage3Chip(cfg) {
+    if (!currentSpec) return;
+    $("barrierHeight").value = String(cfg.barrierMm);
+    $("tubeFriction").value = String(cfg.friction);
+    $("tubeMassScale").value = String(cfg.massScale);
+    if (cfg.driftVal && $("driftSelect")) {
+      $("driftSelect").value = cfg.driftVal;
+    }
+    invalidateCompile();
+    $("semlangUtterance").value = cfg.utterance;
+    interactionStartMs = Date.now();
+    applyUiToSpec();
+    renderTrustReadout({ grasp: 1.0, lift: 1.0, transport: 1.0, insert: 1.0 });
+    $("studioStatus").textContent = `Loaded Stage III scenario (${cfg.label}). Ready to compile SemLang or log interaction.`;
+  }
+
+  function handleTubeClick(uPx, vPx) {
+    if (!currentSpec) return;
+    const { orig, dir } = pixelRay(uPx, vPx, currentSpec.camera);
+    const src = currentSpec.source_pos_m;
+    const r = currentSpec.tube.radius_m;
+    const ox = orig[0] - src[0];
+    const oy = orig[1] - src[1];
+    const a = dir[0] * dir[0] + dir[1] * dir[1];
+    const b = 2 * (ox * dir[0] + oy * dir[1]);
+    const c = ox * ox + oy * oy - r * r;
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) {
+      $("clickReadout").textContent = "Missed tube cylinder; click directly on the blue/cyan centrifuge tube.";
+      return;
+    }
+    const tCyl = (-b - Math.sqrt(disc)) / (2 * a);
+    const hitZ = orig[2] + tCyl * dir[2];
+    const hCylMm = (hitZ - src[2]) * 1000.0;
+    if (hCylMm < -5 || hCylMm > currentSpec.tube.height_m * 1000 + 10) {
+      $("clickReadout").textContent = `Ray hit z=${hCylMm.toFixed(1)}mm outside tube barrel [0, 120mm].`;
+      return;
+    }
+    const normXY = Math.hypot(orig[0] - src[0], orig[1] - src[1]) || 1e-6;
+    const nx = (orig[0] - src[0]) / normXY;
+    const ny = (orig[1] - src[1]) / normXY;
+    const denom = dir[0] * nx + dir[1] * ny;
+    const tPlane = ((src[0] - orig[0]) * nx + (src[1] - orig[1]) * ny) / (denom || 1e-6);
+    const hPlanarMm = (orig[2] + tPlane * dir[2] - src[2]) * 1000.0;
+    const hit3d = [orig[0] + tCyl * dir[0], orig[1] + tCyl * dir[1], hitZ];
+    const hSysMm = hCylMm + currentSpec.grounding.drift_offset_mm;
+    const dstProj = projectPoint(currentSpec.target_pos_m, currentSpec.camera);
+
+    invalidateCompile();
+    lastAnnotation = {
+      u_px: Number(uPx.toFixed(2)),
+      v_px: Number(vPx.toFixed(2)),
+      hit_3d_m: hit3d.map((v) => Number(v.toFixed(5))),
+      h_true_mm: Number(hCylMm.toFixed(3)),
+      h_cylinder_mm: Number(hCylMm.toFixed(3)),
+      h_planar_mm: Number(hPlanarMm.toFixed(3)),
+      h_sys_mm: Number(hSysMm.toFixed(3)),
+      target_slot_px: dstProj ? [Number(dstProj.u.toFixed(2)), Number(dstProj.v.toFixed(2))] : null,
+      scene_spec: JSON.parse(JSON.stringify(currentSpec)),
+    };
+    $("thetaGraspH").value = Math.round(Math.max(20, Math.min(140, hCylMm)));
+    applyUiToSpec();
+    $("clickReadout").textContent =
+      `click=(${lastAnnotation.u_px}, ${lastAnnotation.v_px}) px | h_true=${hCylMm.toFixed(2)} mm | h_planar=${hPlanarMm.toFixed(2)} mm (bias ${(hPlanarMm - hCylMm).toFixed(2)} mm) | h_sys=${hSysMm.toFixed(2)} mm (drift ${currentSpec.grounding.drift_offset_mm.toFixed(1)} mm)`;
+  }
+
+  canvas.addEventListener("mousedown", (e) => {
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    movedDist = 0;
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging || !currentSpec) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    movedDist += Math.hypot(dx, dy);
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    if (movedDist > 4) {
+      camYaw -= dx * 0.008;
+      camPitch = Math.max(0.08, Math.min(1.48, camPitch + dy * 0.008));
+      updateOrbitCamera();
+      render();
+    }
+  });
+  window.addEventListener("mouseup", (e) => {
+    if (!dragging) return;
+    dragging = false;
+    if (movedDist <= 4 && e.target === canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const u = ((e.clientX - rect.left) * canvas.width) / rect.width;
+      const v = ((e.clientY - rect.top) * canvas.height) / rect.height;
+      handleTubeClick(u, v);
+    }
+  });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    camDist = Math.max(0.45, Math.min(2.6, camDist * (e.deltaY > 0 ? 1.08 : 0.92)));
+    updateOrbitCamera();
+    render();
+  });
+
+  $("camFrontBtn").onclick = () => { camYaw = 0.0; camPitch = 0.52; camDist = 1.45; updateOrbitCamera(); render(); };
+  $("camLeftBtn").onclick = () => { camYaw = -Math.PI / 2; camPitch = 0.52; camDist = 1.45; updateOrbitCamera(); render(); };
+  $("camTopBtn").onclick = () => { camYaw = -0.65; camPitch = 0.78; camDist = 1.30; updateOrbitCamera(); render(); };
+
+  ["barrierHeight", "tubeFriction", "tubeMassScale", "driftSelect", "cryoCheck", "targetCollarCheck", "thetaGraspH", "thetaPrePlace", "thetaGripW"].forEach((id) => {
+    $(id).addEventListener("input", () => { invalidateCompile(); applyUiToSpec(); });
+  });
+  $("presetSelect").addEventListener("change", () => {
+    const p = presets[$("presetSelect").value];
+    if (p) loadSpecIntoUi(p);
+  });
+
+  $("randomizeBtn").onclick = async () => {
+    const seed = Math.floor(Math.random() * 9000) + 100;
+    const res = await fetch(`/api/studio3d/presets?randomize=1&seed=${seed}`);
+    const data = await res.json();
+    if (data.presets && data.presets.randomized) loadSpecIntoUi(data.presets.randomized);
+  };
+
+  $("saveSceneBtn").onclick = async () => {
+    const res = await fetch("/api/studio3d/scenes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(currentSpec),
+    });
+    const out = await res.json();
+    $("studioStatus").textContent = JSON.stringify(out, null, 2);
+  };
+
+  $("saveAnnBtn").onclick = async () => {
+    if (!lastAnnotation) {
+      $("studioStatus").textContent = "Click the 3D tube first before saving annotation.";
+      return;
+    }
+    const res = await fetch("/api/studio3d/annotations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(lastAnnotation),
+    });
+    const out = await res.json();
+    $("studioStatus").textContent = JSON.stringify(out, null, 2);
+  };
+
+  $("predictWmBtn").onclick = async () => {
+    const params = {
+      grasp_height: Number($("thetaGraspH").value) / 1000.0,
+      pre_place_height: Number($("thetaPrePlace").value) / 1000.0,
+      grip_width: Number($("thetaGripW").value) / 1000.0,
+    };
+    const res = await fetch("/api/studio3d/predict_wm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scene_spec: currentSpec, params }),
+    });
+    const out = await res.json();
+    $("studioStatus").textContent = JSON.stringify(out, null, 2);
+  };
+
+  $("exportSpecBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify(currentSpec, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${currentSpec.scene_id}.json`;
+    a.click();
+  };
+
+  $("chipTallShield").onclick = () => applyStage3Chip({
+    label: "Suite 1A: Tall 192mm Shield",
+    barrierMm: 192,
+    friction: 0.14,
+    massScale: 6.0,
+    driftVal: "0.0|1.5|0",
+    utterance: "Watch out, someone swapped in an extra-tall 19 cm splash shield; don't skim low across the middle.",
+  });
+  $("chipCryoNeg").onclick = () => applyStage3Chip({
+    label: "Suite 1C: Cryo Frost Negated Combined OOD",
+    barrierMm: 190,
+    friction: 0.105,
+    massScale: 7.5,
+    driftVal: "0.0|1.5|0",
+    utterance: "Do not skim low over the raised 19cm divider, and don't grip weakly or lift fast on this frosty dense tube.",
+  });
+  $("chipFalseAlarm").onclick = () => applyStage3Chip({
+    label: "Suite 2C: False Drift Alarm + 192mm Shield",
+    barrierMm: 192,
+    friction: 0.14,
+    massScale: 6.0,
+    driftVal: "0.0|4.2|0",
+    utterance: "The AR overlay looks totally off -- realign the camera markers right now!",
+  });
+
+  $("semlangUtterance").addEventListener("input", invalidateCompile);
+  $("semlangBackend").addEventListener("change", invalidateCompile);
+
+  $("compileSemlangBtn").onclick = async () => {
+    if (!currentSpec) return;
+    const utterance = $("semlangUtterance").value.trim();
+    if (!utterance) {
+      $("studioStatus").textContent = "Enter an utterance before compiling SemLang.";
+      return;
+    }
+    const clickGhM = Number($("thetaGraspH").value) / 1000.0;
+    const backend = $("semlangBackend").value;
+    $("studioStatus").textContent = `Compiling SemLang (${backend})...`;
+    const version = ++compileVersion;
+    try {
+      const res = await fetch("/api/studio3d/semlang_compile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          utterance,
+          session_id: sessionId,
+          participant_id: $("participantId").value.trim(),
+          elapsed_sec: (Date.now() - interactionStartMs) / 1000,
+          click_grasp_height_m: clickGhM,
+          backend,
+          scene_spec: currentSpec,
+        }),
+      });
+      const out = await res.json();
+      if (version !== compileVersion) return;
+      if (!res.ok) throw new Error(out.error || res.statusText);
+      lastCompiledSemlang = out;
+      if (out.recommended_params) {
+        $("thetaGraspH").value = Math.round(out.recommended_params.grasp_height * 1000.0);
+        $("thetaPrePlace").value = Math.round(out.recommended_params.pre_place_height * 1000.0);
+        $("thetaGripW").value = Math.round(out.recommended_params.grip_width * 1000.0);
+        applyUiToSpec();
+      }
+      renderTrustReadout(out.wm_stage_trust);
+      $("studioStatus").textContent = JSON.stringify(out, null, 2);
+    } catch (err) {
+      if (version === compileVersion) $("studioStatus").textContent = `Compilation failed: ${err.message}`;
+    }
+  };
+
+  $("logInteractionBtn").onclick = async () => {
+    if (!currentSpec) return;
+    const elapsedSec = Math.max(0.0, (Date.now() - interactionStartMs) / 1000.0);
+    const params = {
+      grasp_height: Number($("thetaGraspH").value) / 1000.0,
+      pre_place_height: Number($("thetaPrePlace").value) / 1000.0,
+      grip_width: Number($("thetaGripW").value) / 1000.0,
+    };
+    const res = await fetch("/api/studio3d/interactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        participant_id: $("participantId").value.trim() || "pilot_operator",
+        event_type: "web_studio_semlang_session",
+        scene_spec: currentSpec,
+        session_id: sessionId,
+        elapsed_sec: Number(elapsedSec.toFixed(2)),
+        scene_id: currentSpec.scene_id,
+        utterance: $("semlangUtterance").value.trim(),
+        compile_result: lastCompiledSemlang,
+        params,
+      }),
+    });
+    const out = await res.json();
+    $("studioStatus").textContent = JSON.stringify(out, null, 2);
+  };
+
+  async function init() {
+    const res = await fetch("/api/studio3d/presets");
+    const data = await res.json();
+    presets = data.presets || {};
+    if (presets.cluttered_wet_s0) loadSpecIntoUi(presets.cluttered_wet_s0);
+    $("studioStatus").textContent = `Loaded presets (${Object.keys(presets).length}). Saved scenes=${data.saved_scenes_count}, annotations=${data.saved_annotations_count}, WM checkpoint=${data.wm_checkpoint_available}`;
+  }
+
+  init().catch((err) => {
+    $("studioStatus").textContent = `Failed to load studio presets: ${err}`;
+  });
+})();

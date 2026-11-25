@@ -1,0 +1,32 @@
+% Isolated Stage III manuscript section draft (Springer sn-jnl compatible).
+% Kept strictly separate from frozen Stage I paper/latex/main.tex.
+\subsection{Stage III: Semantic Action Compilation, Spoken Conflict Verification, and Impact-Aware OOD Reshaping}\label{sec:stage_iii}
+
+While Stage~II demonstrated that equipping the optimizer with a 4-stage physics world model lifts structured baselines near ceiling under in-distribution single perturbations, three real-world WebAR failure regimes exceed static threshold rules: (i) free-form operator language containing negations and indirect physical descriptions (\texttt{Suite~1}), (ii) spoken operator feedback that conflicts with contact sensors or misdiagnoses fiducial residuals (\texttt{Suite~2}), and (iii) unannounced physical shifts outside world-model training support under zero follow-up queries (\texttt{Suite~3}, $H=0$). Following a decoupled planning-and-grounding architecture, we assign \texttt{qwen38} three non-substitutable roles---a Semantic Language-to-Physics Compiler (\texttt{SemLang}), a 50~Hz-verified conflict arbiter, and an Interaction-to-Impact world-model mismatch agent that selectively discounts mismatched stage trust weights $\tau_s \in [0.1, 1.0]$ and previews counterfactual 7D bounding boxes before MuJoCo evaluation.
+
+\begin{table}[t]
+\centering
+\caption{Stage~III Controlled Real-Physics Evaluation Across $n=54$ Episodes per Track ($18$ per Suite across $6$ Held-Out Layouts $\times 3$ Regimes, $B=12$).}\label{tab:stage_iii_master}
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+Suite & Method & Succ. & First-Succ. & Cap@13 & Fisher $p$ vs.\ Ours \\
+\midrule
+Suite 1: SemLang ($H=0$) & Regex Keyword + WM & 5/18 (27.8\%) & 8.60 & 11.78 & $7.416e-06$ \\
+Suite 1: SemLang ($H=0$) & No-Lang Click + WM & 9/18 (50.0\%) & 6.44 & 9.72 & $1.033e-03$ \\
+Suite 1: SemLang ($H=0$) & \textbf{Qwen SemLang + Trust WM} & \textbf{18/18 (100.0\%)} & \textbf{4.33} & \textbf{4.33} & --- \\
+\midrule
+Suite 2: Conflict ($H=2$) & Rule + 4-Stage WM & 10/18 (55.6\%) & 5.90 & 9.06 & $1.777e-02$ \\
+Suite 2: Conflict ($H=2$) & Naive Qwen (No 50~Hz/WM) & 10/18 (55.6\%) & 5.20 & 8.67 & $1.777e-02$ \\
+Suite 2: Conflict ($H=2$) & \textbf{Qwen Verified + WM} & \textbf{17/18 (94.4\%)} & \textbf{5.12} & \textbf{5.56} & --- \\
+\midrule
+Suite 3: OOD Shift ($H=0$) & Stage~I Rule ($H=0$) & 3/18 (16.7\%) & 5.67 & 11.78 & $4.062e-06$ \\
+Suite 3: OOD Shift ($H=0$) & Static 4-Stage WM ($H=0$) & 11/18 (61.1\%) & 4.73 & 7.94 & $4.075e-02$ \\
+Suite 3: OOD Shift ($H=0$) & \textbf{Qwen Impact-Aware WM} & \textbf{17/18 (94.4\%)} & 4.88 & \textbf{5.33} & --- \\
+\midrule
+\textbf{Pooled ($n=54$)} & Matched Rule / Static WM & 30/54 (55.6\%) & 5.63 & 8.91 & $6.078e-07$ \\
+\textbf{Pooled ($n=54$)} & \textbf{Full Stage~III Qwen Agent} & \textbf{52/54 (96.3\%)} & \textbf{4.77} & \textbf{5.07} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across all $n=54$ Stage~III episodes (Table~\ref{tab:stage_iii_master}), upgrading Qwen from a scalar two-choice switch to semantic compilation, multimodal telemetry cross-verification, and OOD impact hypothesis search raises overall task success from $30/54$ ($55.6\%$) for matched non-LLM world-model baselines (and $18/54$, $33.3\%$, for keyword/naive/rule ablations) to \textbf{52/54 (96.3\%)} (two-sided Fisher $p = 6.078e-07$; Mann--Whitney on capped solution round $p = 1.010e-05$), with \textbf{85/85 schema-valid live Qwen API calls (0 fallbacks, 0 API errors, 0 downgrades)}. Every individual suite independently achieves statistical significance ($p < 0.05$).

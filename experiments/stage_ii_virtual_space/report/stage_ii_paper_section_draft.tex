@@ -1,0 +1,40 @@
+% Isolated Stage II manuscript extension draft (Springer sn-jnl compatible).
+% NOTE: Kept separate from Stage I's frozen paper/latex/main.tex.
+\subsection{Stage II: Four-Stage Physics World Model, Parallax Grounding, and Multi-Seed Agentic Validation}\label{sec:stage_ii}
+
+\subsubsection{Four-Stage Structured World Model and Oblique 2D-to-3D Grounding}
+To eliminate brittle trial-and-error search on unseen workbench layouts, we augment the diagnostic agent with two learned virtual-space tools trained over 3000 coupled MuJoCo rollouts and 2400 oblique WebAR click images (with strictly empty OOD seed overlap):
+\begin{enumerate}
+    \item \textbf{Four-Stage Structured World Model}: An ensemble ($K=5$) factorizing \texttt{grasp} $\rightarrow$ \texttt{lift} $\rightarrow$ \texttt{transport} $\rightarrow$ \texttt{insert} achieves $0.8892$ OOD joint PoF AUROC ($0.9523$ transport, $0.9287$ lift) while reducing out-of-distribution stage margin MAE by $5.4\times$ on lift ($0.1828$ vs.\ $0.9892$) and $4.6\times$ on transport ($0.2309$ vs.\ $1.0563$) relative to a non-factorized scalar surrogate ablation (\texttt{scalar\_wm}). Vectorized NumPy batching screens $512$ counterfactual parameters in $247\text{ ms}$ ($65.5\times$ speedup).
+    \item \textbf{PnP-Dropout 2D-to-3D Grounding Network}: Retraining \texttt{DualHeadGroundingNet} with PnP-channel dropout ($p=0.45$) and $3\times$ false-negative loss weighting lowers OOD grasp-height MAE from $9.413\text{ mm}$ (oblique planar raycast) to $6.300\text{ mm}$ ($-33.1\%$; $-45.3\%$ on validation, $9.955 \rightarrow 5.443\text{ mm}$) while raising low-PnP false-negative drift recall from $0.000$ to $1.000$ ($36/36$ on OOD test; $0.963$ on validation, Fig.~\ref{fig:stage_ii_vision}).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Stage II Closed-Loop OOD Ablations Across Multi-Seed Misleading ($n=18$), Hidden Calibration Drift ($n=18$, $+26\text{ mm}$ / $\text{PnP}=1.6\text{ mm}$), Bio-Lab Props ($n=6$), and E2E Vision$\rightarrow$WM ($n=6$).}\label{tab:stage_ii_master}
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+Suite & Method & Succ. & First-Succ. & REALIGN & Queries \\
+\midrule
+Misleading ($n=18$) & Stage I Rule & 14/18 & 7.00 & 0/18 & 30 \\
+Misleading ($n=18$) & Scalar WM (Rule) & 18/18 & 4.22 & 0/18 & 25 \\
+Misleading ($n=18$) & 4-Stage WM (Rule) & \textbf{18/18} & \textbf{4.00} & 0/18 & 27 \\
+\midrule
+Hidden Drift ($n=18$) & Stage I Rule & 3/18 & 5.67 & 0/18 & 33 \\
+Hidden Drift ($n=18$) & Scalar WM (Rule) & 17/18 & 8.88 & 0/18 & 36 \\
+Hidden Drift ($n=18$) & 4-Stage WM (Rule) & 12/18 & \textbf{4.67} & 12/18 & 33 \\
+Hidden Drift ($n=18$) & Agentic Qwen + 4-Stage WM & \textbf{16/18} & 6.19 & \textbf{15/18} & 36 \\
+\midrule
+Bio-Lab Props ($n=6$) & Stage I Rule & 3/6 & 4.33 & 0/6 & 8 \\
+Bio-Lab Props ($n=6$) & 4-Stage WM (Rule) & \textbf{4/6} & \textbf{3.75} & 0/6 & 10 \\
+\midrule
+E2E Vision$\rightarrow$WM ($n=6$) & Stage I Rule & 2/6 & 2.50 & 0/6 & 9 \\
+E2E Vision$\rightarrow$WM ($n=6$) & Scalar WM (Rule) & 6/6 & 3.33 & 4/6 & 7 \\
+E2E Vision$\rightarrow$WM ($n=6$) & 4-Stage WM (Rule) & 6/6 & 4.83 & 6/6 & 9 \\
+E2E Vision$\rightarrow$WM ($n=6$) & Agentic Qwen + 4-Stage WM & \textbf{6/6} & 3.83 & 4/6 & 8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Rule Ablation vs.\ Agentic Qwen Under Rim-Grazing Drift and End-to-End Vision}
+Across $24$ calibrated single-seed layouts (\texttt{ml6} and \texttt{100+}), the four-stage world model lifts Stage~I success from $13/24$ ($54.2\%$) to $24/24$ ($100.0\%$, two-sided Fisher $p = 2.209e-04$). On the $n=18$ multi-seed hidden calibration drift suite (Table~\ref{tab:stage_ii_master}), Stage~I solves only 3/18 ($16.7\%$, $0/18$ realigns), and the un-factored \texttt{scalar\_wm} solves 17/18 via slow blind search ($8.88$ trials, $0/18$ realigns). Removing the LLM coordinator (\texttt{rule\_stage\_wm}) achieves 12/18 ($66.7\%$, $12/18$ realigns, $4.67$ trials, Mann--Whitney $p=0.0001$ vs.\ scalar), collapsing to $0/6$ on optimization seed $1$ when gripper parameters graze the cryo-collar rim ($>15\text{ N}$ contact masking the air-grasp surprise threshold). By invoking post-\texttt{REPICK} same-stage causal falsification over live 50~Hz telemetry, the full \texttt{Agentic Qwen + 4-Stage WM} system recovers $4/6$ on seed~$1$ and reaches \textbf{16/18 ($88.9\%$, $15/18$ realigns)} ($p = 2.969e-05$ vs.\ Stage~I rule). On the end-to-end rendered vision benchmark (\texttt{e2e\_vision\_wm}), live Qwen avoids unnecessary \texttt{REALIGN} on $2/3$ drift-free slots with neural false-positive residuals while catching $3/3$ true drifts, solving $6/6$ layouts faster than rule-based world-model scheduling ($3.83$ vs.\ $4.83$ mean trials), with \textbf{54/54 schema-valid Qwen calls (0 fallbacks, 0 API errors)} across all LLM evaluations.

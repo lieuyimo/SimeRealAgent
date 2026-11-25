@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vr-webar.local/schemas/skill_params_and_eval.schema.json",
+  "title": "WebAR 7D Robot Skill Parameters & Black-Box Evaluation Schema",
+  "description": "Schema for 4-stage manipulation tasks, 7-dimensional continuous skill parameter vectors, task contexts, and black-box simulation results.",
+  "type": "object",
+  "$defs": {
+    "StageName": {
+      "type": "string",
+      "enum": ["grasp", "lift", "transport", "insert"]
+    },
+    "SkillParams7D": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grasp_height",
+        "approach_offset",
+        "grip_width",
+        "lift_speed",
+        "pre_place_height",
+        "insert_speed",
+        "release_height"
+      ],
+      "properties": {
+        "grasp_height": { "type": "number", "minimum": 0.02, "maximum": 0.14 },
+        "approach_offset": { "type": "number", "minimum": 0.02, "maximum": 0.16 },
+        "grip_width": { "type": "number", "minimum": 0.012, "maximum": 0.055 },
+        "lift_speed": { "type": "number", "minimum": 0.05, "maximum": 0.6 },
+        "pre_place_height": { "type": "number", "minimum": 0.03, "maximum": 0.22 },
+        "insert_speed": { "type": "number", "minimum": 0.02, "maximum": 0.45 },
+        "release_height": { "type": "number", "minimum": 0.002, "maximum": 0.05 }
+      }
+    },
+    "TaskContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "tube_diameter_m",
+        "tube_height_m",
+        "tube_mass_kg",
+        "com_height_m",
+        "surface_friction",
+        "rack_height_m",
+        "slot_clearance_mm",
+        "obstacle_height_m",
+        "obstacle_lateral_gap_m",
+        "rack_offset_xyz"
+      ],
+      "properties": {
+        "task_id": { "type": "string", "minLength": 1 },
+        "tube_diameter_m": { "type": "number", "exclusiveMinimum": 0 },
+        "tube_height_m": { "type": "number", "exclusiveMinimum": 0 },
+        "tube_mass_kg": { "type": "number", "exclusiveMinimum": 0 },
+        "com_height_m": { "type": "number", "exclusiveMinimum": 0 },
+        "surface_friction": { "type": "number", "exclusiveMinimum": 0 },
+        "rack_height_m": { "type": "number", "minimum": 0 },
+        "slot_clearance_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "obstacle_height_m": { "type": "number", "minimum": 0 },
+        "obstacle_lateral_gap_m": { "type": "number", "minimum": 0 },
+        "rack_offset_xyz": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "SkillEvalResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "params",
+        "success",
+        "failed_stage",
+        "dropped",
+        "collided",
+        "max_tilt_rad",
+        "pos_error_m",
+        "exec_time_sec",
+        "stage_margins",
+        "objective_score",
+        "sim_ms",
+        "is_verification"
+      ],
+      "properties": {
+        "params": { "$ref": "#/$defs/SkillParams7D" },
+        "success": { "type": "boolean" },
+        "failed_stage": {
+          "oneOf": [{ "$ref": "#/$defs/StageName" }, { "type": "null" }]
+        },
+        "dropped": { "type": "boolean" },
+        "collided": { "type": "boolean" },
+        "max_tilt_rad": { "type": "number", "minimum": 0 },
+        "pos_error_m": { "type": "number", "minimum": 0 },
+        "exec_time_sec": { "type": "number", "minimum": 0 },
+        "stage_margins": {
+          "type": "object",
+          "required": ["grasp", "lift", "transport", "insert"],
+          "additionalProperties": { "type": "number" }
+        },
+        "objective_score": { "type": "number" },
+        "sim_ms": { "type": "number", "minimum": 0 },
+        "is_verification": { "type": "boolean" },
+        "executed_stages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StageName" }
+        },
+        "runtime_error": {
+          "type": ["string", "null"]
+        }
+      }
+    }
+  },
+  "$ref": "#/$defs/SkillEvalResult"
+}
