@@ -146,3 +146,28 @@ python3 scripts/pack_overleaf.py --latex-dir paper/latex_v3 --output dist/webar_
 PYTHONPATH=src python3 scripts/serve_webar_pilot.py --port 8081
 MUJOCO_GL=egl PYTHONPATH=src third_party/.venv_autobio/bin/python scripts/launch_viser_studio.py --port 8080
 ```
+
+---
+
+## Roadmap & TODO
+
+### A. Short-Term Closure (Studios, Docs & Reproducibility)
+
+- [x] Implement **Human-Readable Belief View** interface layer (4-stage PoF/uncertainty, OOD support warnings, `REALIGN`/`REPICK` counterfactuals & isolated decision logging in [`src/webar_bbo/belief_view.py`](src/webar_bbo/belief_view.py), Web 3D Studio & Viser Studio; commit `ed9d996`).
+- [ ] Wire live `DualHeadGroundingNet` (`vision_grounding_portable.npz`) `vision_pred` into `compute_belief_view` in [`scripts/serve_webar_pilot.py`](scripts/serve_webar_pilot.py) and [`scripts/launch_viser_studio.py`](scripts/launch_viser_studio.py) so hidden low-PnP drift is flagged interactively upon clicking.
+- [ ] Capture live browser ([`web/webar_pilot/studio_3d.html`](web/webar_pilot/studio_3d.html)) and Viser Belief View screenshots/recordings for UI visual verification and figure assets.
+- [ ] Update group-meeting slide deck to **`v3`** (covering Stages I–III + Cap vs. Body pad-contact audit + Belief View) and integrate Belief View design/figures into [`paper/latex_v3/main.tex`](paper/latex_v3/main.tex) when finalized.
+- [ ] Configure a private Git remote backup and archive raw Stage II `pilot_3k_2k` physics JSONL + rendered vision training images alongside [`experiments/stage_ii_virtual_space/datasets/pilot_3k_2k/manifest.json`](experiments/stage_ii_virtual_space/datasets/pilot_3k_2k/manifest.json).
+
+### B. December Compute & Modeling Extensions (RTX 4070)
+
+- [ ] Expand Stage III held-out evaluations to `12–18` independent layouts, benchmark at least one additional LLM comparator beyond `qwen38` with per-decision latency/token tracking, and run Stage III under explicit `body_only` (`<= 82 mm`) hard contact constraints.
+- [ ] External multi-task validation: extend beyond `50 mL` centrifuge tube transfer to additional AutoBio tasks (`third_party/AutoBio/autobio/mani_*.py`) and contact-rich `robosuite` (`NutAssembly` / `Assembly`).
+- [ ] Upgrade **Tesla Reality View model layer**: replace decoupled vision / 20D-feature encoders with a shared scene encoder + lightweight recurrent temporal belief state carried across rollout trials.
+
+### C. *Virtual Reality* Journal Submission Hard Evidence (Deadline: 2027-01-31)
+
+- [ ] Execute real tabletop webcam closed-loop runs (`camera_oblique`, currently `0` trials) using printed [`web/webar_pilot/calibration_sheet_a4.svg`](web/webar_pilot/calibration_sheet_a4.svg), physical vial/rack, and an independent metric ruler to quantify px residual vs. mm height error and real low-PnP false-negative drift cases.
+- [ ] Build **3DGS / SuperSplat** photorealistic benchtop backdrop: record empty physical workstation video $\to$ COLMAP/`gsplat` `.ply` $\to$ SuperSplat floater cleanup/compression (`SOG`/`SPZ`) $\to$ ArUco metric alignment $\to$ overlay Belief View for ecological-validity HRI comparisons.
+- [ ] Conduct multi-participant HRI user study (IRB protocol, counterbalanced Belief View ON vs. OFF and 2D vs. 3DGS conditions, NASA-TLX & trust questionnaires, statistical analysis over `experiments/stage_iii_agentic/interactive_sessions/{web,viser}_studio_sessions.jsonl`; see [`paper/stage_ii_revision_plan.md`](paper/stage_ii_revision_plan.md)).
+- [ ] Finalize manuscript metadata & compliance in [`paper/latex_v3/main.tex`](paper/latex_v3/main.tex): author list, affiliations, grant/funding IDs, ethics/IRB approval statement, CRediT roles, and public/anonymous code & dataset archive URLs.
