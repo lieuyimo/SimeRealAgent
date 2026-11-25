@@ -14,4 +14,4 @@ OpenCV 的棋盘角点留出检查使用真实静态图像。四对图的中位�
 
 目前可讨论的是双证据调度在受控仿真中的表现，以及公开 RGB 影像上空间指示的可收集性。12 月需确定实时 WebAR 的毫米标定方案、同后端交互对照和真实 LLM 基线。正式被试工作按学校流程安排。
 
-[英文初稿](latex/main.tex) · [源码 ZIP](../dist/webar_bbo_overleaf.zip) · [双视角标注图](latex/figures/robocoin_replay.jpg) · [RoboCOIN 汇总](../experiments/offline_video/robocoin_formal10/annotation_summary.json) · [三方法仿真结果](../experiments/remote_webar4070_v2/paired_recovery_3method_summary.json)
+[Stage I 英文初稿](latex/main.tex) · [Stage I 修订 ZIP](../dist/webar_bbo_revised_overleaf.zip) · [Stage I 历史 ZIP](../dist/webar_bbo_overleaf.zip) · [统一 v3 英文稿](latex_v3/main.tex) · [统一 v3 ZIP](../dist/webar_bbo_v3_overleaf.zip) · [双视角标注图](latex/figures/robocoin_replay.jpg) · [RoboCOIN 汇总](../experiments/offline_video/robocoin_formal10/annotation_summary.json) · [三方法仿真结果](../experiments/remote_webar4070_v2/paired_recovery_3method_summary.json)

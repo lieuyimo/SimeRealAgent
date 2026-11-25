@@ -3,60 +3,41 @@
 **面向 WebAR 机器人技能适应的人类引导黑盒优化智能体**
 
 - **Target Journal**: ***Virtual Reality* (Springer Nature)** — Special Issue: *AI Agents and Multi-Agent Systems in VR/AR/MR* (`https://link.springer.com/collections/bieeejgcab`, deadline `2027-01-31`)
-- **Advisor First-Draft Milestone**: `2026-11-30` (Overleaf source + PDF + [paper/progress_memo_1130.md](paper/progress_memo_1130.md))
+- **Frozen Stage I Milestone (`11/30` Advisor Draft)**: `paper/latex/` + `output/pdf/webar_bbo_revised_draft.pdf` + [paper/progress_memo_1130.md](paper/progress_memo_1130.md)
+- **Unified Three-Stage Manuscript (`v3`)**: `paper/latex_v3/` + `output/pdf/webar_bbo_v3.pdf` + `dist/webar_bbo_v3_overleaf.zip`
 - **v1 Archive**: Prior neuro-symbolic task repair baseline preserved at `archive/v1_neuro_symbolic_repair/`
 
 ---
 
-## Core Research Problem & Two-Stage Roadmap
+## Core Research Problem & Three-Stage Architecture
 
-Given a fixed manipulation workflow (`grasp` $\to$ `lift` $\to$ `transport` $\to$ `insert`), an AI agent adapts a **7-dimensional continuous robot skill parameter vector**:
+Given a fixed manipulation workflow (`grasp` $\to$ `lift` $\to$ `transport` $\to$ `insert`) built atop open-source **AutoBio MuJoCo 3.3.0** scenes with a custom 7D skill-parameterization protocol, an AI agent adapts a continuous robot skill parameter vector:
 
 $$\theta = \left( h_{\text{grasp}},\ \Delta_{\text{app}},\ w_{\text{grip}},\ v_{\text{lift}},\ h_{\text{pre}},\ v_{\text{ins}},\ h_{\text{rel}} \right) \in \Theta \subset \mathbb{R}^7$$
 
 through an expensive black-box virtual execution evaluator:
 
-$$\theta \;\longrightarrow\; \text{Sim}(\theta) \;\longrightarrow\; \left( \text{success},\ \text{drop},\ \text{collision},\ \text{tilt},\ e_{\text{pos}},\ t_{\text{exec}},\ \text{stage\_margins} \right)$$
+$$\theta \;\longrightarrow\; \text{Sim}(\theta) \;\longrightarrow\; \left( \text{success},\ \text{failed\_stage},\ \text{drop},\ \text{collision},\ \tau_{\max},\ e_{\text{pos}},\ t_{\text{exec}},\ \{m_s(\theta)\}_{s \in \mathcal{S}} \right)$$
 
-under both a limited simulation trial budget $B$ and a limited human interaction budget $H$.
+under bounded simulation rollout budget $B$ and human interaction budget $H$.
 
-### Stage I — November 30 Advisor Draft Pilot (`1 Tube, 1 Target Slot, 1D grasp_height`)
-- Compare **WebAR oblique-camera pointing error $\delta_{\text{click}}$ (mm)** on a graduated empty tube against **1D grasp-height sensitivity margin $\Delta h_{\text{sens}}$ (mm)** on AutoBio cross-rack tube transfer.
-- Data freeze on **11/28** retaining all executed successes and failures honestly in `experiments/pilot_1130/pilot_trials.{csv,jsonl}`.
+### Stage I (Frozen) — Dual-Evidence Recovery, `overlap80`, and Diagnostic v2
+- Separates spatial grounding residuals ($\delta_{\text{click}}$ / PnP) from four-stage execution margins $\{m_s(\theta)\}$ with stage-owned parameter subspaces, online per-hint reliability revision, VoI-gated `ASK_HUMAN`, and selective `TransferScope` reuse (`1,161` frozen rollouts + `960` ten-seed stress rollouts + `overlap80` / `multilayout6` with live `qwen38` Diagnostic v2 + single-operator RoboCOIN replay + OpenCV planar stereo check).
+- Source & frozen records: `paper/latex/` (frozen), `experiments/pilot_1130/`, `experiments/remote_webar4070_v2/`, `experiments/route_a_validation/`.
 
-### Stage II — December Full Benchmark & User Study
-- Full 7D optimization across 6 tasks, 3 prior regimes, full LLM comparison (`B3_GENERIC_LLM_BBO`), multi-layout repeats, 4 ablations, and formal user evaluation.
+### Stage II (Complete) — Virtual-Space 4-Stage Task-Level World Model & Parallax Vision Grounding
+- Trained on `3,000` coupled virtual-space MuJoCo rollouts and `2,400` oblique click RGB frames (`ood_leakage_seeds = []`) into pure-NumPy/JSON portable artifacts:
+  - **$K=5$ Four-Stage Structured Physics World Model** (`stage_wm_portable.json`): task-level outcome & 50 Hz telemetry surrogate for millisecond counterfactual screening, residual GP warm-starting, and physical surprise drift falsification.
+  - **PnP-Dropout `DualHeadGroundingNet`** (`vision_grounding_portable.npz`): 2D-to-3D oblique cylinder height estimation (`6.300 mm` OOD MAE vs. `9.413 mm` planar raycast) and low-PnP false-negative drift recall (`1.000` vs. `0.000`).
+- Artifacts & reports: `experiments/stage_ii_virtual_space/` (`eval_ood*`, `eval_hidden_drift*`, `eval_biolab_props_ood`, `eval_e2e_vision_wm`, `report/`).
 
-| Date | Writing Milestone | Experiment / Log Milestone |
-| :--- | :--- | :--- |
-| **11/21** | Reorganize manuscript, lock RQ, Flowchart (`fig1`) & Pilot Tables (Tables 4–5) | Unified log schema, CLI (`scripts/log_pilot_trial.py`), empty log init |
-| **11/22–23** | Complete Section 1 (Intro) & Section 2 (Related Work + AutoBio) | AutoBio cross-rack tube transfer reproduction (save trajectory & raw score) |
-| **11/24–25** | Complete Section 4 (Method + single grasp-failure walkthrough) | Fixed-context 1D `grasp_height` sweep $\to$ Table 4 |
-| **11/26–27** | Complete Sections 6, 8, 9 (Design, Discussion, Limitations) | Oblique-camera graduated-tube pointing error + `realign` vs. `repick` |
-| **11/28–30** | Data freeze (11/28), full audit (11/29), Overleaf PDF + 1-page memo (11/30) | Export summary + LaTeX tables via `log_pilot_trial.py summarize` |
-
----
-
-## Pilot Experiment Logging Quick-Start (Zero External Dependencies)
-
-```bash
-# Inspect current pilot trial summary (starts empty at 0 trials)
-PYTHONPATH=src python3 scripts/log_pilot_trial.py summarize
-
-# Log a real AutoBio / simulator 1D grasp_height trial
-PYTHONPATH=src python3 scripts/log_pilot_trial.py add \
-  --trial-id sim_001 --date 2026-11-24 --source-backend autobio_sim \
-  --tube-id tube_01 --target-slot rack_B_s01 --grasp-height-mm 68.0 \
-  --failed-stage none --approach-ok true --tube-slipped false --stable-insert true \
-  --human-time-sec 12.0 --sim-count 1 --action-taken sweep --raw-score 1.0
-
-# Log an oblique-camera graduated-tube pointing measurement
-PYTHONPATH=src python3 scripts/log_pilot_trial.py add \
-  --trial-id cam_001 --date 2026-11-26 --source-backend camera_oblique \
-  --tube-id tube_grad_01 --target-slot rack_B_s01 \
-  --true-height-mm 70.0 --system-est-height-mm 73.4 \
-  --human-time-sec 15.0 --sim-count 0 --action-taken realign
-```
+### Stage III (Complete) — Decoupled Planning-Grounding Upgrade & Interactive 3D Studios
+- Upgrades `qwen38` across three decoupled roles paired with per-stage world-model trust weights $\tau_s \in [0.1, 1.0]$:
+  1. **`SemLangCompiler` (`suite1_semlang`, $H=0$)**: compiles negated and idiomatic operator instructions into stage-scoped 7D priors/bounds and initial $\tau_s$.
+  2. **`SpokenConflictVerifier` (`suite2_spoken_conflict`, $H=2$)**: arbitrates natural-language diagnosis against 50 Hz contact/slip telemetry and WM surprise (`REALIGN`, `APPLY_SPOKEN_REFINEMENT`, `OVERRIDE_WITH_PHYSICAL_REFINEMENT`).
+  3. **`ImpactWorldModelAgent` (`suite3_ood_impact`, $H=0$)**: detects unannounced OOD physics mismatches (tall shields, icy friction, heavy tubes) and scores counterfactual region hypotheses under trust-weighted WM prediction.
+- Delivered alongside interactive **Viser + MuJoCo 3D Studio** (`scripts/launch_viser_studio.py`), **Browser 3D Studio** (`web/webar_pilot/studio_3d.html`), and unified Springer Nature **`v3` manuscript** (`paper/latex_v3/`).
+- Post-v3 physical-contact audit & journal-submission roadmap (real webcam calibration, human-subject evaluation, external `robosuite` benchmark): tracked in [paper/stage_ii_revision_plan.md](paper/stage_ii_revision_plan.md).
 
 ---
 
@@ -65,44 +46,101 @@ PYTHONPATH=src python3 scripts/log_pilot_trial.py add \
 ```text
 VR-webAR/
 ├── README.md
+├── .gitignore
 ├── archive/
-│   └── v1_neuro_symbolic_repair/           # Preserved v1 neuro-symbolic repair code & manuscript
+│   └── v1_neuro_symbolic_repair/           # Preserved v1 neuro-symbolic repair baseline
+├── dist/
+│   ├── webar_bbo_overleaf.zip              # Initial 11/23 Stage I Overleaf archive
+│   ├── webar_bbo_revised_overleaf.zip      # Frozen 11/24 Stage I Overleaf archive
+│   └── webar_bbo_v3_overleaf.zip           # Unified Stages I-III Overleaf archive (v3)
 ├── experiments/
-│   └── pilot_1130/                         # Clean unified 11/21–11/28 pilot logs (CSV + JSONL)
+│   ├── offline_registration/               # OpenCV planar stereo homography check
+│   ├── offline_video/                      # RoboCOIN formal-10 replay & annotations
+│   ├── pilot_1130/                         # Frozen Stage I pilot CSV/JSONL & 1D/7D logs
+│   ├── remote_webar4070_v2/                # Frozen corrected Stage I MuJoCo 7D & paired logs
+│   ├── route_a_validation/                 # Stage I 10-seed, overlap80, Diagnostic v1/v2 & multilayout6
+│   ├── stage_ii_virtual_space/             # Stage II portable WM/vision models, OOD evals & report
+│   └── stage_iii_agentic/                  # Stage III suites 1-3, paired stats, report & interactive logs
+├── output/
+│   ├── pdf/                                # Compiled Stage I & unified v3 manuscript PDFs
+│   ├── stage-iii-4070/                     # Remote live-Qwen Viser & browser E2E verification artifacts
+│   └── video/                              # Screen recordings of Stage III interactive closed loop
 ├── paper/
-│   ├── 01_outline.md                       # v2 outline, central RQ, 11/21–11/30 schedule & H1–H4
-│   ├── progress_memo_1130.md               # 1-page 11/30 advisor progress memo template
-│   └── latex/
-│       ├── main.tex                        # Overleaf-ready Springer Nature Virtual Reality (sn-jnl) manuscript
-│       ├── references.bib                  # All 18 verified BibTeX references (incl. lan2025autobio)
-│       ├── README_SPRINGER.md              # Overleaf upload & compilation instructions
-│       └── figures/
-│           ├── fig1_webar_bbo_loop.tex     # Pure-TikZ Fig. 1: WebAR Agentic BBO system flowchart
-│           └── fig2_stage_credit_and_prior.tex # Pure-TikZ Fig. 2: Stage credit, revision & selective transfer
+│   ├── 01_outline.md                       # v2 outline & H1-H4 hypotheses
+│   ├── plan_20261130.md                    # November first-draft workplan
+│   ├── progress_memo_1130.md               # 1-page 11/30 advisor progress memo
+│   ├── stage_ii_revision_plan.md           # Journal submission revision plan (webcam, HRI, robosuite)
+│   ├── latex/                              # FROZEN Stage I Springer manuscript (main.tex + TikZ/figs)
+│   └── latex_v3/                           # Unified Stages I-III Springer manuscript (main.tex + 10 figs)
+├── presentations/
+│   ├── webar_revision/                     # Stage I revision slide deck sources & renders
+│   └── webar_20261124/                     # Group meeting presentation v2 scripts & outputs
 ├── schemas/
-│   ├── skill_params_and_eval.schema.json   # Draft 2020-12: 7D skill params, TaskContext & SkillEvalResult
-│   ├── spatial_hint_and_trial.schema.json  # Draft 2020-12: WebAR hints, TransferScope & optimization logs
-│   └── pilot_experiment_log.schema.json    # Draft 2020-12: Unified Nov pilot sim & camera log contract
+│   ├── pilot_experiment_log.schema.json
+│   ├── skill_params_and_eval.schema.json
+│   ├── spatial_hint_and_trial.schema.json
+│   └── virtual_scene_spec.schema.json
 ├── scripts/
-│   ├── pack_overleaf.py                    # Packages main.tex, references.bib & figures/*.tex into ZIP
-│   └── log_pilot_trial.py                  # CLI for unified pilot trial init, append, summarize & LaTeX export
+│   ├── audit_draft_1130.py                 # Frozen Stage I LaTeX, data parity & WebAR audit
+│   ├── audit_v3_manuscript.py              # Unified v3 manuscript, Stage I-III parity & Overleaf ZIP audit
+│   ├── analyze_stage_iii_pairs.py          # Exact McNemar & layout-level sign-flip paired stats
+│   ├── launch_viser_studio.py              # Interactive Viser + AutoBio MuJoCo 3D Studio (--smoke supported)
+│   ├── serve_webar_pilot.py                # Browser WebAR + 3D Studio + SemLang/WM HTTP backend
+│   ├── pack_overleaf.py                    # Packages latex/ or latex_v3/ into Overleaf-ready ZIPs
+│   ├── eval_stage_ii_closed_loop.py        # Stage II OOD, hidden drift, CAD props & E2E vision evals
+│   ├── eval_stage_iii_agentic.py           # Stage III Suites 1-3 real MuJoCo + live Qwen runner
+│   └── ...                                 # Stage I-III data collection, training & report scripts
 ├── src/
 │   └── webar_bbo/
 │       ├── __init__.py
-│       ├── protocol.py                     # 7D bounds, 4-stage subspaces, schemas, ABCs & validators
-│       ├── simulator.py                    # Pure-Python 4-stage physics black-box simulator & 6 benchmark tasks
-│       ├── spatial_guidance.py             # Hint-to-prior compilation, reliability revision & transfer filtering
-│       ├── gp_bo.py                        # Pure-stdlib RBF Gaussian Process, Cholesky jitter, EI/PoF
-│       ├── optimizers.py                   # B1–B4, FullAgenticWebARBBOOptimizer, ablations & JSONL logging
-│       └── pilot_log.py                    # Unified Nov pilot trial schema, stats (delta_click vs delta_h) & export
-└── tests/
-    └── test_webar_bbo.py                   # Simulator, GP, guidance, 5-optimizer, transfer, pilot log & LaTeX tests
+│       ├── protocol.py                     # Pure-stdlib 7D bounds, stage subspaces, hints & ABCs
+│       ├── simulator.py                    # Pure-Python diagnostic 4-stage physics surrogate
+│       ├── spatial_guidance.py             # Hint compilation, reliability revision & selective transfer
+│       ├── gp_bo.py                        # Pure-stdlib RBF Gaussian Process, Cholesky jitter & EI/PoF
+│       ├── optimizers.py                   # B1-B4, FullAgenticWebARBBOOptimizer & JSONL logger
+│       ├── pilot_log.py                    # Unified Stage I pilot schema & LaTeX table exporter
+│       ├── autobio_evaluator.py            # Real MuJoCo 3.3.0 AutoBio 7D evaluator + 50 Hz telemetry
+│       ├── diagnostic_agent.py             # Telemetry-grounded Qwen diagnostic coordinator (v1/v2)
+│       ├── virtual_space.py                # Coupled virtual scene sampler, props & synthetic click renderer
+│       ├── world_model.py                  # Pure-NumPy/Python K=5 4-stage WM & surprise detector
+│       ├── vision_grounding.py             # Pure-NumPy PnP-dropout DualHeadGroundingNet inference
+│       ├── wm_optimizer.py                 # Residual GP + WM counterfactual screening + surprise arbitration
+│       └── stage_iii_agent.py              # SemLangCompiler, SpokenConflictVerifier, ImpactWorldModelAgent
+├── tests/
+│   ├── test_webar_bbo.py                   # Core protocol, GP, guidance, transfer & Stage I regression tests
+│   ├── test_stage_ii_world_model.py        # Virtual space, Stage II WM, vision grounding & studio tests
+│   └── test_stage_iii_agentic.py           # Pure-stdlib boundary, Stage III agent, endpoints & smoke tests
+├── third_party/
+│   ├── AutoBio/                            # AutoBio MuJoCo 3.3.0 benchmark scenes & assets (git-ignored)
+│   └── .venv_autobio/                      # Pinned Python 3.12 + mujoco 3.3.0 + numpy + viser env (git-ignored)
+└── web/
+    └── webar_pilot/                        # WebAR calibration UI, RoboCOIN replay & Browser 3D Studio
 ```
 
 ---
 
-## Verification & Overleaf Packaging (Zero External Dependencies)
+## Verification, Manuscript Audits & Interactive Studios
+
+### 1. Pure-Stdlib Core Unit Tests & Manuscript Audits (System Python)
 
 ```bash
-PYTHONPATH=src python3 -m unittest discover -s tests -v && python3 scripts/pack_overleaf.py
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 scripts/audit_draft_1130.py
+PYTHONPATH=src python3 scripts/audit_v3_manuscript.py
+```
+
+### 2. Full NumPy / MuJoCo 3.3.0 / Viser Environment Tests
+
+```bash
+PYTHONPATH=src third_party/.venv_autobio/bin/python -m unittest tests.test_stage_ii_world_model tests.test_stage_iii_agentic -v
+MUJOCO_GL=egl OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  PYTHONPATH=src third_party/.venv_autobio/bin/python scripts/launch_viser_studio.py --smoke
+```
+
+### 3. Overleaf v3 Packaging & Interactive Web/Viser Launchers
+
+```bash
+python3 scripts/pack_overleaf.py --latex-dir paper/latex_v3 --output dist/webar_bbo_v3_overleaf.zip
+PYTHONPATH=src python3 scripts/serve_webar_pilot.py --port 8081
+MUJOCO_GL=egl PYTHONPATH=src third_party/.venv_autobio/bin/python scripts/launch_viser_studio.py --port 8080
 ```

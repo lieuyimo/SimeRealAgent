@@ -1,3 +1,5 @@
+> **文档定位说明（2026-11-25 更新）：** 本文档记录的是 **11/23 拟定的《Virtual Reality》期刊投稿后续修订计划**（聚焦真实桌面 webcam 标定、真人 HRI 被试对照与外部基准扩展，例如 `robosuite`）；请勿与 **11/25 已完成并合入 [`latex_v3/main.tex`](latex_v3/main.tex) 的“Stage II 虚拟空间四阶段世界模型与视觉定位（`experiments/stage_ii_virtual_space/`）”及“Stage III 解耦 Agentic 升级（`experiments/stage_iii_agentic/`）”** 混淆。
+
 # WebAR 论文补证与投稿修订计划
 
 ## 研究主张
