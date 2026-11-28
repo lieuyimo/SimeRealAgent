@@ -102,6 +102,8 @@ class HriRehearsal:
                 "orbit_canvas" if trial["orbit"] else "fixed_canvas"
             )
             started = next((row for row in rows if row["event"] == "start"), None)
+            # Sessions started with the original six-item form can still resume.
+            trust_required = started is None or started.get("trust_required", False)
             stopped = next((row for row in rows if row["event"] == "finish"), None)
             now = time()
 
@@ -135,7 +137,7 @@ class HriRehearsal:
             if action != "status" and not duplicate and request["period"] == period:
                 if action == "start" and not started:
                     deadline = now + self.time_limit
-                    started = append("start", deadline=deadline, limit_sec=self.time_limit, request_id=request_id)
+                    started = append("start", deadline=deadline, limit_sec=self.time_limit, trust_required=trust_required, request_id=request_id)
                 elif started and not stopped and action in ("click", "realign", "repick", "stop"):
                     fields = {"elapsed_sec": round(elapsed, 3), "request_id": request_id}
                     if action == "click":
@@ -158,7 +160,10 @@ class HriRehearsal:
                     if (not isinstance(ratings, dict) or set(ratings) != set(TLX_ITEMS)
                             or any(type(value) is not int or not 0 <= value <= 100 for value in ratings.values())):
                         raise ValueError("Enter all six ratings as integers from 0 to 100.")
-                    append("ratings", ratings=ratings, request_id=request_id)
+                    trust = request.get("trust")
+                    if (trust_required or trust is not None) and (type(trust) is not int or not 0 <= trust <= 100):
+                        raise ValueError("Enter a trust rating from 0 to 100.")
+                    append("ratings", ratings=ratings, trust=trust, request_id=request_id)
                     state = "complete" if period == len(assignments) else "ready"
                     return {"state": state, "period": period + 1}
 
@@ -171,6 +176,7 @@ class HriRehearsal:
                 "backdrop": self.backdrop.client_config() if self.backdrop else None,
                 "scene": scene.to_dict() if started and not stopped else None,
                 "band_mm": GRASP_BAND_MM,
+                "trust_required": trust_required,
                 "remaining_sec": max(0, deadline - now) if deadline is not None and not stopped else None,
                 "reason": stopped["reason"] if stopped else None,
                 "selection_mm": feedback.get("height_mm"),

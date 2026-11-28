@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Seven-Dimensional Continuous Skill Parameter Space $\Theta$ and Stage Ownership}\label{tab:params}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbol & Field Name & Bounds & Governing Stages \\
+\midrule
+$h_{\text{grasp}}$ & \texttt{grasp\_height} & $[0.02, 0.14]\text{ m}$ & \texttt{grasp}, \texttt{lift} (axis varied in sensitivity sweep) \\
+$\Delta_{\text{app}}$ & \texttt{approach\_offset} & $[0.02, 0.16]\text{ m}$ & \texttt{grasp}, \texttt{transport} \\
+$w_{\text{grip}}$ & \texttt{grip\_width} & $[0.012, 0.055]\text{ m}$ & \texttt{grasp}, \texttt{lift} \\
+$v_{\text{lift}}$ & \texttt{lift\_speed} & $[0.05, 0.60]\text{ m/s}$ & \texttt{lift} \\
+$h_{\text{pre}}$ & \texttt{pre\_place\_height} & $[0.03, 0.22]\text{ m}$ & \texttt{transport}, \texttt{insert} \\
+$v_{\text{ins}}$ & \texttt{insert\_speed} & $[0.02, 0.45]\text{ m/s}$ & \texttt{insert} \\
+$h_{\text{rel}}$ & \texttt{release\_height} & $[0.002, 0.050]\text{ m}$ & \texttt{insert} \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,184 @@
+\documentclass[pdflatex,sn-mathphys-ay]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{xcolor}
+\IfFileExists{placeins.sty}{\usepackage{placeins}}{%
+  \makeatletter
+  \newcommand{\FloatBarrier}{\par\ifx\@deferlist\@empty\else\clearpage\fi}
+  \makeatother
+}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.75}
+\usepackage{hyperref}
+\usepackage{xr}
+\externaldocument{main_revised}
+\hypersetup{hypertexnames=false}
+
+\newenvironment{scaledtable}[1][t]{\begin{tableorg}[#1]}{\end{tableorg}}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thesubsection}{S\arabic{section}.\arabic{subsection}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\newcommand{\pibo}{\ensuremath{\pi}\textup{BO}}
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[PENDING: #1]}}}
+
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\begin{document}
+
+\title[Supplementary Information]{Supplementary Information: Recovering from Unreliable Spatial Guidance in Simulated Robot Manipulation}
+\author*[1]{\fnm{Author} \sur{Names Pending}}
+\affil*[1]{\orgname{Affiliations to be completed}}
+\maketitle
+\vspace{-18pt}
+
+\section{Positioning of adjacent research}\label{sec:supp_positioning}
+Table~\ref{tab:related_positioning} positions our WebAR agentic recovery framework against adjacent laboratory benchmarks, AR/MR authoring, prior-guided BO, and agentic optimization threads across grounding residuals, stage credit, online revision, and dual-budget gating.
+\input{floats/tab_related_positioning}
+\FloatBarrier
+
+\section{Stage-decomposed feasibility and prior revision}\label{sec:supp_stage_credit}
+Figure~\ref{fig:stage_credit} summarizes the Stage~I search-core data flow: four phase-specific Gaussian processes attribute each failed attempt to its governing parameter subspace, independently discount misleading hints while preserving valid constraints, and selectively reuse spatial priors across workspace changes.
+\input{floats/fig_stage_credit}
+\FloatBarrier
+
+\section{Viser walkthrough}\label{sec:supp_viser}
+Figure~\ref{fig:viser_walkthrough} logs an end-to-end scripted annotation and live language-verification walkthrough in the Viser MuJoCo Studio after separating pixel-space reprojection error from metric height residuals. It traces how 50~Hz contact forces redirected false realignment requests toward insertion and barrier-clearance refinements through first placement success at trial~6.
+\input{floats/fig_viser_walkthrough}
+\FloatBarrier
+
+\section{Controlled recovery benchmark}\label{sec:supp_controlled}
+Table~\ref{tab:controlled_recovery} summarizes the four-condition controlled recovery study crossing camera mapping accuracy (accurate versus drifted) against initial suggestion utility (useful versus misleading) across three policies ($B=12$, $H=2$). Keeping spatial-grounding evidence separate from execution utility recovers $11/12$ runs versus $7/12$ for fixed-order follow-up and $4/12$ for static priors.
+\input{floats/tab_controlled_recovery}
+\FloatBarrier
+
+\section{Real-image RoboCOIN replay}\label{sec:supp_robocoin}
+Figure~\ref{fig:robocoin_replay} presents qualitative browser indication checks on ten real chest-camera frames from the public RoboCOIN dataset~\citep{robocoin_move_dataset}, paired with head-camera post-placement views for scene verification. These offline checks verify barrel-axis indication on real RGB imagery without claiming metric tabletop height calibration or cap-versus-barrel equivalence.
+\input{floats/fig_robocoin_replay}
+\FloatBarrier
+
+\section{Stage II closed-loop ablations}\label{sec:supp_stage_ii}
+Table~\ref{tab:stage_ii_master} reports full closed-loop Stage~II ablation counts across multi-seed misleading priors ($n=18$), multi-seed hidden calibration drift ($n=18$, $+26\text{ mm}$ offset under a low $1.6\text{ mm}$ simulated residual proxy), Bio-Lab CAD prop scenes ($n=6$), and end-to-end rendered vision-to-world-model transfer ($n=6$), together with realignment and query counts.
+\input{floats/tab_stage_ii_master}
+\FloatBarrier
+
+\section{Stage III exploratory layouts}\label{sec:supp_stage_iii_ext}
+Table~\ref{tab:stage_iii_extension} reports exploratory Stage~III semantic-compilation and Impact outcomes on six additional held-out rack layouts for the combined physical-shift scenarios, alongside a smaller open-weight language model comparator (\texttt{SmolLM3}) and the stage-world-model and rule baselines.
+\input{floats/tab_stage_iii_extension}
+\FloatBarrier
+
+\section{Contact-mode audit}\label{sec:supp_contact_audit}
+Table~\ref{tab:cap_body_audit} audits contact modes under explicit body-only ($\le 82\text{ mm}$ without cryo-collar) and sub-cap ($\le 105\text{ mm}$ with collar) grasp constraints on six held-out layouts. Under the strict body-only requirement, the Stage~II four-stage world model achieves $6/6$ compliant successes with zero cap-pad hits on all winning trials versus $5/6$ for the Stage~I rule.
+\input{floats/tab_cap_body_audit}
+\FloatBarrier
+
+\input{sections/sec_10}
+\FloatBarrier
+\input{sections/sec_11}
+\FloatBarrier
+\input{sections/sec_12}
+\FloatBarrier
+\input{sections/sec_13}
+\FloatBarrier
+
+\section{Nomenclature of internal identifiers}\label{sec:nomenclature}
+Table~\ref{tab:nomenclature} maps identifiers used in the released code and logs to the conceptual names used in the main text. The main text contains no file paths or experiment identifiers.
+
+\begin{table}[!htbp]
+\centering
+\caption{Internal identifiers and their conceptual names.}\label{tab:nomenclature}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Identifier & Conceptual name in the main text \\
+\midrule
+\texttt{qwen38} & Qwen3-8B language model (served through an OpenAI-compatible endpoint) \\
+\texttt{pilot\_3k\_2k} & Stage~II virtual-space corpus (3,000 physics rollouts, 2,400 visual samples) \\
+\texttt{overlap80} & Overlapping-grounding-residual suite (80 conditions) \\
+\texttt{multilayout6} & Six-layout held-out transfer suite \\
+\texttt{wet\_nocryo}, \texttt{cluttered\_wet} & Heavy wet-tube scene with and without the cryo collar \\
+\texttt{GRASP\_OK\_BUT\_LIFT\_HEIGHT\_TOO\_LOW} & Diagnostic cue for a solid grasp with insufficient lift clearance \\
+\texttt{REALIGN}, \texttt{REPICK}, \texttt{CONTINUE} & Recovery actions in the belief view \\
+\texttt{stage\_wm\_portable.json} & Portable stage-decomposed world model checkpoint \\
+\texttt{vision\_grounding\_portable.npz} & Portable RGB-plus-geometry grounding checkpoint \\
+\texttt{autobio\_camera\_bench} & Simulated oblique-camera projection benchmark \\
+\texttt{camera\_oblique} & Physical tabletop capture log (120 balanced / 139 raw physical phantom clicks + 15-view chessboard intrinsics) \\
+\texttt{suite1\_semlang} & Stage~III semantic-compilation suite \\
+\texttt{suite2\_spoken\_conflict} & Stage~III feedback-conflict suite \\
+\texttt{suite3\_ood\_impact} & Stage~III out-of-support physics suite \\
+\texttt{qwen\_semlang\_wm} & Language-compiled policy mode \\
+\texttt{rule\_stage\_wm} & Rule-based stage policy mode \\
+\texttt{qwen\_impact\_wm} & Impact policy mode \\
+\texttt{temporal\_closed\_loop} & Ordered-history evaluation ledger \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+
+\section{Physical tabletop calibration: fixed-effects model, sensitivity checks, and retake audit}\label{sec:supp_calibration}
+This section provides the full regression estimates, offline undistortion sensitivity checks, and superseded-retake audit accompanying Section~\ref{sec:calibration} of the main manuscript ($N=120$ balanced clicks; $139$ raw recorded clicks; $0$ failed acquisitions; $5$ pre-collection smoke clicks archived separately; camera intrinsics \texttt{camcal\_800x600\_432b8d88911f}, $800\times 600$, chessboard RMS $0.339\text{ px}$ across 15 views). Independent offline replay of the deployed browser raycaster matches logged browser heights within a maximum absolute discrepancy of $0.0052\text{ mm}$ (planar) and $0.0053\text{ mm}$ (cylinder). Across the 19 superseded Session~1 corrective retakes excluded from the primary balanced design (and retained in the $N=139$ raw sensitivity set), counts by cell are \texttt{s1\_high\_near\_off0} ($6$), \texttt{s1\_high\_near\_off9y} ($5$), \texttt{s1\_low\_far\_off0} ($3$), and \texttt{s1\_mid\_far\_off0} ($5$).
+
+Table~\ref{tab:supp_cal_ols} reports the six-term OLS fixed-effects model on $d_c = |e_{\text{planar},c}| - |e_{\text{cylinder},c}|$ for both the primary balanced design ($N=120$) and the raw sensitivity dataset ($N=139$). Every covariate retains the same sign and statistical significance across both datasets.
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Six-term OLS fixed-effects model on paired error reduction $d_c = |e_{\text{planar}}| - |e_{\text{cylinder}}|$ (mm). Positive coefficients indicate conditions where cylinder-aware grounding achieves a larger error reduction relative to planar raycasting.}\label{tab:supp_cal_ols}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l rrrr c rrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{Primary balanced ($N=120$, $R^2=0.4340$, adj.\ $R^2=0.4092$)} & & \multicolumn{4}{c}{Raw sensitivity ($N=139$, $R^2=0.3540$, adj.\ $R^2=0.3297$)} \\
+\cmidrule{2-5}\cmidrule{7-10}
+Term & Coef & SE & $t$ & $p$ & & Coef & SE & $t$ & $p$ \\
+\midrule
+Intercept & $-3.3646$ & 1.6824 & $-2.000$ & 0.0479 & & $-3.5459$ & 1.7375 & $-2.041$ & 0.0432 \\
+\texttt{elev\_deg} (deg) & $+0.1291$ & 0.0192 & $+6.707$ & $8.03\times 10^{-10}$ & & $+0.1208$ & 0.0198 & $+6.089$ & $1.14\times 10^{-8}$ \\
+\texttt{dist\_cm} (cm) & $+0.0493$ & 0.0199 & $+2.477$ & 0.0147 & & $+0.0556$ & 0.0204 & $+2.732$ & 0.0072 \\
+\texttt{offset\_9mm} (1 vs.\ 0) & $-1.3309$ & 0.4234 & $-3.143$ & 0.0021 & & $-1.2000$ & 0.4287 & $-2.799$ & 0.0059 \\
+\texttt{h\_true\_mm} (mm) & $-0.0281$ & 0.0130 & $-2.163$ & 0.0326 & & $-0.0278$ & 0.0130 & $-2.136$ & 0.0345 \\
+\texttt{session\_2} (1 vs.\ 0) & $+1.5180$ & 0.4301 & $+3.529$ & 0.0006 & & $+1.6262$ & 0.4375 & $+3.717$ & 0.0003 \\
+\midrule
+Model $F$ test & \multicolumn{4}{c}{$F(5,114)=17.48$, $p=8.06\times 10^{-13}$} & & \multicolumn{4}{c}{$F(5,133)=14.57$, $p=2.22\times 10^{-11}$} \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+Table~\ref{tab:supp_cal_opencv} compares the deployed browser pinhole pipeline ($c_x=400.0$, $c_y=300.0$, zero distortion) against four offline OpenCV re-projections incorporating the calibrated principal point ($c_x=403.66$, $c_y=305.29$) and radial/tangential lens undistortion ($k_1=+0.295$). Applying the calibrated principal point and pincushion undistortion shifts both estimators upward by approximately $+0.8$ to $+1.15\text{ mm}$: because the physical phantom carries a $\approx +3\text{ mm}$ positive residual in cylinder-aware estimates (versus $-4.2\text{ mm}$ negative parallax bias in planar), this upward shift partially cancels planar bias while adding to the cylinder residual. Crucially, RQ2 strengthens across all OpenCV variants because undistortion eliminates far-view holdout outliers and raises low-holdout ($\le 2.0\text{ px}$) $>2.5\text{ mm}$ cylinder tails from $40/61$ ($65.6\%$) to $54/80$--$92/104$ ($67.5\%$--$88.5\%$).
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Offline OpenCV principal-point and lens-undistortion sensitivity check on the primary balanced dataset ($N=120$).}\label{tab:supp_cal_opencv}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c c c r c c@{}}
+\toprule
+Pipeline variant & \shortstack{Planar (mm)\\Bias / MAE / RMSE} & \shortstack{Cylinder (mm)\\Bias / MAE / RMSE} & \shortstack{$d_c$\\(mm)} & \shortstack{Wilcoxon\\$p$} & \shortstack{PnP / HO\\(px)} & \shortstack{HO $\le 2$ px $>2.5$ mm\\(Cyl / Pl)} \\
+\midrule
+\texttt{online\_browser\_pinhole} & $-4.20$ / $4.28$ / $5.48$ & $+3.07$ / $3.23$ / $3.74$ & $+1.05$ & 0.0021 & 0.86 / 3.77 & 40/61 / 51/61 \\
+\texttt{opencv\_calibrated\_K\_0dist} & $-3.98$ / $4.06$ / $5.25$ & $+3.34$ / $3.50$ / $4.00$ & $+0.56$ & 0.2040 & 0.86 / 1.87 & 54/80 / 61/80 \\
+\texttt{opencv\_2param\_truncated} & $-3.72$ / $3.82$ / $4.98$ & $+3.66$ / $3.82$ / $4.28$ & $+0.00$ & 0.2961 & 0.85 / 1.82 & 73/86 / 59/86 \\
+\texttt{opencv\_2param\_refit} & $-3.30$ / $3.47$ / $4.65$ & $+4.11$ / $4.26$ / $4.71$ & $-0.79$ & 0.0002 & 0.83 / 1.63 & 85/98 / 56/98 \\
+\texttt{opencv\_5param\_full} & $-3.20$ / $3.39$ / $4.58$ & $+4.22$ / $4.37$ / $4.82$ & $-0.99$ & $2.45\times 10^{-5}$ & 0.83 / 1.56 & 92/104 / 55/104 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\FloatBarrier
+
+\backmatter
+\bibliography{references_revised}
+
+\end{document}

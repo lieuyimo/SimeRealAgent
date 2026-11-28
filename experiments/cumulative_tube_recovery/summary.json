@@ -1,0 +1,97 @@
+{
+  "env_seeds": [
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211
+  ],
+  "dataset_seed_overlap": {
+    "physics_rollouts": [],
+    "vision_samples": []
+  },
+  "budget": 12,
+  "human_budget": 0,
+  "rollouts": 432,
+  "mujoco": "3.3.0",
+  "checkpoint_sha256": {
+    "stage_wm_portable.json": "c4efb5e9afd7a0a2ac608820e809829a95dae81864c67706b7f1ce400432df4a",
+    "vision_grounding_portable.npz": "3eea0c90c2bcec15c91f0168cd958fee3f7f7259122bbb5736b825c519714a5f"
+  },
+  "mean_abs_click_error_mm": {
+    "planar": 8.096000000000004,
+    "vision": 1.8014166666666658
+  },
+  "aggregates": {
+    "stage_i_gp": {
+      "success": 0,
+      "mean_first_success_capped_at_b_plus_1": 13,
+      "verified_incumbent": 0,
+      "runtime_errors": 0,
+      "human_queries": 0,
+      "llm_calls": 0,
+      "llm_fallbacks": 0,
+      "llm_api_errors": 0,
+      "llm_schema_downgrades": 0,
+      "episodes_with_impact_refinement": 0,
+      "mean_episode_wall_sec": 40.74166666666667
+    },
+    "stage_i_ii_vision_wm": {
+      "success": 7,
+      "mean_first_success_capped_at_b_plus_1": 9.5,
+      "verified_incumbent": 6,
+      "runtime_errors": 0,
+      "human_queries": 0,
+      "llm_calls": 0,
+      "llm_fallbacks": 0,
+      "llm_api_errors": 0,
+      "llm_schema_downgrades": 0,
+      "episodes_with_impact_refinement": 0,
+      "mean_episode_wall_sec": 79.2875
+    },
+    "stage_i_ii_iii_full": {
+      "success": 11,
+      "mean_first_success_capped_at_b_plus_1": 5.333333333333333,
+      "verified_incumbent": 11,
+      "runtime_errors": 0,
+      "human_queries": 0,
+      "llm_calls": 35,
+      "llm_fallbacks": 9,
+      "llm_api_errors": 9,
+      "llm_schema_downgrades": 0,
+      "episodes_with_impact_refinement": 9,
+      "mean_episode_wall_sec": 167.17416666666668
+    }
+  },
+  "paired": [
+    {
+      "comparator": "stage_i_gp",
+      "treatment": "stage_i_ii_vision_wm",
+      "gains": 7,
+      "losses": 0,
+      "exact_mcnemar_p_two_sided_unadjusted": 0.015625
+    },
+    {
+      "comparator": "stage_i_ii_vision_wm",
+      "treatment": "stage_i_ii_iii_full",
+      "gains": 4,
+      "losses": 0,
+      "exact_mcnemar_p_two_sided_unadjusted": 0.125
+    },
+    {
+      "comparator": "stage_i_gp",
+      "treatment": "stage_i_ii_iii_full",
+      "gains": 11,
+      "losses": 0,
+      "exact_mcnemar_p_two_sided_unadjusted": 0.0009765625
+    }
+  ],
+  "illustrative_impact_recovery_seed": 208
+}

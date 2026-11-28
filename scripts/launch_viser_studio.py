@@ -674,9 +674,9 @@ class ViserLabStudio:
                 hints = default_weak_click_hints(click_gh)
                 trust_map = {st: 1.0 for st in StageName}
 
-            def _interactive_realign(cur_hints: list[Any], _t: int) -> tuple[list[Any], float]:
+            def _interactive_realign(cur_hints: list[Any], _t: int) -> tuple[list[Any], None]:
                 proxy.clear_drift()
-                return cur_hints, 1.1
+                return cur_hints, None
 
             spoken_verifier = (
                 SpokenConflictVerifier(timeout_sec=25.0, transport=transport)
@@ -709,7 +709,8 @@ class ViserLabStudio:
                 ctx=ctx,
                 scene_spec=wm_scene,
                 initial_hints=hints,
-                residual_mm=float(self.current_spec.grounding.pnp_reproj_err_px),
+                residual_mm=None,
+                pnp_reproj_err_px=float(self.current_spec.grounding.pnp_reproj_err_px),
                 wm=wm,
                 mode=eff_mode,
                 initial_wm_trust=trust_map,
@@ -765,6 +766,12 @@ class ViserLabStudio:
                 "initial_hints": [h.to_dict() for h in hints], "budget": budget,
                 "human_budget": human_budget, "seed": seed, "scene_spec": self.current_spec.to_dict(),
                 "click_grasp_height_m": click_gh, "wm_scene_spec": wm_scene.to_dict(),
+                "click_annotation": self.last_annotation,
+                "grounding_inputs": {
+                    "pnp_reproj_err_px": float(self.current_spec.grounding.pnp_reproj_err_px),
+                    "grounding_residual_mm": None,
+                    "injected_drift_offset_mm": 1000.0 * drift_z_m,
+                },
                 "replay_frames": len(proxy.frames),
             })
             model = self.evaluator._expert.model
@@ -1785,7 +1792,7 @@ class ViserLabStudio:
                     scene_spec=self.current_spec,
                     oracle=AutoBioWebARHumanOracle(regime="misleading", seed=0, variant=var),
                     initial_hints=hints,
-                    residual_mm=float(self.current_spec.grounding.pnp_reproj_err_px),
+                    residual_mm=None,
                     wm=wm,
                     arbiter_mode="rule_wm",
                     budget=8,
@@ -2073,11 +2080,20 @@ def run_stage_iii_smoke(
             ui_status = ui.status
         studio.s3_participant_txt.value = "automated_smoke"
         cfg = studio.apply_stage_iii_preset(preset)
+        sx, sy, sz = studio.current_spec.source_pos_m
+        ray_origin = (sx + 0.70, sy - 0.12, sz + 0.18)
+        point = (sx + studio.current_spec.tube.radius_m, sy, sz + 0.112)
+        direction = np.asarray(point) - np.asarray(ray_origin)
+        direction /= np.linalg.norm(direction)
+        annotation = studio.process_ray_click(ray_origin, tuple(direction))
+        if annotation is None:
+            raise RuntimeError("The scripted smoke-test ray missed the tube")
         summary: dict[str, Any] = {
             "case": case,
             "preset": preset,
             "ui_http_status": ui_status,
             "session_id": studio.session_id,
+            "click_annotation": annotation,
         }
         if case == "semlang":
             compilation = studio.compile_semlang_utterance(cfg["utterance"])

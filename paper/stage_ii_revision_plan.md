@@ -41,6 +41,7 @@
 
 - 布置空试管、管架、按 100% 比例打印的 A4 标记板和独立标尺。复测打印标记的边长，用同一基准记录管底和预选刻度点的高度。每次改变管架摆位时在记录备注中写入新的布局编号。
 - 每个布局先固定板和管架采集正常对齐，再保持板不动、改变管架的位置来诱发低残差漂移。重对齐前后使用同一参考刻度。保存采集端分辨率、视角、标记数、拟合残差与独立高度误差。记录无法定位的案例。
+- 从仓库根目录用 `PYTHONPATH=src python scripts/serve_webar_pilot.py --open` 启动采集页。启动摄像头，确认实体道具后点击管身刻度，输入独立标尺读数再保存。页面保留同帧点击、检测角点、位姿和估计高度。标记 3 与至少两个其他标记同时可见时，额外保存用其他标记拟合后在标记 3 上测得的残差。页面分别导出 `camera_oblique_trials.jsonl` 和 `camera_oblique_failed_attempts.jsonl`。将两份导出放在同一目录，运行 `python scripts/analyze_camera_oblique.py --input <目录>/camera_oblique_trials.jsonl`，可核对每个视角的测量数、失败原因和高度误差。
 - 静态扫描保留空台面和固定标记，沿桌面从多个方位缓慢拍摄。改变高度和角度，保留有重叠的清晰帧，避免过曝、反光和移动道具。保留原视频、选帧编号、相机内参与训练配置。导出 PLY 后在 SuperSplat 清理浮点并保存编辑工程及运行资产。拟合重建坐标到标记板度量坐标的相似变换，用未参与拟合的点报告毫米误差。叠加验证时，切换视图应保持同一标记、目标孔和机器人路径坐标。[SuperSplat 格式文档](https://github.com/playcanvas/developer-site/blob/main/docs/user-manual/supersplat/editor/import-export.md)
 
 将重建坐标与在桌面坐标系中独立测量的毫米坐标逐点配对。输入 JSON 使用 `anchors` 数组，每项填写 `id`、`splat_xyz`、`bench_mm` 和 `use`。至少选三个不共线的点标为 `fit`，另留若干点标为 `holdout`。检验管身高度时，将至少一个独立测高的离面点放入留出集。运行下列命令保存从重建坐标到桌面米制坐标的 4×4 矩阵，以及拟合与留出点的 RMSE、最大误差和逐点误差。若方案已设定毫米容差，可添加 `--max-holdout-mm`，超限时命令返回非零状态并保留报告。

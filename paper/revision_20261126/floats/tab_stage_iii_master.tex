@@ -1,0 +1,28 @@
+\begin{scaledtable}[t]
+\centering
+\caption{Stage~III results for matched MuJoCo conditions ($B=12$). First success is averaged over solved runs. Capped trial assigns 13 to failures. For each comparator, A/B lists agent-only and baseline-only successes. McNemar $p$-values are two-sided, exact, and exploratory at the condition level.}\label{tab:stage_iii_master}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c@{}}
+\toprule
+Suite & Method & Success & First success & Capped trial & A/B & McNemar $p$ \\
+\midrule
+SemLang ($H=0$) & Regex + WM & 5/18 & 8.60 & 11.78 & 13/0 & 0.000244 \\
+ & Click + WM & 9/18 & 6.44 & 9.72 & 9/0 & 0.00391 \\
+ & \textbf{Qwen SemLang + Trust WM} & \textbf{18/18} & 4.33 & 4.33 & --- & --- \\
+\midrule
+Conflict ($H=2$) & Rule + 4-Stage WM & 10/18 & 5.90 & 9.06 & 7/0 & 0.0156 \\
+ & Literal Qwen + WM ranking & 10/18 & 5.20 & 8.67 & 7/0 & 0.0156 \\
+ & \textbf{Qwen Verification + WM} & \textbf{17/18} & 5.12 & 5.56 & --- & --- \\
+\midrule
+Impact ($H=0$) & Stage~I Rule & 3/18 & 5.67 & 11.78 & 14/0 & 0.000122 \\
+ & Static 4-Stage WM & 11/18 & 4.73 & 7.94 & 7/1 & 0.0703 \\
+ & \textbf{Qwen Impact-Aware WM} & \textbf{17/18} & 4.88 & 5.33 & --- & --- \\
+\midrule
+Pooled & Secondary Ablations & 18/54 & 6.22 & 10.74 & 34/0 & $1.16\times 10^{-10}$ \\
+ & Matched Rule / Static WM & 30/54 & 5.63 & 8.91 & 23/1 & $2.98\times 10^{-6}$ \\
+ & \textbf{Full Stage~III Agent} & \textbf{52/54} & 4.77 & 5.07 & --- & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}

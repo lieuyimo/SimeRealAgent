@@ -20,20 +20,12 @@ STAGE_II_DIR = REPO_ROOT / "experiments" / "stage_ii_virtual_space"
 REPORT_DIR = STAGE_II_DIR / "report"
 FIG_DIR = REPORT_DIR / "figures"
 
-# Pre-retrain baseline metrics recorded from initial DualHeadGroundingNet run prior to PnP-channel dropout
-# (reported directly in vision retraining verification log so Fig 2 plots an exact observed before/after comparison).
-VISION_PRE_DROPOUT_BASELINE: dict[str, dict[str, float]] = {
-    "val": {"h_grasp_mae_mm": 5.858, "drift_auroc": 0.8426, "low_pnp_fn_recall": 0.0},
-    "ood_test": {"h_grasp_mae_mm": 5.783, "drift_auroc": 0.8237, "low_pnp_fn_recall": 0.0},
-}
-
 PALETTE: dict[str, str] = {
     "rule": "#7F8C8D",
     "rule_scalar_wm": "#E69F00",
     "rule_stage_wm": "#0072B2",
     "diagnostic_stage_wm": "#009E73",
     "baseline_alt": "#D55E00",
-    "baseline_pre": "#CC79A7",
 }
 
 METHOD_LABELS: dict[str, str] = {
@@ -254,16 +246,25 @@ def _make_fig2(vision_metrics: dict[str, Any]) -> None:
     splits = ["Val (n = 240)", "OOD Test (n = 240)"]
     planar = [vision_metrics["val"]["planar_baseline_mae_mm"], vision_metrics["ood_test"]["planar_baseline_mae_mm"]]
     nn_mae = [vision_metrics["val"]["h_grasp_mae_mm"], vision_metrics["ood_test"]["h_grasp_mae_mm"]]
+    sample_path = STAGE_II_DIR / "datasets/pilot_3k_2k/vision_samples.jsonl"
+    cylinder_errors = {split: [] for split in ("val", "ood_test")}
+    with sample_path.open(encoding="utf-8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            if row["split"] in cylinder_errors:
+                cylinder_errors[row["split"]].append(abs(row["h_sys_mm"] - row["h_true_mm"]))
+    cylinder_mae = [float(np.mean(errors)) for errors in cylinder_errors.values()]
 
     x = np.arange(len(splits))
-    w = 0.34
-    b1 = ax1.bar(x - w / 2, planar, width=w, color=PALETTE["baseline_alt"], label="Oblique Planar Raycast Baseline")
-    b2 = ax1.bar(x + w / 2, nn_mae, width=w, color=PALETTE["rule_stage_wm"], label="DualHeadGroundingNet (Ours)")
-    for bar, val in zip(b1, planar):
-        ax1.text(bar.get_x() + bar.get_width() / 2, val + 0.2, f"{val:.2f} mm", ha="center", va="bottom", fontsize=9)
-    for idx, (bar, val) in enumerate(zip(b2, nn_mae)):
-        red = 100.0 * (planar[idx] - val) / planar[idx]
-        ax1.text(bar.get_x() + bar.get_width() / 2, val + 0.2, f"{val:.2f} mm\n(-{red:.1f}%)", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color="#004C77")
+    w = 0.24
+    series = (
+        (planar, "Planar raycast", PALETTE["baseline_alt"]),
+        (cylinder_mae, "Cylinder input", PALETTE["rule_scalar_wm"]),
+        (nn_mae, "RGB + geometry network", PALETTE["rule_stage_wm"]),
+    )
+    for offset, (values, label, color) in zip((-w, 0, w), series, strict=True):
+        bars = ax1.bar(x + offset, values, width=w, color=color, label=label)
+        ax1.bar_label(bars, fmt="%.2f", padding=2, fontsize=9)
     ax1.set_xticks(x, splits)
     ax1.set_ylim(0.0, 13.0)
     ax1.set_ylabel("2D-to-3D Grasp Height MAE (mm)")
@@ -271,13 +272,7 @@ def _make_fig2(vision_metrics: dict[str, Any]) -> None:
     ax1.grid(axis="y", linestyle=":", alpha=0.5)
     ax1.legend(loc="upper center", frameon=True, framealpha=0.94, fontsize=8.8)
 
-    groups = ["Drift AUROC\nVal", "Drift AUROC\nOOD Test", "Low-PnP Recall\nVal (n=27)", "Low-PnP Recall\nOOD (n=36)"]
-    pre_vals = [
-        VISION_PRE_DROPOUT_BASELINE["val"]["drift_auroc"],
-        VISION_PRE_DROPOUT_BASELINE["ood_test"]["drift_auroc"],
-        VISION_PRE_DROPOUT_BASELINE["val"]["low_pnp_fn_recall"],
-        VISION_PRE_DROPOUT_BASELINE["ood_test"]["low_pnp_fn_recall"],
-    ]
+    groups = ["Drift AUROC\nVal", "Drift AUROC\nOOD Test", "Low-residual recall\nVal (n=27)", "Low-residual recall\nOOD (n=36)"]
     post_vals = [
         vision_metrics["val"]["drift_auroc"],
         vision_metrics["ood_test"]["drift_auroc"],
@@ -285,18 +280,13 @@ def _make_fig2(vision_metrics: dict[str, Any]) -> None:
         vision_metrics["ood_test"]["low_pnp_fn_recall"],
     ]
     x2 = np.arange(len(groups))
-    b3 = ax2.bar(x2 - w / 2, pre_vals, width=w, color=PALETTE["baseline_pre"], label="Pre-Dropout Baseline (PnP Shortcut)")
-    b4 = ax2.bar(x2 + w / 2, post_vals, width=w, color=PALETTE["diagnostic_stage_wm"], label="PnP-Dropout Retrain (p=0.45, 3x FN Loss)")
-    for bar, val in zip(b3, pre_vals):
-        ax2.text(bar.get_x() + bar.get_width() / 2, val + 0.02, f"{val:.3f}", ha="center", va="bottom", fontsize=8.5)
-    for bar, val in zip(b4, post_vals):
-        ax2.text(bar.get_x() + bar.get_width() / 2, val + 0.02, f"{val:.3f}", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+    bars = ax2.bar(x2, post_vals, width=0.55, color=PALETTE["diagnostic_stage_wm"])
+    ax2.bar_label(bars, fmt="%.3f", padding=3, fontsize=9)
     ax2.set_xticks(x2, groups)
-    ax2.set_ylim(0.0, 1.30)
+    ax2.set_ylim(0.0, 1.11)
     ax2.set_ylabel("Score / Recall [0, 1]")
-    ax2.set_title("(b) Drift Detection Under Masked PnP False Negatives")
+    ax2.set_title("(b) Drift detection in rendered scenes")
     ax2.grid(axis="y", linestyle=":", alpha=0.5)
-    ax2.legend(loc="upper center", frameon=True, framealpha=0.94, fontsize=8.5)
 
     fig.tight_layout(w_pad=2.8)
     _save_fig(fig, "fig2_vision_grounding_parallax")
@@ -396,8 +386,8 @@ def _make_fig4(hd_suites: list[tuple[str, dict[str, dict[str, Any]]]]) -> None:
         order,
         metric_fn=lambda d: 100.0 * d["total_realign_calls"] / d["count"],
         label_fn=lambda d, v: f"{d['total_realign_calls']}/{d['count']}\n({v:.0f}%)",
-        ylabel="REALIGN Trigger Rate (%)",
-        title="(b) Calibration Drift Diagnosis Recall",
+        ylabel="REALIGN Calls / Episodes (%)",
+        title="(b) REALIGN Actions per Episode",
         ylim=(0.0, 124.0),
         total_width=0.72,
     )
@@ -408,11 +398,11 @@ def _make_fig4(hd_suites: list[tuple[str, dict[str, dict[str, Any]]]]) -> None:
         metric_fn=lambda d: d.get("mean_first_success_trial"),
         label_fn=lambda d, v: f"{v:.2f}",
         ylabel="Mean First-Success Trial (Lower = Faster)",
-        title="(c) Speed to Verified Feasibility",
+        title="(c) First Success in Solved Episodes",
         ylim=(0.0, 11.2),
         total_width=0.72,
     )
-    fig.suptitle("Hidden Calibration Drift (+26 mm Z-Offset, Masked PnP Residual = 1.6 mm)", y=1.04, fontsize=12, fontweight="bold")
+    fig.suptitle("Injected +26 mm Vertical Drift, 1.6 mm Simulated Residual Proxy", y=1.04, fontsize=12, fontweight="bold")
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.985), ncol=4, frameon=True, framealpha=0.95)
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.89), w_pad=2.0)
     _save_fig(fig, "fig4_hidden_drift_realign")
@@ -602,7 +592,6 @@ def main() -> None:
         "dataset_manifest": manifest,
         "world_model_metrics": wm_metrics,
         "vision_grounding_metrics": vision_metrics,
-        "vision_pre_dropout_baseline": VISION_PRE_DROPOUT_BASELINE,
         "suite_aggregates": suite_aggs,
         "hidden_drift_n18_by_opt_seed": hd_opt_breakdown,
         "e2e_vision_per_slot": e2e_vg_summary,
@@ -662,7 +651,6 @@ def _write_markdown_report(st: dict[str, Any]) -> None:
     man = st["dataset_manifest"]
     wm = st["world_model_metrics"]
     vis = st["vision_grounding_metrics"]
-    pre_v = st["vision_pre_dropout_baseline"]
     sa = st["suite_aggregates"]
     opt_b = st["hidden_drift_n18_by_opt_seed"]
     ft = st["fisher_exact_tests"]
@@ -678,8 +666,8 @@ def _write_markdown_report(st: dict[str, Any]) -> None:
         f"  - `stage_wm` OOD Test: `joint_pof_auroc={wm['stage_wm']['ood_test']['joint_pof_auroc']:.4f}`, `objective_mae={wm['stage_wm']['ood_test']['objective_mae']:.4f}`, stage PoF AUROCs `{wm['stage_wm']['ood_test']['stage_pof_auroc']}`, stage margin MAEs `{wm['stage_wm']['ood_test']['stage_margin_mae']}`.",
         f"  - `scalar_wm` OOD Test: `joint_pof_auroc={wm['scalar_wm']['ood_test']['joint_pof_auroc']:.4f}`, `objective_mae={wm['scalar_wm']['ood_test']['objective_mae']:.4f}`, uniform-proxy stage PoF AUROCs `{wm['scalar_wm']['ood_test']['stage_pof_auroc']}`, stage margin MAEs `{wm['scalar_wm']['ood_test']['stage_margin_mae']}` (factorization lowers lift & transport MAE by **5.4x** and **4.6x**).",
         f"- **Dual-Head 2D-to-3D Grounding Network (`DualHeadGroundingNet`, best epoch {vis['best_epoch']}, NumPy portable max diff `{vis['portable_max_diff']}`)**:",
-        f"  - **Val (`n={vis['val']['count']}`)**: `h_grasp_mae={vis['val']['h_grasp_mae_mm']:.3f} mm` vs planar baseline `{vis['val']['planar_baseline_mae_mm']:.3f} mm` (**-45.3%**); `drift_auroc={vis['val']['drift_auroc']:.4f}`; low-PnP FN recall **`{pre_v['val']['low_pnp_fn_recall']:.3f}` -> `{vis['val']['low_pnp_fn_recall']:.3f}`** after PnP-channel dropout (`p=0.45`) and 3x FN weighting.",
-        f"  - **OOD Test (`n={vis['ood_test']['count']}`)**: `h_grasp_mae={vis['ood_test']['h_grasp_mae_mm']:.3f} mm` vs planar baseline `{vis['ood_test']['planar_baseline_mae_mm']:.3f} mm` (**-33.1%**); `drift_auroc={vis['ood_test']['drift_auroc']:.4f}`; low-PnP FN recall **`{pre_v['ood_test']['low_pnp_fn_recall']:.3f}` -> `{vis['ood_test']['low_pnp_fn_recall']:.3f}`** (`{vis['ood_test']['low_pnp_fn_total']}/{vis['ood_test']['low_pnp_fn_total']}`).",
+        f"  - **Val (`n={vis['val']['count']}`)**: `h_grasp_mae={vis['val']['h_grasp_mae_mm']:.3f} mm` vs planar baseline `{vis['val']['planar_baseline_mae_mm']:.3f} mm` (**-45.3%**); `drift_auroc={vis['val']['drift_auroc']:.4f}`; low-PnP FN recall **`{vis['val']['low_pnp_fn_recall']:.3f}`** for the released checkpoint.",
+        f"  - **OOD Test (`n={vis['ood_test']['count']}`)**: `h_grasp_mae={vis['ood_test']['h_grasp_mae_mm']:.3f} mm` vs planar baseline `{vis['ood_test']['planar_baseline_mae_mm']:.3f} mm` (**-33.1%**); `drift_auroc={vis['ood_test']['drift_auroc']:.4f}`; low-PnP FN recall **`{vis['ood_test']['low_pnp_fn_recall']:.3f}`** (`{vis['ood_test']['low_pnp_fn_total']}/{vis['ood_test']['low_pnp_fn_total']}`).",
         "",
         "## 2. Closed-Loop OOD Generalization (Misleading, Bio-Lab Props, and End-to-End Vision -> WM)",
         "",
@@ -757,7 +745,6 @@ def _write_latex_draft(st: dict[str, Any]) -> None:
     sa = st["suite_aggregates"]
     wm = st["world_model_metrics"]
     vis = st["vision_grounding_metrics"]
-    pre_v = st["vision_pre_dropout_baseline"]
     ft = st["fisher_exact_tests"]
     rt = st["rank_efficiency_tests"]
     llm = st["llm_reliability_audit"]["totals"]
@@ -784,7 +771,7 @@ def _write_latex_draft(st: dict[str, Any]) -> None:
 To eliminate brittle trial-and-error search on unseen workbench layouts, we augment the diagnostic agent with two learned virtual-space tools trained over {st['dataset_manifest']['physics_rollouts']} coupled MuJoCo rollouts and {st['dataset_manifest']['vision_samples']} oblique WebAR click images (with strictly empty OOD seed overlap):
 \begin{{enumerate}}
     \item \textbf{{Four-Stage Structured World Model}}: An ensemble ($K=5$) factorizing \texttt{{grasp}} $\rightarrow$ \texttt{{lift}} $\rightarrow$ \texttt{{transport}} $\rightarrow$ \texttt{{insert}} achieves $0.8892$ OOD joint PoF AUROC ($0.9523$ transport, $0.9287$ lift) while reducing out-of-distribution stage margin MAE by $5.4\times$ on lift ($0.1828$ vs.\ $0.9892$) and $4.6\times$ on transport ($0.2309$ vs.\ $1.0563$) relative to a non-factorized scalar surrogate ablation (\texttt{{scalar\_wm}}). Vectorized NumPy batching screens $512$ counterfactual parameters in $247\text{{ ms}}$ ($65.5\times$ speedup).
-    \item \textbf{{PnP-Dropout 2D-to-3D Grounding Network}}: Retraining \texttt{{DualHeadGroundingNet}} with PnP-channel dropout ($p=0.45$) and $3\times$ false-negative loss weighting lowers OOD grasp-height MAE from $9.413\text{{ mm}}$ (oblique planar raycast) to $6.300\text{{ mm}}$ ($-33.1\%$; $-45.3\%$ on validation, $9.955 \rightarrow 5.443\text{{ mm}}$) while raising low-PnP false-negative drift recall from ${pre_v['ood_test']['low_pnp_fn_recall']:.3f}$ to ${vis['ood_test']['low_pnp_fn_recall']:.3f}$ ($36/36$ on OOD test; $0.963$ on validation, Fig.~\ref{{fig:stage_ii_vision}}).
+    \item \textbf{{PnP-Dropout 2D-to-3D Grounding Network}}: The released \texttt{{DualHeadGroundingNet}} uses PnP-channel dropout ($p=0.45$) and $3\times$ false-negative loss weighting. OOD grasp-height MAE is $6.300\text{{ mm}}$ versus $9.413\text{{ mm}}$ for oblique planar raycasting ($-33.1\%$; $-45.3\%$ on validation, $9.955 \rightarrow 5.443\text{{ mm}}$) with OOD low-PnP drift recall of ${vis['ood_test']['low_pnp_fn_recall']:.3f}$ ($36/36$ on OOD test; $0.963$ on validation, Fig.~\ref{{fig:stage_ii_vision}}).
 \end{{enumerate}}
 
 \begin{{table}}[t]

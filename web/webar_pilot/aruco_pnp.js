@@ -754,6 +754,20 @@
     return [K.fx * (Xc / Zc) + K.cx, K.fy * (Yc / Zc) + K.cy];
   }
 
+  function holdoutMarkerResidual(detections, width, height, fovyDeg) {
+    const holdout = detections.find(marker => marker.id === 3);
+    if (!holdout || detections.length < 3) return null;
+    const fitted = solvePlanarPnP(detections.filter(marker => marker.id !== 3), width, height, fovyDeg);
+    if (!fitted) return null;
+    const projected = getMarkerWorldCorners(3).map(corner => projectWorldPoint(fitted, corner));
+    if (projected.some(corner => !corner)) return null;
+    const rms = Math.sqrt(projected.reduce((total, [u, v], index) => {
+      const [observedU, observedV] = holdout.corners[index];
+      return total + (u - observedU) ** 2 + (v - observedV) ** 2;
+    }, 0) / projected.length);
+    return Number.isFinite(rms) ? { marker_id: 3, rms_px: rms } : null;
+  }
+
   function projectClickToTubeHeight(pose, uPx, vPx, tubeRadiusMm = 14.0) {
     if (!pose) return null;
     const K = pose.K, R = pose.R, C = pose.camWorldMm;
@@ -800,6 +814,7 @@
     detectArucoMarkers,
     solvePlanarPnP,
     projectWorldPoint,
+    holdoutMarkerResidual,
     projectClickToTubeHeight,
   };
 });

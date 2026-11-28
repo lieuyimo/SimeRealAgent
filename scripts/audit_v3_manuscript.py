@@ -16,6 +16,7 @@ if str(SRC_DIR) not in sys.path:
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from analyze_v3_review_evidence import analyze  # noqa: E402
 from audit_draft_1130 import check_benchmark_table, check_latex_integrity  # noqa: E402
 from pack_overleaf import collect_latex_sources  # noqa: E402
 
@@ -23,6 +24,8 @@ from pack_overleaf import collect_latex_sources  # noqa: E402
 EXPECTED_V3_SOURCES: list[str] = [
     "main.tex",
     "references.bib",
+    "README_SPRINGER_V3.md",
+    "SPRINGER_TEMPLATE.sha256",
     "figures/fig1_webar_bbo_loop.tex",
     "figures/fig2_stage_credit_and_prior.tex",
     "figures/robocoin_replay.jpg",
@@ -35,6 +38,7 @@ EXPECTED_V3_SOURCES: list[str] = [
     "figures/fig5_stage_iii_semlang_compilation.pdf",
     "figures/fig6_stage_iii_spoken_conflict_verify.pdf",
     "figures/fig7_stage_iii_ood_physics_impact.pdf",
+    "figures/cumulative_tube_recovery.pdf",
 ]
 
 
@@ -50,9 +54,9 @@ def run_v3_audit(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
 
     latex_errs, latex_info = check_latex_integrity(v3_dir)
     errors.extend(latex_errs)
-    if latex_info.get("bib_key_count") != 34 or latex_info.get("cited_key_count") != 34:
+    if latex_info.get("bib_key_count") != 35 or latex_info.get("cited_key_count") != 35:
         errors.append(
-            f"Expected 34/34 BibTeX keys cited in v3, got bib={latex_info.get('bib_key_count')} cited={latex_info.get('cited_key_count')}"
+            f"Expected 35/35 BibTeX keys cited in v3, got bib={latex_info.get('bib_key_count')} cited={latex_info.get('cited_key_count')}"
         )
 
     main_text = main_tex.read_text(encoding="utf-8") if main_tex.is_file() else ""
@@ -141,6 +145,74 @@ def run_v3_audit(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         if missing_cap:
             errors.append(f"v3 manuscript missing cap-vs-body audit tokens: {missing_cap}")
 
+    evidence = analyze(repo_root)
+    geometry = evidence["geometry"]["stage_ii_ood"]
+    pooled = evidence["stage_ii"]["pooled"]
+    false_alarm = evidence["spoken_conflict_actions"]["2C_misdiagnosed_fp"]
+    review_tokens = [
+        f"{geometry['cylinder_input_mae_mm']:.3f}",
+        f"{pooled['stage_wm_vs_rule']['layout_sign_flip_two_sided']:.5f}",
+        f"{s3p['pooled']['matched_wm']['layout_sign_flip_two_sided']:.5f}",
+        r"\label{fig:viser_walkthrough}",
+        r"\label{app:external_details}",
+        r"\label{app:temporal_details}",
+        f"${false_alarm['first_feedback_override_layouts']}/{false_alarm['feedback_layouts']}$",
+        f"realignment at some point in ${false_alarm['realigned_layouts']}/{false_alarm['layouts']}$",
+        "$48/84$",
+        "$512/512$",
+    ]
+    if "sn-mathphys-ay" not in main_text:
+        errors.append("The review manuscript must use Springer author–year style")
+    missing_review = [token for token in review_tokens if token not in main_text]
+    if missing_review:
+        errors.append(f"Missing editorial-review checks: {missing_review}")
+
+    cumulative_path = repo_root / "experiments" / "cumulative_tube_recovery" / "summary.json"
+    if not cumulative_path.is_file():
+        errors.append(f"Missing cumulative tube-transfer summary: {cumulative_path}")
+    else:
+        cumulative = json.loads(cumulative_path.read_text(encoding="utf-8"))
+        n_layouts = len(cumulative["env_seeds"])
+        for key, label in (
+            ("stage_i_gp", "Stage~I core"),
+            ("stage_i_ii_vision_wm", "Stage~I+II"),
+            ("stage_i_ii_iii_full", "Stage~I+II+III"),
+        ):
+            result = cumulative["aggregates"][key]
+            expected_row = (
+                f"{label} & ${result['success']}/{n_layouts}$ & "
+                f"{result['mean_first_success_capped_at_b_plus_1']:.2f} & {result['llm_calls']} & "
+                f"{result['llm_fallbacks']} & {result['mean_episode_wall_sec']:.1f}"
+            )
+            if expected_row not in main_text:
+                errors.append(f"Cumulative ablation row differs from summary for {label}")
+
+    matched_path = cumulative_path.parent / "editor_matched/summary.json"
+    if not matched_path.is_file():
+        errors.append(f"Missing five-arm matched summary: {matched_path}")
+    else:
+        matched = json.loads(matched_path.read_text(encoding="utf-8"))
+        matched_costs = evidence["matched_rerun"]["arms"]
+        for key, label in (
+            ("stage_i_gp", "Planar click + search"),
+            ("stage_i_ii_cylinder_wm", "Cylinder + WM"),
+            ("stage_i_ii_vision_wm", "RGB + geometry + WM"),
+            ("stage_i_ii_iii_compiled_no_impact", "Compiled, no Impact"),
+            ("stage_i_ii_iii_full", "Compiled + Impact"),
+        ):
+            result = matched["aggregates"][key]
+            time = matched_costs[key]["mean_wall_sec_including_logged_compile"]
+            expected_row = (
+                f"{label} & ${result['success']}/{len(matched['env_seeds'])}$ & "
+                f"{result['mean_first_success_capped_at_b_plus_1']:.2f} & {result['llm_calls']} & "
+                f"{result['llm_fallbacks']} & {time:.1f} & {matched_costs[key]['verified_incumbents']}"
+            )
+            if expected_row not in main_text:
+                errors.append(f"Five-arm ablation row differs from ledger for {label}")
+        for field in (str(matched["rollouts"]), str(evidence["matched_rerun"]["pre_impact_matched_trials"])):
+            if field not in main_text:
+                errors.append(f"Five-arm ablation count missing from manuscript: {field}")
+
     zip_path = repo_root / "dist" / "webar_bbo_v3_overleaf.zip"
     zip_names: list[str] = []
     if not zip_path.is_file():
@@ -155,9 +227,9 @@ def run_v3_audit(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
                 errors.append(
                     f"Overleaf ZIP mismatch: missing={sorted(set(EXPECTED_V3_SOURCES) - set(zip_names))}, extra={sorted(set(zip_names) - set(EXPECTED_V3_SOURCES))}"
                 )
-            if "main.tex" in zip_names and main_tex.is_file():
-                if zf.read("main.tex") != main_tex.read_bytes():
-                    errors.append("dist/webar_bbo_v3_overleaf.zip main.tex is stale relative to paper/latex_v3/main.tex")
+            stale = [name for name in collected if name in zip_names and zf.read(name) != (v3_dir / name).read_bytes()]
+            if stale:
+                errors.append(f"Overleaf ZIP has stale inputs: {stale}")
 
     return {
         "ok": len(errors) == 0,
@@ -167,7 +239,7 @@ def run_v3_audit(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "latex": latex_info,
             "collected_sources": collected,
             "zip_member_count": len(zip_names),
-            "checked_stat_tokens": len(expected_tokens),
+            "checked_stat_tokens": len(expected_tokens) + len(review_tokens),
         },
     }
 

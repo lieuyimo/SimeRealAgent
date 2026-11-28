@@ -10,6 +10,7 @@ import unittest
 import urllib.request
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from webar_bbo.protocol import (
     BlackBoxEvaluator,
@@ -242,35 +243,45 @@ class TestStageIIIAgentic(unittest.TestCase):
             barrier=BarrierSpec(enabled=True, height_m=0.164),
             tube=TubeGeometrySpec(mass_scale=6.0, friction=0.14),
         )
-        verifier = SpokenConflictVerifier(
-            transport=_mock_openai_json_transport(
-                {
-                    "human_consistency": "CONFLICT_FALSE_DRIFT_ALARM",
-                    "action": "OVERRIDE_WITH_PHYSICAL_REFINEMENT",
-                    "target_stage": "transport",
-                    "bound_adjustments": [
-                        {"param": "pre_place_height", "low": 0.196, "high": 0.220},
-                        {"param": "grasp_height", "low": 0.098, "high": 0.125},
-                    ],
-                    "wm_stage_trust_updates": [{"stage": "transport", "trust": 0.15}],
-                    "rationale": "50Hz grip force 95N proves aligned grasp; skip REALIGN and clear divider.",
-                }
-            )
+        fake_reply = _mock_openai_json_transport(
+            {
+                "human_consistency": "CONFLICT_FALSE_DRIFT_ALARM",
+                "action": "OVERRIDE_WITH_PHYSICAL_REFINEMENT",
+                "target_stage": "transport",
+                "bound_adjustments": [
+                    {"param": "pre_place_height", "low": 0.196, "high": 0.220},
+                    {"param": "grasp_height", "low": 0.098, "high": 0.125},
+                ],
+                "wm_stage_trust_updates": [{"stage": "transport", "trust": 0.15}],
+                "rationale": "50Hz grip force 95N proves aligned grasp; skip REALIGN and clear divider.",
+            }
         )
+        requests = []
+
+        def capture_transport(url, body, headers, timeout):
+            requests.append(body)
+            return fake_reply(url, body, headers, timeout)
+
+        verifier = SpokenConflictVerifier(transport=capture_transport)
         out = run_stage_iii_agentic_episode(
             evaluator=ev,
             ctx=_TEST_CTX,
             scene_spec=spec,
             initial_hints=default_weak_click_hints(0.110),
-            residual_mm=4.2,
+            residual_mm=None,
+            pnp_reproj_err_px=4.2,
             wm=None,
             mode="qwen_verified_wm",
             spoken_verifier=verifier,
-            spoken_feedback_fn=lambda _b, _q, _r: "Residual is 4.2mm, recalibrate now!",
+            spoken_feedback_fn=lambda _b, _q, _r: "The overlay looks wrong. Please recalibrate.",
             budget=6,
             human_budget=2,
             seed=0,
         )
+        state = json.loads(requests[0]["messages"][1]["content"])
+        self.assertEqual(state["pnp_reproj_err_px"], 4.2)
+        self.assertIsNone(state["grounding_residual_mm"])
+        self.assertTrue(all(trial["residual_mm"] is None for trial in out["trials"]))
         self.assertTrue(out["final_success"])
         self.assertEqual(out["realign_calls"], 0)
         self.assertEqual(out["override_calls"], 1)
@@ -352,19 +363,35 @@ class TestStageIIIAgentic(unittest.TestCase):
             )
         )
         spec = VirtualSceneSpec(scene_id="test_3", split="ood_test", env_seed=4, variant="cluttered_wet")
-        out = run_stage_iii_agentic_episode(
-            evaluator=ev,
-            ctx=_TEST_CTX,
-            scene_spec=spec,
-            initial_hints=default_weak_click_hints(0.110),
-            residual_mm=1.6,
-            wm=None,
-            mode="qwen_impact_wm",
-            impact_agent=mock_impact,
-            budget=6,
-            human_budget=0,
-            seed=0,
-        )
+        class FixedWorldModel:
+            def predict(self, scene, candidate):
+                return pred
+
+            def predict_batch(self, scene, candidates):
+                return [pred] * len(candidates)
+
+        def check_rebased_preview(hypotheses, **kwargs):
+            gp = kwargs["stage_res_gps"][StageName.TRANSPORT]
+            candidate = kwargs["failed_points_u"][0]
+            self.assertAlmostEqual(kwargs["wm_stage_trust"][StageName.TRANSPORT], 0.15)
+            # Both failed trials observe a -0.8 margin and a 0.75 model mean.
+            self.assertAlmostEqual(gp.predict(candidate)[0], -0.8 - 0.15 * 0.75)
+            return evaluate_hypothesis_impact(hypotheses, **kwargs)
+
+        with patch("webar_bbo.stage_iii_agent.evaluate_hypothesis_impact", side_effect=check_rebased_preview):
+            out = run_stage_iii_agentic_episode(
+                evaluator=ev,
+                ctx=_TEST_CTX,
+                scene_spec=spec,
+                initial_hints=default_weak_click_hints(0.110),
+                residual_mm=1.6,
+                wm=FixedWorldModel(),
+                mode="qwen_impact_wm",
+                impact_agent=mock_impact,
+                budget=6,
+                human_budget=0,
+                seed=0,
+            )
         self.assertTrue(out["final_success"])
         self.assertEqual(out["human_queries_used"], 0)
         self.assertGreaterEqual(out["impact_refines"], 1)

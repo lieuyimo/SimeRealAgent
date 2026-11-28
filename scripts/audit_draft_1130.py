@@ -148,7 +148,7 @@ def check_latex_integrity(latex_dir: Path) -> tuple[list[str], dict[str, Any]]:
         errors.append("Found optioned xcolor/hyperref conflicting with sn-jnl")
 
     bib_keys = set(re.findall(r"@\w+\{([^,\s]+)\s*,", bib_content))
-    cited_raw = re.findall(r"\\cite\{([^}]+)\}", main_content)
+    cited_raw = re.findall(r"\\cite[pt]?\{([^}]+)\}", main_content)
     cited_keys = {k.strip() for grp in cited_raw for k in grp.split(",") if k.strip()}
     if cited_keys != bib_keys:
         errors.append(

@@ -44,6 +44,9 @@ DEMO_JSONL_NAME = "webar_ui_demo_trials.jsonl"
 ROBOCOIN_ANNOTATIONS_NAME = "annotations_demo.jsonl"
 FORMAL10_ANNOTATIONS_NAME = "annotations_formal10.jsonl"
 ROUTE_A_CAM_JSONL = "camera_oblique_trials.jsonl"
+ROUTE_A_CAM_FAILURES_JSONL = "camera_oblique_failed_attempts.jsonl"
+ROUTE_A_CAM_FAILURE_REASONS = {"no_markers", "pose_unavailable", "no_tube_intersection"}
+_ROUTE_A_CAM_WRITE_LOCK = threading.Lock()
 STUDIO3D_SCENES_JSONL = "studio_scenes.jsonl"
 STUDIO3D_ANNOTATIONS_JSONL = "studio_annotations.jsonl"
 STUDIO3D_INTERACTIONS_JSONL = "web_studio_sessions.jsonl"
@@ -484,63 +487,145 @@ def record_route_a_camera_oblique(
     payload: dict[str, Any],
     cam_dir: Path = DEFAULT_ROUTE_A_CAM_DIR,
 ) -> dict[str, Any]:
-    """Record a genuine live physical webcam trial strictly into Route A camera_oblique JSONL."""
+    """Persist Route A measurements and capture failures in separate logs."""
     if not isinstance(payload, dict):
         raise ValueError("Payload must be a JSON object")
-    if not bool(payload.get("is_live_webcam", False)):
+    if payload.get("is_live_webcam") is not True:
         raise ValueError("Rejected non-live camera_oblique submission (is_live_webcam must be true)")
 
+    failure_reason = payload.get("failure_reason")
+    if failure_reason is not None and (
+        not isinstance(failure_reason, str) or failure_reason not in ROUTE_A_CAM_FAILURE_REASONS
+    ):
+        raise ValueError("Unrecognized camera capture failure reason")
     marker_id_count = payload.get("marker_id_count")
-    if isinstance(marker_id_count, bool) or not isinstance(marker_id_count, int) or marker_id_count < 1:
-        raise ValueError("Real camera_oblique capture requires marker_id_count >= 1")
+    if type(marker_id_count) is not int or not 0 <= marker_id_count <= 4:
+        raise ValueError("Expected marker_id_count between zero and four")
+    if (marker_id_count == 0) != (failure_reason == "no_markers"):
+        raise ValueError("Only a no_markers capture failure can have zero markers")
 
     view_tag = str(payload.get("view_tag") or "").strip()
     if not view_tag:
         raise ValueError("Field 'view_tag' is required (e.g. oblique_30deg)")
 
-    pnp_reproj_err_px = _require_finite_float(payload.get("pnp_reproj_err_px"), "pnp_reproj_err_px", minimum=0.0)
-    h_true_mm = _require_finite_float(payload.get("h_true_mm"), "h_true_mm", minimum=0.0)
-    h_sys_mm = _require_finite_float(payload.get("h_sys_mm"), "h_sys_mm", minimum=0.0)
-    delta_click_mm = round(h_sys_mm - h_true_mm, 4)
-
+    err_raw = payload.get("pnp_reproj_err_px")
+    pnp_reproj_err_px = None if err_raw is None else _require_finite_float(err_raw, "pnp_reproj_err_px", minimum=0.0)
     elev_raw = payload.get("elev_deg")
     elev_deg = _require_finite_float(elev_raw, "elev_deg", minimum=0.0) if elev_raw is not None else None
     ts = str(payload.get("timestamp") or datetime.now(timezone.utc).isoformat()).strip()
+    projection_mode = payload.get("projection_mode", "cylinder_aware")
+    if projection_mode not in ("planar_raycast", "cylinder_aware"):
+        raise ValueError("Unrecognized projection_mode")
 
     entry = {
         "timestamp": ts,
         "source_backend": "camera_oblique",
         "view_tag": view_tag,
-        "pnp_reproj_err_px": round(pnp_reproj_err_px, 4),
-        "h_true_mm": round(h_true_mm, 4),
-        "h_sys_mm": round(h_sys_mm, 4),
-        "delta_click_mm": delta_click_mm,
-        "abs_delta_click_mm": round(abs(delta_click_mm), 4),
-        "marker_id_count": int(marker_id_count),
+        "pnp_reproj_err_px": round(pnp_reproj_err_px, 4) if pnp_reproj_err_px is not None else None,
+        "marker_id_count": marker_id_count,
         "elev_deg": round(elev_deg, 2) if elev_deg is not None else None,
-        "projection_mode": str(payload.get("projection_mode", "cylinder_aware")).strip(),
+        "projection_mode": projection_mode,
         "notes": str(payload.get("notes") or "").strip(),
     }
-    if "click_px" in payload:
-        frame_size = payload.get("frame_size_px")
-        click = payload["click_px"]
-        if (not isinstance(frame_size, list) or len(frame_size) != 2
-                or any(type(v) is not int or v <= 0 for v in frame_size)
-                or not isinstance(click, list) or len(click) != 2):
-            raise ValueError("Expected click_px and frame_size_px coordinate pairs")
+    if failure_reason is None:
+        if pnp_reproj_err_px is None:
+            raise ValueError("Camera measurements require a PnP reprojection error")
+        h_true_mm = _require_finite_float(payload.get("h_true_mm"), "h_true_mm", minimum=0.0)
+        h_sys_mm = _require_finite_float(payload.get("h_sys_mm"), "h_sys_mm")
+        entry.update(h_true_mm=round(h_true_mm, 4), h_sys_mm=round(h_sys_mm, 4),
+                     delta_click_mm=round(h_sys_mm - h_true_mm, 4),
+                     abs_delta_click_mm=round(abs(h_sys_mm - h_true_mm), 4))
+    else:
+        entry["failure_reason"] = failure_reason
+
+    def size_pair(value: Any, name: str) -> list[int]:
+        if not isinstance(value, list) or len(value) != 2 or any(type(v) is not int or v <= 0 for v in value):
+            raise ValueError(f"Expected a positive integer size pair for {name}")
+        return value
+
+    def numeric_vector(value: Any, name: str, length: int) -> list[float]:
+        if not isinstance(value, list) or len(value) != length:
+            raise ValueError(f"Expected {length} coordinates for {name}")
+        return [_require_finite_float(v, name) for v in value]
+
+    capture_id = payload.get("capture_id")
+    if "click_px" in payload or capture_id is not None or failure_reason is not None:
+        frame_size = size_pair(payload.get("frame_size_px"), "frame_size_px")
+        click = numeric_vector(payload.get("click_px"), "click_px", 2)
         entry["click_px"] = [
             _require_finite_float(v, "click_px", minimum=0, maximum=size)
             for v, size in zip(click, frame_size)
         ]
         entry["frame_size_px"] = frame_size
-        for name in ("fovy_deg", "cylinder_mm", "planar_mm"):
-            entry[name] = _require_finite_float(payload.get(name), name, minimum=0)
-    cam_dir.mkdir(parents=True, exist_ok=True)
-    out_path = cam_dir / ROUTE_A_CAM_JSONL
-    with out_path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, ensure_ascii=False, sort_keys=False) + "\n")
+        entry["fovy_deg"] = _require_finite_float(payload.get("fovy_deg"), "fovy_deg", minimum=1, maximum=179)
+        if failure_reason is None:
+            for name in ("cylinder_mm", "planar_mm"):
+                entry[name] = _require_finite_float(payload.get(name), name)
 
-    return {"status": "ok", "stored_target": ROUTE_A_CAM_JSONL, "record": entry}
+    if capture_id is not None or failure_reason is not None:
+        if not isinstance(capture_id, str) or not re.fullmatch(r"[a-f0-9-]{36}", capture_id):
+            raise ValueError("Expected capture_id for the camera frame")
+        entry["capture_id"] = capture_id
+        entry["source_size_px"] = size_pair(payload.get("source_size_px"), "source_size_px")
+        markers = payload.get("markers")
+        if not isinstance(markers, list) or len(markers) != marker_id_count:
+            raise ValueError("Expected corner observations for the detected markers")
+        entry["markers"] = []
+        used_ids = set()
+        for marker in markers:
+            if not isinstance(marker, dict) or type(marker.get("id")) is not int or marker["id"] not in range(4) or marker["id"] in used_ids:
+                raise ValueError("Expected distinct ArUco marker IDs between 0 and 3")
+            corners = marker.get("corners")
+            if not isinstance(corners, list) or len(corners) != 4:
+                raise ValueError("Expected four corners per marker")
+            used_ids.add(marker["id"])
+            entry["markers"].append({"id": marker["id"], "corners": [numeric_vector(p, "marker corner", 2) for p in corners]})
+        pose = payload.get("pose")
+        if failure_reason in ("no_markers", "pose_unavailable"):
+            if pose is not None or pnp_reproj_err_px is not None:
+                raise ValueError("Missing-pose captures cannot supply a pose or reprojection error")
+            entry["pose"] = None
+        else:
+            if not isinstance(pose, dict) or pnp_reproj_err_px is None:
+                raise ValueError("Expected the PnP pose and reprojection error")
+            rotation, intrinsics = pose.get("R"), pose.get("K")
+            if not isinstance(rotation, list) or len(rotation) != 3 or not isinstance(intrinsics, dict):
+                raise ValueError("Expected a rotation matrix and camera intrinsics")
+            entry["pose"] = {
+                "R": [numeric_vector(row, "pose.R", 3) for row in rotation],
+                "t_mm": numeric_vector(pose.get("t_mm"), "pose.t_mm", 3),
+                "K": {key: _require_finite_float(intrinsics.get(key), f"pose.K.{key}", minimum=0.0)
+                      for key in ("fx", "fy", "cx", "cy")},
+                "camera_world_mm": numeric_vector(pose.get("camera_world_mm"), "pose.camera_world_mm", 3),
+            }
+        held_out = payload.get("holdout_marker")
+        if held_out is not None:
+            if entry["pose"] is None or not isinstance(held_out, dict) or held_out.get("marker_id") != 3 or 3 not in used_ids or len(used_ids) < 3:
+                raise ValueError("The held-out residual requires marker 3 and at least two fitted markers")
+            entry["holdout_marker"] = {
+                "marker_id": 3,
+                "rms_px": _require_finite_float(held_out.get("rms_px"), "holdout_marker.rms_px", minimum=0.0),
+            }
+        if failure_reason is None:
+            selected = "planar_mm" if projection_mode == "planar_raycast" else "cylinder_mm"
+            if not math.isclose(h_sys_mm, entry[selected], abs_tol=1e-4):
+                raise ValueError("Recorded height must match the selected projection on the captured frame")
+
+    cam_dir.mkdir(parents=True, exist_ok=True)
+    stored_target = ROUTE_A_CAM_JSONL if failure_reason is None else ROUTE_A_CAM_FAILURES_JSONL
+    out_path = cam_dir / stored_target
+    with _ROUTE_A_CAM_WRITE_LOCK:
+        if capture_id is not None:
+            for name in (ROUTE_A_CAM_JSONL, ROUTE_A_CAM_FAILURES_JSONL):
+                existing = next((row for row in _read_jsonl_lines(cam_dir / name) if row.get("capture_id") == capture_id), None)
+                if existing is not None:
+                    if existing != entry:
+                        raise ValueError("This capture was already saved with different values")
+                    return {"status": "ok", "stored_target": name, "record": existing}
+        with out_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False, allow_nan=False) + "\n")
+
+    return {"status": "ok", "stored_target": stored_target, "record": entry}
 
 
 def _studio3d_presets_payload(
@@ -1108,8 +1193,11 @@ def make_handler(
                 )
                 return
             if parsed.path == "/api/route-a/camera-oblique":
-                rows = _read_jsonl_lines(route_a_cam_dir / ROUTE_A_CAM_JSONL)
-                self._send_json(HTTPStatus.OK, {"count": len(rows), "trials": rows})
+                with _ROUTE_A_CAM_WRITE_LOCK:
+                    rows = _read_jsonl_lines(route_a_cam_dir / ROUTE_A_CAM_JSONL)
+                    failures = _read_jsonl_lines(route_a_cam_dir / ROUTE_A_CAM_FAILURES_JSONL)
+                self._send_json(HTTPStatus.OK, {"count": len(rows), "trials": rows,
+                                               "failed_count": len(failures), "failed_attempts": failures})
                 return
             if parsed.path == "/api/studio3d/presets":
                 randomize = qs.get("randomize", ["0"])[0] in ("1", "true", "yes")
@@ -1220,6 +1308,7 @@ def main() -> None:
     )
     parser.add_argument("--open", action="store_true", help="Open browser tab after startup")
     parser.add_argument("--studio3d-dir", type=Path, default=DEFAULT_STUDIO3D_DIR)
+    parser.add_argument("--route-a-cam-dir", type=Path, default=DEFAULT_ROUTE_A_CAM_DIR)
     parser.add_argument("--studio3d-autobio-dir", type=Path, help="Enable live Studio RGB grounding with AutoBio")
     parser.add_argument("--hri-rehearsal-dir", type=Path, help="Enable synthetic HRI rehearsal and store its logs here")
     parser.add_argument("--hri-backdrop-dir", type=Path, help="Use a registered image and Gaussian splat from scene.json")
@@ -1232,6 +1321,7 @@ def main() -> None:
         args.web_dir,
         robocoin_dir=args.robocoin_dir,
         formal10_dir=args.formal10_dir,
+        route_a_cam_dir=args.route_a_cam_dir,
         studio3d_dir=args.studio3d_dir.resolve(),
         studio_vision=StudioVision(args.studio3d_autobio_dir, args.studio3d_dir) if args.studio3d_autobio_dir else None,
         hri_rehearsal_dir=args.hri_rehearsal_dir,

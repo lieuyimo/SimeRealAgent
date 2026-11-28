@@ -1,0 +1,20 @@
+\begin{scaledtable}[t]
+\centering
+\caption{Nominal seven-parameter AutoBio benchmark ($B=10, H=2$, Seeds $\{0,1,2\}$, $210$ Total Simulation Rollouts)}\label{tab:autobio_7d_bbo}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c c@{}}
+\toprule
+Method & Prior Regime & Succ. & Mean Best Obj. & First-Succ.\ Trial & Human Queries & Oracle s & Verified Rate \\
+\midrule
+Cold-start cBO & Cold start & 3/3 (100.0\%) & 0.6792 & 1.33 & 0.00 & 0.0 & 0.0\% \\
+Static-prior BO & Noisy & 3/3 (100.0\%) & 0.6722 & 1.33 & 0.00 & 8.5 & 0.0\% \\
+Static-prior BO & Misleading & 0/3 (0.0\%) & --- & --- & 0.00 & 8.5 & 0.0\% \\
+Cold-start interactive BO & Cold start + mid-run & 3/3 (100.0\%) & 0.6821 & 5.33 & 2.00 & 18.0 & 0.0\% \\
+Full optimizer & Noisy & 3/3 (100.0\%) & 0.6667 & 1.33 & 0.00 & 8.5 & 100.0\% \\
+Full optimizer & Misleading & 3/3 (100.0\%) & 0.6514 & 4.00 & 1.00 & 14.5 & 100.0\% \\
+No prior revision & Misleading & 3/3 (100.0\%) & 0.6441 & 4.00 & 1.00 & 14.5 & 100.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}

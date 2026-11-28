@@ -1,0 +1,56 @@
+\section{WebAR and Simulation Architecture}\label{sec:system}
+The browser pilot and the two studios provide different ways to observe and operate the same tube-transfer workflow. In the closed-loop benchmark, the view and click initialize the grasp prior, the world model screens candidates before simulation, and phase-local telemetry informs revisions to the search region and model trust between attempts (Sec.~\ref{sec:eval_cumulative_tube}).
+\begin{enumerate}
+    \item \textbf{Stage~I Browser Pilot and Video Replay (\texttt{web/webar\_pilot/index.html}, \texttt{video\_demo.html})}: Supports offline manual indication on real chest-camera video frames and a desktop Three.js~\citep{threejs} / OpenCV ArUco PnP~\citep{opencv_aruco} view while strictly isolating frozen pilot logs.
+    \item \textbf{Synchronized Browser 3D Studio (\texttt{studio\_3d.html}, \texttt{studio\_3d.js})}: Exposes an orbitable Three.js-style cylindrical ray-cast canvas paired with the Stage~II portable world model API (\texttt{/api/studio3d/predict\_wm}) and Stage~III semantic compilation and timing logger endpoints (\texttt{/api/studio3d/semlang\_compile}, \texttt{/api/studio3d/interactions}), widening physical benchtop controls to cover tall obstacles ($210\text{ mm}$), slick cryo tubes ($\mu \ge 0.08$, $8\times$ mass), instant trust-badge inspection ($\tau_s$), and JSONL operator session capture.
+    \item \textbf{Real-CAD \texttt{mjviser} + Viser 3D Studio (\texttt{scripts/launch\_viser\_studio.py})}: Couples live MuJoCo~3.3.0 AutoBio physics~\citep{lan2025autobio,mujoco} with Viser~\citep{yi2025viser} in-place CAD prop/barrier editing, synthetic cylindrical ray annotation readouts via \texttt{PortableVisionGroundingModel}, and an interactive Stage~III control folder allowing operators or future study participants to enter free-form instructions, observe \texttt{SemLang} priors and 3D $\tau_s$ trust overlays, enter a diagnosis that may conflict with sensor evidence, trigger $H=0$ Impact self-rescue across OOD bench settings, watch step-by-step robot replays in 3D, and record structured session logs in \texttt{experiments/stage\_iii\_agentic/interactive\_sessions/}.
+\end{enumerate}
+The AutoBio cell uses a UR5e arm with a Robotiq 2F-85 gripper transferring a translucent $50\text{ mL}$ tube between two $2\times 5$ racks; transparent-object sensing remains challenging for RGB vision~\citep{chen2022clearpose}. In Viser, the operator can click the tube to mark a grasp height, type an instruction or diagnosis, and inspect the compiled bounds and stage trust weights. Each closed-loop episode records its configuration, trial parameters, 50~Hz telemetry summaries, agent decisions, and timing. The viewer shows the current trial and plays back the first successful motion or the final attempt.
+
+\subsection{Interactive system verification}
+The Studio verifier receives the PnP reprojection error in pixels. The simulated tube-height offset is logged in millimeters and applied to the evaluator. It is simulation ground truth. The live Studio leaves the metric residual unavailable and uses image-space error and execution evidence for feedback verification. The archived simulation suites instead supply a scripted metric residual proxy.
+
+A revised Viser smoke test on an RTX~4070 workstation exercises the tube annotation handler with a scripted 3D ray, runs the eight-trial feedback loop with live Qwen, and sends the first successful motion to the viewer. The run logs a $112\text{ mm}$ grasp anchor, a $4.2\text{ px}$ reprojection error, and zero injected height offset. Qwen redirected the two scripted re-alignment requests toward insertion and transport refinements. The episode first succeeded at trial~6. Figure~\ref{fig:viser_walkthrough} shows the observations, decisions and subsequent trial results from that session. The event log includes each proposal and 144 replay frames were sent to the viewer. The browser recording in Online Resource~1 shows separate Viser compiler and zero-query Impact sessions. The former shows bounds compiled at a $112\text{ mm}$ anchor, and the latter shows recovery after insertion failure and playback of the third trial.
+
+Independent checks on the Web Studio exercised its RGB Belief View and the automated condition-order and rating workflow. Figure~\ref{fig:belief_view}(a) shows the Web client's returned stage scores and recovery previews. The quantitative simulator benchmark in Sec.~\ref{sec:eval_stage_iii} uses separate fixed protocols.
+
+\begin{figure}[t]
+\centering
+\small
+\begin{tabular}{@{}p{0.17\linewidth}p{0.77\linewidth}@{}}
+\toprule
+Session event & Logged evidence, action and result \\
+\midrule
+Tube indication & A scripted 3D ray hit the tube at $112\text{ mm}$ above its base. PnP error was $4.2\text{ px}$. The simulator injected zero height drift. \\
+After trial 2 & The tube rose $190.6\text{ mm}$ and the failed phase was insertion. The verifier proposed insertion speed $0.02$--$0.08\text{ m/s}$ and a $2$--$15\text{ mm}$ release height. Trial 3 tested $0.074\text{ m/s}$ and $5.19\text{ mm}$ and failed during transport. \\
+After trial 3 & Peak barrier contact reached $18.0\text{ N}$. The verifier proposed a $180$--$220\text{ mm}$ pre-place interval. Trial 4 used $183.1\text{ mm}$, completed transport, and failed during insertion. \\
+Trial 6 & First accepted placement. The Studio queued this motion for playback. \\
+\bottomrule
+\end{tabular}
+\caption{Event sequence from one scripted Viser annotation and feedback session after separating the pixel and metric inputs. Decisions shown after a failed trial apply to the next proposal. The earlier browser excerpts are supplied separately.}
+\label{fig:viser_walkthrough}
+\end{figure}
+
+\subsection{Human-readable belief view}
+Both studios display the four stage probabilities of feasibility, predicted margin uncertainty, and a color-coded height ribbon. The operator can inspect two world-model counterfactuals. \texttt{REALIGN} recomputes the candidate after clearing the modeled registration shift, and \texttt{REPICK} scores alternative grasp and motion parameters. The current feasibility scores refer to the active candidate. Each preview reports predicted feasibility for its proposed candidate. The recommendation also uses a rule that prioritizes an indicated grounding risk, so it can recommend \texttt{REALIGN} even when another candidate has higher predicted feasibility. A projective grasp click is also mapped into the rendered AutoBio RGB camera and passed to the portable \texttt{DualHeadGroundingNet}, which returns a height estimate, uncertainty, and a drift probability. Its evidence is shown alongside the PnP residual.
+
+In a virtual scene with a $+26\text{ mm}$ injected shift and $1.6$ pixel PnP residual, an interactive tube click in each studio yielded a drift probability of approximately $0.64$ and a \texttt{REALIGN} recommendation (Fig.~\ref{fig:belief_view}). The test verifies the interface path using rendered RGB and injected drift.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/belief_web.png}
+
+\small (a) Web Studio
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/belief_viser.png}
+
+\small (b) Viser Studio
+\end{minipage}
+\caption{Belief view after selecting the virtual tube in a low-residual simulated drift case. The Web Studio panel shows feasibility for the current candidate and scores for both proposed actions. The Viser panel shows the selected tube and the recommendation under the grounding-risk rule.}
+\label{fig:belief_view}
+\end{figure}
+

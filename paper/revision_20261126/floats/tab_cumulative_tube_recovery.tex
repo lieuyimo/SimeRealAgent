@@ -1,0 +1,16 @@
+\begin{scaledtable}[t]
+\centering
+\caption{Matched recovery with the revised optimizer on 12 layouts. First trial is the mean first-success trial with unsolved episodes counted as trial 13. Time adds logged compilation to the measured episode duration, excluding frame generation and setup. Each language arm is charged for its use of the shared compilation. Verified counts layouts whose incumbent passed a verification trial.}\label{tab:cumulative_tube_recovery}
+\footnotesize
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+Configuration & Solved & First trial & Calls & Fallbacks & Time (s) & Verified \\
+\midrule
+Planar click + search & $0/12$ & 13.00 & 0 & 0 & 40.4 & 0 \\
+Cylinder + WM & $7/12$ & 9.08 & 0 & 0 & 77.6 & 6 \\
+RGB + geometry + WM & $7/12$ & 9.50 & 0 & 0 & 76.0 & 6 \\
+Compiled, no Impact & $10/12$ & 5.75 & 12 & 0 & 102.4 & 10 \\
+Compiled + Impact & $12/12$ & 4.08 & 28 & 0 & 137.6 & 12 \\
+\bottomrule
+\end{tabular}
+\end{scaledtable}

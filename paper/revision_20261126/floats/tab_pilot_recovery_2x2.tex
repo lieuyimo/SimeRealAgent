@@ -1,0 +1,28 @@
+\begin{scaledtable}[t]
+\centering
+\caption{MuJoCo 2x2 Paired Recovery Evaluation ($12$ action-condition records from $11$ trajectories under \texttt{autobio\_camera\_bench}, Fixed Tube \& Slot \texttt{rack2\_r0\_c4})}\label{tab:pilot_recovery_2x2}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l c c c l@{}}
+\toprule
+Condition / Scenario & True $h$ (mm) & Action & System Est.\ $h$ (mm) & $|\delta_{\text{click}}|$ (mm) & Pass? & Observed MuJoCo Outcome \\
+\midrule
+A1: Grounding (upper $+11.5$) & 122.0 & \texttt{initial} & 133.5 & 11.5 & No & \texttt{grasp} miss (lift $-0.2$ mm) \\
+A1: Grounding (re-align) & 122.0 & \texttt{realign} & 122.8 & 0.8 & \textbf{Yes} & \texttt{none} ($0.90$ mm err, $0.00$ deg) \\
+A1: Grounding (re-pick) & 121.0 & \texttt{repick} & 132.5 & 11.5 & No & \texttt{grasp} miss (lift $-0.2$ mm) \\
+\midrule
+A2: Grounding (lower $-25.0$) & 85.0 & \texttt{initial} & 60.0 & 25.0 & No & \texttt{insert} fail ($8.04$ mm err, $z=0.8280$) \\
+A2: Grounding (re-align) & 85.0 & \texttt{realign} & 85.6 & 0.6 & \textbf{Yes} & \texttt{none} ($0.33$ mm err, $0.00$ deg) \\
+A2: Grounding (re-pick) & 82.5 & \texttt{repick} & 57.5 & 25.0 & No & \texttt{transport} drop ($z=0.120$, $179.9$ deg) \\
+\midrule
+B1: Utility (upper cap click) & 133.0 & \texttt{initial} & 133.5 & 0.5 & No & \texttt{grasp} miss (lift $-0.2$ mm) \\
+B1: Utility (re-align) & 133.0 & \texttt{realign} & 132.8 & 0.2 & No & \texttt{grasp} miss (lift $-0.2$ mm) \\
+B1: Utility (re-pick height) & 110.0 & \texttt{repick} & 110.4 & 0.4 & \textbf{Yes} & \texttt{none} ($1.03$ mm err, $0.00$ deg) \\
+\midrule
+B2: Utility (lower rim click) & 58.0 & \texttt{initial} & 58.4 & 0.4 & No & \texttt{insert} fail ($5.43$ mm err, $8.92$ deg) \\
+B2: Utility (re-align) & 58.0 & \texttt{realign} & 58.1 & 0.1 & No & \texttt{transport} drop ($z=0.014$, $88.3$ deg) \\
+B2: Utility (re-pick height) & 95.0 & \texttt{repick} & 95.3 & 0.3 & \textbf{Yes} & \texttt{none} ($0.12$ mm err, $0.00$ deg) \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}

@@ -1,0 +1,110 @@
+--- a/src/webar_bbo/stage_iii_agent.py
++++ b/src/webar_bbo/stage_iii_agent.py
+@@ -299,6 +299,18 @@
+    - For lift/in-hand slip (`obs_slip_mm >= 4 mm`, or fast lift / drop): shift to smaller `grip_width` (tighter pinch `[0.012, 0.018]`) and slower `lift_speed` (`[0.05, 0.14]`).
+    - For insert funnel collisions / bounces: shift to slower `insert_speed` (`[0.04, 0.14]`) and low `release_height` (`[0.002, 0.012]`).
+ Keep every proposed interval >=12% of the global parameter span and inside `param_bounds`. Keep `physical_diagnosis` and each hypothesis `rationale` concise (<= 20 words). Output strict JSON only."""
++
++
++IMPACT_RESCUE_SYSTEM_PROMPT_GENERIC = """You are an Interaction-to-Impact Physical World-Model Mismatch Agent steering 7D continuous robot skill optimization (H = 0 additional human queries allowed).
++
++You receive recent_trials with 50 Hz telemetry cues, exact parameter vectors, failed_param_summary, and wm_mismatch_cues comparing WM predictions against real MuJoCo telemetry.
++
++TASK:
++1. Identify mismatched_stages: stages where real telemetry contradicts WM predictions.
++2. Propose 1 to 3 diverse, concrete 7D search region hypotheses as bound_adjustments, constrained within param_bounds. Each proposed interval must cover at least 12% of the global parameter span.
++3. When execution evidence shows that some parameters already produced a solid grasp or a stable phase, keep those parameters anchored near their demonstrated values in at least one hypothesis.
++4. Do not prescribe task-specific numeric intervals; derive each region from the observed mismatch and the bounds.
++Keep physical_diagnosis and each rationale concise (<= 20 words). Output strict JSON only."""
+ 
+ 
+ # ---------------------------------------------------------------------------
+@@ -1134,7 +1146,10 @@
+ class ImpactWorldModelAgent:
+     """Zero-human-query (`H=0`) agent diagnosing OOD physical WM mismatches via Interaction-to-Impact."""
+ 
+-    def __init__(self, **client_kwargs: Any) -> None:
++    def __init__(self, *, prompt_variant: str = "specific", **client_kwargs: Any) -> None:
++        if prompt_variant not in ("specific", "generic"):
++            raise ValueError("prompt_variant must be 'specific' or 'generic'")
++        self.prompt_variant = prompt_variant
+         self.client = _QwenJsonClient(**client_kwargs)
+ 
+     def propose(self, state: dict[str, Any]) -> dict[str, Any]:
+@@ -1191,7 +1206,11 @@
+         return self.client.call_schema(
+             schema_name="impact_world_model_rescue",
+             schema=IMPACT_RESCUE_SCHEMA,
+-            system_prompt=IMPACT_RESCUE_SYSTEM_PROMPT,
++            system_prompt=(
++                IMPACT_RESCUE_SYSTEM_PROMPT_GENERIC
++                if self.prompt_variant == "generic"
++                else IMPACT_RESCUE_SYSTEM_PROMPT
++            ),
+             user_payload=state,
+             normalize_fn=_normalize,
+             fallback_fn=_fallback,
+@@ -1212,8 +1231,12 @@
+     beta_decay: float,
+     has_feasible: bool,
+     top_k: int = 64,
++    rank_prior: bool = False,
+ ) -> tuple[list[list[float]], list[WorldModelPrediction | None]]:
+     if wm is None:
++        if rank_prior:
++            ranked = sorted(cands, key=lambda u: prior_weight_at_point(u, valid_hints), reverse=True)
++            return ranked[:top_k], [None] * min(len(cands), top_k)
+         return cands[:top_k], [None] * min(len(cands), top_k)
+     preds = wm.predict_batch(scene_feat, cands)
+     mean_trust = sum(wm_stage_trust.get(st, 1.0) for st in StageName) / 4.0
+@@ -1331,6 +1354,7 @@
+     initial_llm_stats: dict[str, Any] | None = None,
+     budget: int = 12,
+     human_budget: int = 0,
++    proposal_pool: int | None = None,
+     seed: int = 0,
+     on_trial: Callable[[dict[str, Any]], None] | None = None,
+     required_bounds: dict[str, tuple[float, float]] | None = None,
+@@ -1348,6 +1372,8 @@
+     }
+     if mode not in valid_modes:
+         raise ValueError(f"Unsupported Stage III mode '{mode}', expected one of {sorted(valid_modes)}")
++    if proposal_pool is not None and (not isinstance(proposal_pool, int) or proposal_pool < 1):
++        raise ValueError("proposal_pool must be a positive integer or None")
+ 
+     rng = random.Random(seed)
+     scene_feat = scene_spec.feature_vector()
+@@ -1451,7 +1477,15 @@
+                         key=lambda kv: (1.0 - 0.03 * kv[0]) + 0.6 * min(0.5, _nov(kv[1])),
+                     )[1]
+             else:
+-                cands = sample_candidates(48, len(PARAM_NAMES), rng, bounds_dict=eff_bounds, local_centers=[seed_center] if seed_center else None)
++                if proposal_pool is not None:
++                    in_box = sample_candidates(
++                        384, len(PARAM_NAMES), rng, bounds_dict=eff_bounds,
++                        local_centers=[seed_center] if seed_center else None,
++                    )
++                    glo_box = sample_candidates(128, len(PARAM_NAMES), rng, bounds_dict=global_bounds)
++                    cands = in_box + glo_box
++                else:
++                    cands = sample_candidates(48, len(PARAM_NAMES), rng, bounds_dict=eff_bounds, local_centers=[seed_center] if seed_center else None)
+                 u_next = max(cands, key=lambda u: prior_weight_at_point(u, valid_hints) + 0.05 * rng.random()) if valid_hints else cands[0]
+         else:
+             gp_y = GaussianProcessRBF(lengthscale=0.36, noise_var=1e-3)
+@@ -1676,7 +1710,7 @@
+                 local_centers = [c for c in (best_feas_u, anchor_u, seed_center) if c is not None]
+                 sub_indices = [PARAM_NAMES.index(p) for p in STAGE_PARAM_SUBSPACE[bottleneck]] if bottleneck else None
+                 raw_pool = sample_candidates(
+-                    512 if wm is not None else 84,
++                    proposal_pool if proposal_pool is not None else (512 if wm is not None else 84),
+                     len(PARAM_NAMES),
+                     rng,
+                     bounds_dict=eff_bounds,
+@@ -1693,6 +1727,7 @@
+                     beta_decay=beta_decay,
+                     has_feasible=best_feas_obj is not None,
+                     top_k=64,
++                    rank_prior=(proposal_pool is not None and wm is None),
+                 )
+                 best_y = best_feas_obj if best_feas_obj is not None else max(y_obj)
+                 best_acq = -1.0

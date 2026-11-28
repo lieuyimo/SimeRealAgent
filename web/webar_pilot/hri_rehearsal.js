@@ -75,6 +75,10 @@
       $("rehearsalStart").hidden = !ready;
       $("rehearsalActions").hidden = !active;
       $("rehearsalRatings").hidden = next.state !== "finished";
+      const showTrust = next.state === "finished" && next.trust_required;
+      $("rehearsalTrustItem").hidden = !showTrust;
+      $("rehearsalTrust").disabled = !showTrust;
+      $("rehearsalTrust").required = Boolean(showTrust);
       $("rehearsalCameraHelp").textContent = next.orbit ? "Drag to orbit. Scroll to zoom." : "Fixed view.";
       document.documentElement.classList.toggle("round-active", active);
       document.documentElement.classList.toggle("show-belief", active && next.belief_on);
@@ -117,7 +121,8 @@
       const ratings = Object.fromEntries(
         [...new FormData(event.currentTarget)].map(([key, value]) => [key, Number(value)])
       );
-      send("ratings", { ratings });
+      const { trust, ...tlx } = ratings;
+      send("ratings", { ratings: tlx, trust });
     };
 
     return {

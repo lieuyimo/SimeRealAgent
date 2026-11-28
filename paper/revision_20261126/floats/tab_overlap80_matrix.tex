@@ -1,0 +1,31 @@
+\begin{scaledtable}[t]
+\centering
+\caption{Eighty-Condition Overlapping-Residual Benchmark (\texttt{overlap80}, $B=12, H=2$; Descriptive Same-Benchmark Comparison After v1 Revision)}\label{tab:overlap80_matrix}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+Regime / Slice & Static Prior & Fixed Order & Dual-Ev.\ Rule & Unguarded Qwen3-8B & Guardrailed Qwen3-8B & Diagnostic v1 & Diagnostic v2 \\
+\midrule
+0\% overlap ($0$ FP, $0$ FN) & 7/20 & 13/20 & 18/20 & 15/20 & 16/20 & 14/20 & \textbf{20/20} \\
+10\% overlap ($1$ FP, $1$ FN) & 7/20 & 13/20 & 17/20 & 15/20 & 16/20 & 15/20 & \textbf{19/20} \\
+20\% overlap ($2$ FP, $2$ FN) & 7/20 & 13/20 & 18/20 & 16/20 & 17/20 & 16/20 & \textbf{19/20} \\
+30\% overlap ($3$ FP, $3$ FN) & 7/20 & 13/20 & 18/20 & 16/20 & 15/20 & 17/20 & \textbf{19/20} \\
+\midrule
+Total ($n=80$) & 28/80 (35.0\%) & 52/80 (65.0\%) & 71/80 (88.75\%) & 62/80 (77.5\%) & 64/80 (80.0\%) & 62/80 (77.5\%) & \textbf{77/80 (96.25\%)} \\
+\midrule
+C1: Accurate, good ($n=20$) & 20/20 & 20/20 & 20/20 & 20/20 & 20/20 & 20/20 & 20/20 \\
+C2: Accurate, bad ($n=20$) & 0/20 & 8/20 & \textbf{20/20} & 11/20 & 13/20 & 12/20 & 17/20 \\
+C3: Drifted, good ($n=20$) & 8/20 & 20/20 & 19/20 & 20/20 & 20/20 & 20/20 & \textbf{20/20} \\
+C4: Drifted, bad ($n=20$) & 0/20 & 4/20 & 12/20 & 11/20 & 11/20 & 10/20 & \textbf{20/20} \\
+\midrule
+Verified best ($/80$) & 28 & 52 & 71 & 62 & 64 & 58 & \textbf{77} \\
+Mean queries ($H \le 2$) & 0.00 & 1.40 & 1.26 & 0.98 & 1.20 & 1.30 & 1.31 \\
+Mean round (cap@13) & 9.60 & 7.00 & 5.63 & 6.76 & 6.06 & 6.58 & \textbf{4.74} \\
+LLM calls / fallbacks & 0 / 0 & 0 / 0 & 0 / 0 & 234 / 0 & 75 / 33 & 312 / 0 & 176 / 0 \\
+Refines / rollbacks & --- & --- & --- & --- & --- & 178 / 56 & 71 / 5 \\
+Runtime errors ($/960$) & 0 & 0 & 0 & 3 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}

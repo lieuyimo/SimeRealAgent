@@ -1,0 +1,98 @@
+\section{Operator Study}\label{sec:study}
+
+The simulation benchmark cannot answer whether the belief view helps a person choose the right recovery action. We therefore specify a within-subject protocol that will be preregistered before data collection, with two interface conditions and three failure scenarios. The primary outcome is the correctness of the \emph{first} recovery choice, not the time to complete a click or the final task success. The study uses frozen vignettes rendered from the MuJoCo tabletop workspace and a fixed-viewpoint interface; the live WebAR studio is the system artifact, not the experimental stimulus.
+
+\subsection{Research question and hypotheses}
+\textbf{RQ.} In a failed tube-transfer episode, does a stage-decomposed belief view with REALIGN/REPICK counterfactuals improve an operator's first recovery decision relative to a failure panel that shows only the failed phase and the current parameters?
+
+\begin{itemize}
+\item \textbf{H1 (primary).} The belief view increases pooled first-choice accuracy across the three scenarios.
+\item \textbf{H2.} The belief view reduces first-decision latency.
+\item \textbf{H3 (exploratory).} The belief view changes block-level NASA-TLX~\citep{hart1988nasa} and trust ratings; we report these descriptively with confidence intervals and make no directional claim. Because neither condition displays an explicit recommendation, appropriate reliance is not defined and is not estimated.
+\end{itemize}
+
+\subsection{Design, conditions, and stimulus evidence}
+The design is a compact $2\times3$ within-subject study: interface condition (C1 failure panel versus C2 belief view) crossed with failure scenario (S1 true drift, S2 misleading click, S3 false alarm). Each participant completes 14 rounds in total: two unscored practice rounds (one C1/S1 and one C2/S3) followed by 12 scored rounds arranged in four counterbalanced three-round condition blocks (sequences ABBA, BAAB, ABAB, BABA; two blocks per condition). Every scored block contains one instance each of S1, S2, and S3 in randomized order with a preregistered seed, yielding two scored vignettes per condition--scenario cell (six scored rounds per condition). Across each scenario, C1 and C2 draw disjoint subsets from six rendered tabletop layout variants, so a participant never sees the same visual layout twice. The rendered MuJoCo tabletop viewpoint, available actions, 90-second deadline, and simulation backend are identical in both conditions; only the diagnostic information panel changes. This control is essential because the live rehearsal studio varies viewpoint and belief overlays together, which would confound the comparison.
+
+In the live studio prototype (Section~\ref{sec:architecture}), the belief view highlights a recommended action under the grounding-risk rule. In Condition~C2 of this study, we deliberately strip the recommendation star and explicit action label so that the experiment isolates diagnostic reasoning from stage feasibility, uncertainty, and counterfactual deltas rather than measuring blind compliance with a highlighted directive.
+
+\begin{table}[t]
+\centering
+\caption{Operator-study conditions and scenarios. The correct action is defined by the outcome oracle and is never shown to the participant.}\label{tab:study_design}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{19mm} >{\raggedright\arraybackslash}p{31mm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{22mm}@{}}
+\toprule
+Factor & Level & What the participant sees & Correct action \\
+\midrule
+Condition & C1 failure panel & Rendered MuJoCo tabletop view with click overlay, failed stage, displayed height, 7D parameters, neutral feedback & --- \\
+ & C2 belief view & C1 plus four stage PoF values, margin uncertainty $\sigma$, 70--82~mm height ribbon, REALIGN/REPICK counterfactual deltas, objective note; no recommendation star or label & --- \\
+\midrule
+Scenario & S1 true drift & +26~mm registration offset; true height 76~mm, displayed 102~mm & \texttt{REALIGN} \\
+ & S2 misleading click & Accurate registration (0~mm drift); displayed height 60~mm, below 70--82~mm band & \texttt{REPICK} \\
+ & S3 false alarm & Accurate registration (0~mm drift); 76~mm grasp in band; insert failure with false drift alert & \texttt{CONTINUE} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:study_evidence} lists the exact C1 and C2 evidence presented for S1, S2, and S3. Each round displays a frozen rendered MuJoCo tabletop frame showing the rack, divider barrier, tube, and clicked barrel location alongside strictly objective, non-leaking diagnostic text. Neither the C1 feedback nor the C2 notes name any recovery action or hidden cause (enforced by automated anti-leakage assertions in both English and Chinese). In S3, the C2 note states only the observed stage probabilities and visual barrel alignment, avoiding any leading cue about re-registration outcomes.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Exact C1 failure-panel and C2 belief-view evidence presented across S1--S3. All rounds include a rendered MuJoCo tabletop stimulus showing the clicked barrel location (disjoint variants across C1 and C2). Stage PoF and margin uncertainty $\sigma$ follow $(\texttt{grasp}, \texttt{lift}, \texttt{transport}, \texttt{insert})$; counterfactual deltas $\Delta_{\text{REALIGN}} / \Delta_{\text{REPICK}}$ denote predicted joint-feasibility change.}\label{tab:study_evidence}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{17mm} >{\raggedright\arraybackslash}p{38mm} >{\raggedright\arraybackslash}p{33mm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Scenario (Oracle) & C1 failure panel (shared with C2) & C2 stage PoF ($\sigma$) \& deltas & C2 objective evidence note (non-leaking) \\
+\midrule
+S1 true drift (\texttt{REALIGN}) & Grasp fail; $h=102\text{ mm}$; ``Round failed at grasp. Displayed grasp height: 102~mm. Registration check: not evaluated.'' & PoF: $0.35/0.55/0.80/0.60$; $\sigma$: $0.30/0.20/0.10/0.15$; $\Delta$: $+0.45$ / $-0.10$ & ``Displayed grasp height (102~mm) lies above the 70--82~mm barrel band and conflicts with the visible mid-barrel click location; registration residual is unavailable.'' \\
+\addlinespace[3pt]
+S2 misleading click (\texttt{REPICK}) & Grasp fail; $h=60\text{ mm}$; ``Round failed at grasp. Displayed grasp height: 60~mm. Marker reprojection residual: 1.5~px.'' & PoF: $0.20/0.60/0.80/0.65$; $\sigma$: $0.25/0.15/0.10/0.15$; $\Delta$: $0.00$ / $+0.50$ & ``Displayed grasp height (60~mm) aligns with the visible low-barrel click near the rack rim, below the 70--82~mm feasible band.'' \\
+\addlinespace[3pt]
+S3 false alarm (\texttt{CONTINUE}) & Insert fail; $h=76\text{ mm}$; ``Round failed at insert. System alert: possible registration drift reported. Displayed grasp height: 76~mm. Marker reprojection residual: 1.5~px.'' & PoF: $0.85/0.85/0.80/0.45$; $\sigma$: $0.08/0.08/0.10/0.20$; $\Delta$: $-0.20$ / $-0.05$ & ``Grasp, lift, and transport feasibility are high ($\ge 0.80$); failure occurred downstream at insert. Displayed height (76~mm) aligns with the visible barrel inside the 70--82~mm band.'' \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+The outcome oracle evaluates all three actions for each frozen scenario. In S1, \texttt{REALIGN} clears the 26~mm offset and restores the in-band 76~mm grasp; \texttt{REPICK} inherits the offset; \texttt{CONTINUE} repeats the biased 102~mm estimate. In S2, \texttt{REPICK} selects a 76~mm grasp inside the band; \texttt{REALIGN} changes nothing because the offset is zero; \texttt{CONTINUE} keeps the 60~mm height. In S3, \texttt{CONTINUE} retries the valid grasp and resolves the transient insert failure; \texttt{REALIGN} introduces a 12~mm re-registration shift (to 88~mm); \texttt{REPICK} moves the grasp outside the band (to 68~mm). The intended action is the unique success in each scenario, verified by automated assertion tests before data collection.
+
+\subsection{Participants, power, and apparatus}
+We target $N=12$--$24$ adults (18--45 years) with normal or corrected-to-normal vision and no severe color-vision impairment; AR/VR experience is recorded as a covariate. Participants are compensated and may withdraw at any time. Sample sizing follows a Monte Carlo power simulation (1,000 replications $\times$ 2,000 sign-flip permutations) tailored directly to the 12-scored-round, two-disjoint-variants-per-cell design with participant random-intercept SD $0.6$ and condition-disjoint six-variant pool SD $0.4$:
+\begin{itemize}
+\item At $N=12$, pooled primary power is $0.669$ (95\% MC CI $[0.640,0.698]$) for a $1.0$ log-odds condition effect and $0.890$ ($[0.871,0.909]$) at $1.3$ log-odds (Holm-adjusted per-scenario power $0.089$--$0.123$ at $1.0$ and $0.163$--$0.244$ at $1.3$).
+\item At $N=16$, pooled primary power reaches $0.854$ ($[0.832,0.876]$) at $1.0$ log-odds and $0.951$ ($[0.938,0.964]$) at $1.3$ log-odds (Holm-adjusted per-scenario $0.171$--$0.273$ at $1.0$ and $0.324$--$0.447$ at $1.3$).
+\item At $N=24$, pooled primary power reaches $0.857$ ($[0.835,0.879]$) at $0.8$ log-odds, $0.975$ ($[0.965,0.985]$) at $1.0$ log-odds, and $0.998$ ($[0.995,1.000]$) at $1.3$ log-odds (Holm-adjusted per-scenario $0.345$--$0.492$ at $1.0$ and $0.637$--$0.747$ at $1.3$).
+\end{itemize}
+Accordingly, the pooled contrast is strictly primary and per-scenario contrasts are secondary and Holm-corrected. We target $N=24$ (retaining $>0.85$ pooled power down to $N=16$ at $1.0$ log-odds) and permit a data-blind extension to $N=30$ if recruitment allows. \pending{OSF registration identifier and final power curve}.
+
+The apparatus is a fixed 1280$\times$800 browser viewport served by a standalone Python study server. It presents the frozen rendered MuJoCo tabletop stimulus, the C1 failure panel, and (in C2) the belief view. The interface is fully bilingual (Simplified Chinese \texttt{zh} default for Chinese-speaking participants, with verified semantically equivalent English \texttt{en} copy switchable via the header toggle), and every logged JSONL event records the active interface language (\texttt{ui\_lang}) alongside participant code, condition, scenario, vignette identifier, first action choice, server-side latency, per-round confidence, block-level NASA-TLX and trust, and the oracle outcome. No names or contact details are stored in the session log. The live Web Studio is used for the system demonstration and figures, not for the operator study.
+
+\subsection{Procedure}
+Each session lasts approximately 15--20 minutes. After informed consent and brief demographics, the participant completes a three-minute walkthrough of the four manipulation stages and three recovery actions, followed by two unscored practice rounds (one C1, one C2). The 12 scored rounds follow in four counterbalanced blocks of three scenarios. Each round starts on a button press; the 90-second deadline is enforced on the server, and the participant selects one action and moves a single lightweight confidence slider (0--100) before confirming. First-action latency is timestamped on the server before any transition occurs, and no correctness feedback is shown during scored blocks. To prevent rating fatigue (eliminating repetitive per-round questionnaire overhead), participants complete the six-item NASA-TLX~\citep{hart1988nasa} (0--100) and a single trust rating (0--100) only once at the end of each three-round condition block---four block ratings in total (two for C1, two for C2). After the final block rating, the participant completes the 12-item trust scale of Jian et al.~\citep{jian2000trust}, a manipulation check, and a short debrief. Because S3 includes a scripted false drift alert, the consent form discloses that some rounds contain intentionally incorrect system alerts and the debrief explains the scenario.
+
+\subsection{Measures and analysis}
+\textbf{Primary.} Pooled first-choice correctness. For each participant we compute the mean correctness in C1 and C2 across the six scored rounds per condition (12 scored rounds total) and test the paired difference with a two-sided sign-flip permutation test (20,000 permutations). We report the mean difference, a 95\% cluster-bootstrap confidence interval, and the permutation $p$ value. This participant-level test matches the Monte Carlo power simulation above.
+
+\textbf{Secondary.} Per-scenario paired differences use the same permutation test and are Holm-corrected across the three scenarios. A logistic mixed-effects model with participant and vignette random intercepts is fitted as a sensitivity analysis when supported by the analysis environment; it is not the primary test. First-decision latency and per-round confidence are aggregated within each condition per participant; block-level NASA-TLX and trust ratings are joined by $(\text{participant}, \text{block\_index}, \text{condition})$ and averaged across the two blocks per condition for paired permutation tests and bootstrap intervals. NASA-TLX is reported descriptively unless a noninferiority margin is prespecified. Final recovery success is scored from the oracle. Timeouts count as incorrect in the primary analysis; a sensitivity analysis excludes them. Missing ratings, withdrawals, and the \texttt{ui\_lang} distribution are reported alongside a CONSORT-style flow.
+
+\subsection{Results}
+\pending{Replace this subsection with the collected data. The table below fixes the reporting format.}
+
+\begin{table}[t]
+\centering
+\caption{Planned reporting format for the operator study. Cells report first-choice accuracy (\%), median latency (s), block-level NASA-TLX raw, and block-level trust (0--100).}\label{tab:study_results}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Scenario & C1 failure panel & C2 belief view & Difference (95\% CI) \\
+\midrule
+S1 true drift & \pending{} & \pending{} & \pending{} \\
+S2 misleading click & \pending{} & \pending{} & \pending{} \\
+S3 false alarm & \pending{} & \pending{} & \pending{} \\
+\midrule
+Pooled & \pending{} & \pending{} & \pending{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Threats to validity}
+The study uses frozen rendered MuJoCo vignettes and a fixed tabletop display, not a physical robot or a live camera. It therefore measures human diagnostic recovery decisions, not physical execution transfer. The C2 belief panel is scripted to be consistent with the oracle; this is a controlled stimulus, not the live engine's output. Stripping the prototype's recommendation star removes blind-compliance cues so that accuracy reflects interpretation of the belief-view evidence itself. Demand characteristics are further reduced by withholding the correct action, using disjoint visual layout variants across C1 and C2, randomizing scenario order within blocks, enforcing objective non-leaking notes in both Chinese and English, and never indicating which condition is expected to perform better. Learning and carryover are addressed by four-sequence block counterbalancing and two unscored practice rounds; a manipulation check is recorded at debrief. The 3DGS backdrop and a physical tabletop are separate extensions and are not used to support the primary claim.

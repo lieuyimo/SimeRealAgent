@@ -49,6 +49,11 @@ def collect_latex_sources(latex_dir: Path) -> list[Path]:
             if target not in files:
                 files.append(target)
 
+    for name in ("README_SPRINGER_V3.md", "SPRINGER_TEMPLATE.sha256"):
+        source = latex_dir / name
+        if source.is_file():
+            files.append(source)
+
     return files
 
 

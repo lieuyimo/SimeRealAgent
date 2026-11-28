@@ -37,11 +37,14 @@ class TestHriRehearsal(unittest.TestCase):
             self.assertEqual(respond("status")["reason"], "timeout")
             self.assertEqual(respond("status")["reason"], "timeout")
             ratings = dict.fromkeys(TLX_ITEMS, 0)
-            self.assertEqual(respond("ratings", "unique_02", ratings=ratings)["period"], 2)
-            self.assertEqual(respond("ratings", "unique_02", ratings=ratings)["state"], "ready")
+            with self.assertRaisesRegex(ValueError, "trust rating"):
+                respond("ratings", "unique_02", ratings=ratings)
+            self.assertEqual(respond("ratings", "unique_02", ratings=ratings, trust=73)["period"], 2)
+            self.assertEqual(respond("ratings", "unique_02", ratings=ratings, trust=73)["state"], "ready")
             rows = [json.loads(line) for line in store.log_path.read_text().splitlines()]
             self.assertEqual([row["event"] for row in rows], ["start", "finish", "ratings"])
             self.assertEqual(rows[1]["elapsed_sec"], 90)
+            self.assertEqual(rows[2]["trust"], 73)
 
     def test_fixed_view_click_succeeds_only_after_realign(self):
         with TemporaryDirectory() as directory:

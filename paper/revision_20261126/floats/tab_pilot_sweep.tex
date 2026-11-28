@@ -1,0 +1,30 @@
+\begin{scaledtable}[t]
+\centering
+\caption{Preliminary 1D \texttt{grasp\_height} Sensitivity Sweep in AutoBio (Single Tube, Slot \texttt{rack2\_r0\_c4}; $N=15$ MuJoCo Trials)}\label{tab:pilot_sweep}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}c c c c l c c@{}}
+\toprule
+\texttt{grasp\_height} (mm) & Approach OK? & Tube Slipped? & Stable Insert? & \texttt{failed\_stage} & \texttt{sim\_count} & \texttt{human\_time} (s) \\
+\midrule
+45.0 & No & No & No & \texttt{approach} (rack hit; 88.2 deg tilt) & 1 & 0.0 \\
+55.0 & Yes & No & No & \texttt{insert} (11.65 mm err; $z=0.8285$ m) & 1 & 0.0 \\
+60.0 & Yes & No & No & \texttt{insert} (8.04 mm err; $z=0.8280$ m) & 1 & 0.0 \\
+62.5 & Yes & Yes & No & \texttt{transport} (dropped; $z=0.014$ m) & 1 & 0.0 \\
+65.0 & Yes & No & Yes & \texttt{none} (1.62 mm err; $z=0.8297$ m) & 1 & 0.0 \\
+75.0 & Yes & No & No & \texttt{insert} (3.54 mm err; 5.10 deg tilt) & 1 & 0.0 \\
+85.0 & Yes & No & Yes & \texttt{none} (0.21 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+95.0 & Yes & No & Yes & \texttt{none} (0.09 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+105.0 & Yes & No & Yes & \texttt{none} (0.71 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+114.65 & Yes & No & Yes & \texttt{none} (0.99 mm err; vanilla baseline) & 1 & 0.0 \\
+115.0 & Yes & No & Yes & \texttt{none} (0.75 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+125.0 & Yes & No & Yes & \texttt{none} (0.82 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+130.0 & Yes & No & Yes & \texttt{none} (0.99 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+132.5 & Yes & Yes & No & \texttt{grasp} (cap miss; lift $-0.2$ mm) & 1 & 0.0 \\
+135.0 & Yes & Yes & No & \texttt{grasp} (cap miss; lift $-0.2$ mm) & 1 & 0.0 \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Derived sensitivity margin $\Delta h_{\text{sens}}$:} Span $[65.0, 130.0]\text{ mm}$ ($65.0\text{ mm}$); robust core $[85.0, 130.0]\text{ mm}$ ($45.0\text{ mm}$); nearest fail gap $= 2.5\text{ mm}$.} \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}

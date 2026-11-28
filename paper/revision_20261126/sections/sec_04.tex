@@ -1,0 +1,140 @@
+\section{Methodology: WebAR Agentic Black-Box Optimization}\label{sec:method}
+
+\subsection{Grounding WebAR Guidance and Separating Dual Evidence Channels}
+In the proposed WebAR workflow, spatial actions compile into structured hint records through a browser view~\citep{threejs} with camera pose available from fiducial registration~\citep{opencv_aruco}.
+\begin{equation}\label{eq:hint}
+\eta_k = \langle \text{id}_k,\ \text{kind}_k,\ s_k,\ \mathcal{I}_k,\ \boldsymbol{\mu}_k,\ \boldsymbol{\sigma}_k,\ [l_k, u_k],\ w_k,\ \psi_k,\ E_{\text{ground},k},\ E_{\text{util},k} \rangle,
+\end{equation}
+where $\text{kind}_k$ spans \texttt{grasp\_point\_marker}, \texttt{avoid\_volume\_box}, \texttt{insertion\_axis\_guide}, \texttt{speed\_caution\_tag}, \texttt{grip\_tightness\_tag}, and \texttt{stage\_correction\_feedback}; $s_k \in \mathcal{S} \cup \{\text{None}\}$ identifies the target stage; $\mathcal{I}_k$ specifies the affected parameter subspace; $(\boldsymbol{\mu}_k, \boldsymbol{\sigma}_k)$ defines a normalized Gaussian belief density $\pi_k(\mathbf{u})$ reflecting estimated spatial uncertainty; $[l_k, u_k]$ specifies optional box bounds; $w_k \in [0, 1]$ tracks online suggestion utility confidence; and $\psi_k \in \text{TransferScope}$ captures physical invariance across tasks.
+
+The controller maintains separate records for evidence about spatial grounding and evidence about execution utility.
+\begin{itemize}
+    \item \textbf{Spatial grounding evidence ($E_{\text{ground},k}$).} Camera pose estimation can supply the reprojection error of marker points in pixels. Marker fit, camera/view geometry, and independently measured tube geometry bear on whether the indication maps reliably onto the tube. The height discrepancy $\delta_{\text{click}}$ requires a reference height. In the controlled recovery experiments the simulator supplies an injected residual proxy in millimeters, separate from image replay and live calibration.
+    \item \textbf{Suggestion utility evidence ($E_{\text{util},k}$).} Executed-stage outcomes and local feasibility margins near $\boldsymbol{\mu}_k$ inform whether the corresponding advice is useful. Repeated physical failure can reduce the weight of a hint, while unresolved spatial ambiguity can motivate a check of the mapping.
+\end{itemize}
+
+\subsection{Stage-Decomposed Feasibility Surrogates and Subspace Credit}
+Instead of compressing multi-stage failures into a single binary feasibility flag as in standard cBO~\citep{gardner2014cbo}, we maintain an independent RBF Gaussian Process $\mathcal{GP}_y$ over objective $y(\mathbf{u})$ plus four stage-specific margin GPs $\{\mathcal{GP}_s\}_{s \in \mathcal{S}}$ predicting $(\hat{m}_s(\mathbf{u}), \hat{\sigma}_s(\mathbf{u}))$ (Fig.~\ref{fig:stage_credit}). The probability that $\mathbf{u}$ satisfies stage $s$ is $\text{PoF}_s(\mathbf{u}) = \Phi(\hat{m}_s(\mathbf{u}) / \hat{\sigma}_s(\mathbf{u}))$, giving joint feasibility $\text{PoF}(\mathbf{u}) = \prod_{s \in \mathcal{S}} \text{PoF}_s(\mathbf{u})$. Each feasibility GP is fitted only on rollouts that executed its stage, including the stage at which a physical failure occurred. Once a rollout stops, downstream margins are treated as unobserved. Runtime errors are logged separately from physical outcomes and are excluded from surrogate fitting.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig2_stage_credit_and_prior}
+\caption{Stage-decomposed feasibility GPs, per-hint online reliability revision, and selective cross-task prior transfer. Failure feedback routes credit to the parameter subspace associated with the failed phase, enabling independent discounting of misleading hints and selective reuse across workspace changes.}\label{fig:stage_credit}
+\end{figure}
+
+When consecutive trials stall on a bottleneck stage $s^* = \arg\min_{s \in \mathcal{S}} \text{PoF}_s(\mathbf{u}_{\text{best}})$, candidate generation concentrates perturbations onto the subspace $\Theta_{s^*} \subset \Theta$ owning stage $s^*$ (e.g., $(h_{\text{grasp}}, \Delta_{\text{app}}, w_{\text{grip}})$ for \texttt{grasp}; $(h_{\text{pre}}, v_{\text{ins}}, h_{\text{rel}})$ for \texttt{insert}), preventing wasted exploration in unrelated coordinates.
+
+\subsection{Online Per-Hint Reliability Revision}
+Human priors in AR are often noisy or partially wrong (e.g., clicking too high on a slick tube while estimating transport clearance accurately). Static \pibo{}~\citep{hvarfner2022pibo} decays a single global prior weight by iteration count $t$, which neither separates valid hints from flawed ones nor drops harmful box constraints. For each hint $\eta_k$, we evaluate proximity between the evaluated point $\mathbf{u}_t$ and $\boldsymbol{\mu}_k$ over subspace $\mathcal{I}_k$. If $\mathbf{u}_t$ lies inside the $1.8\sigma$ core of $\eta_k$ and fails on stage $s_k$ (or any stage owning $\mathcal{I}_k$), we apply exponential per-hint discounting $w_k \leftarrow 0.45\,w_k$ and relax restrictive hard bounds once $w_k < 0.35$. Conversely, stage success reinforces $w_k \leftarrow \min(1.0, 1.15\,w_k)$. Consequently, misleading grasp hints vanish within two failed trials while valid insertion hints retain full guidance strength.
+
+\subsection{Value-of-Information Coordinator and Algorithm 1}
+At each iteration $t$, the agent scores candidates via prior-weighted constrained Expected Improvement:
+\begin{equation}\label{eq:acq}
+\alpha_t(\mathbf{u}) = \text{EI}_t(\mathbf{u}) \cdot \prod_{s \in \mathcal{S}} \Phi\!\left(\frac{\hat{m}_s(\mathbf{u})}{\hat{\sigma}_s(\mathbf{u})}\right) \cdot \prod_{k} \left[\pi_k(\mathbf{u})\right]^{w_k \cdot \beta / t}.
+\end{equation}
+The term \emph{agentic} denotes the controller's closed-loop choice of actions based on updated evidence and remaining budgets. Algorithm~\ref{alg:bbo} describes the full rule-based optimizer, and the controlled recovery baseline implements an explicit rule that checks a simulated grounding residual and an observed stage bottleneck during stagnation. The Stage~I deterministic comparative suites (Tables~\ref{tab:controlled_recovery}, \ref{tab:autobio_7d_bbo}, \ref{tab:autobio_hard_7d_bbo}, and~\ref{tab:autobio_exp_a}) use purely rules with zero language-model calls, while Section~\ref{sec:diagnostic_v2} extends the coordinator with live language-model scheduling, Section~\ref{sec:method_stage_ii} introduces trained virtual-space world-model and parallax-grounding modules, and Section~\ref{sec:method_stage_iii} introduces decoupled semantic compilation, conflict arbitration, and impact-aware OOD reshaping.
+\begin{enumerate}
+    \item \texttt{ASK\_HUMAN}: Triggered only when $N_{\text{ask}} < H$, feasibility stagnates on an identifiable bottleneck stage $s^*$ (no feasible sample or repeated failures on $s^*$), and the estimated stage feasibility gain exceeds the normalized human interaction cost threshold $\lambda_{\text{ask}}$. The prompt specifically highlights stage $s^*$ in the WebAR preview rather than asking an open-ended question.
+    \item \texttt{VERIFY}: Triggered late in the horizon or when the current incumbent feasible vector $\mathbf{u}^*$ exhibits narrow predicted margin confidence ($\min_s \hat{m}_s(\mathbf{u}^*) / \hat{\sigma}_s(\mathbf{u}^*) < 1.5$), repeating $\mathbf{u}^*$ under the same layout reset and acceptance criteria.
+    \item \texttt{EXPLORE}: Evaluates $\mathbf{u}_t = \arg\max_{\mathbf{u} \in \mathcal{U}_t} \alpha_t(\mathbf{u})$ drawn from subspace-focused LHS and trust-region candidates.
+\end{enumerate}
+
+\subsection{Illustrative Recovery Decisions in AutoBio}
+To illustrate possible responses among \texttt{VERIFY}, \texttt{EXPLORE}, and \texttt{ASK\_HUMAN} consider the following constructed decisions using physical failure signatures observed in our single-tube AutoBio sweep (\texttt{seed=0}, target slot \texttt{rack2\_r0\_c4}; Table~\ref{tab:pilot_sweep}):
+\begin{enumerate}
+    \item \textbf{Cap-top miss with accurate injected registration (\texttt{EXPLORE} + prior discount)}: In AutoBio's $50\text{ mL}$ tube assembly, the cylindrical barrel spans $z \in [0, 114.65]\text{ mm}$ ($r \approx 13.9\text{ mm}$) and is rigidly coupled to an SDF-threaded screw cap over $z \in [107.25, 119.65]\text{ mm}$ ($r \approx 17.75\text{ mm}$), with AutoBio's scripted \texttt{get\_end\_effector\_pose} targeting $h_{\text{grasp}} = 114.65\text{ mm}$ directly on the cap. Because the Robotiq~2F-85 finger pads span $37.5\text{ mm}$ vertically, grasps remain feasible up to the cap-top capture boundary at $h_{\text{grasp}} = 130.0\text{ mm}$. Suppose an operator clicks too high near the cap top, yielding a candidate at $h_{\text{grasp}} = 132.5\text{ mm}$. The rollout returns $\texttt{approach\_ok}=\text{true}$ ($\Delta z_{\text{app}} = 0.01\text{ mm}$), $\texttt{tube\_slipped}=\text{true}$, $\texttt{stable\_insert}=\text{false}$, and $\texttt{failed\_stage}=\texttt{grasp}$ (lift rise $-0.2\text{ mm}$; tube stays at Rack~1, $255.9\text{ mm}$ from target). In this constructed case the simulator uses accurate registration. The low residual and lack of object motion support exploration at a lower grasp height. The policy spends no follow-up query; it discounts $w_{\text{grasp}} \leftarrow 0.45\,w_{\text{grasp}}$, updates $\mathcal{GP}_{\text{grasp}}$, and calls \texttt{EXPLORE} lower along the tube, entering the contiguous feasible plateau $[85.0, 130.0]\text{ mm}$ covering mixed barrel-cap and cap grasps.
+    \item \textbf{Non-monotonic boundary pocket (\texttt{VERIFY})}: At $h_{\text{grasp}} = 65.0\text{ mm}$ the trial succeeds ($1.62\text{ mm}$ horizontal error), yet at nearby $h_{\text{grasp}} = 75.0\text{ mm}$ the lower finger pad brushes the target rack divider, failing $\texttt{insert}$ ($z = 0.8284\text{ m} < 0.829\text{ m}$, $\tau_{\max} = 5.10\text{ deg}$), while $62.5\text{ mm}$ slips mid-$\texttt{transport}$ ($z = 0.014\text{ m}$). Thus a single pass at $65.0\text{ mm}$ carries low margin ratio $\hat{m}_{\text{insert}}/\hat{\sigma}_{\text{insert}} < 1.5$. The coordinator triggers \texttt{VERIFY} (or steers into the wide upper plateau) before certifying an incumbent near the $2.5\text{ mm}$ lower cliff.
+    \item \textbf{Low rack obstruction and suspected registration offset (\texttt{ASK\_HUMAN})}: When repeated candidates cluster around $h_{\text{grasp}} = 45.0\text{ mm}$ ($\texttt{failed\_stage}=\texttt{approach}$, $\texttt{approach\_ok}=\text{false}$ with $\Delta z_{\text{app}} = 10.17\text{ mm}$ divider interference and $88.2\text{ deg}$ knock-over) or stall inside the $2.5\text{ mm}$ cap-top capture cliff while oblique-camera uncertainty in $E_{\text{ground}}$ is nonzero and $H_{\text{rem}} > 0$, autonomous GP steps risk cycling inside the biased region; the coordinator therefore triggers \texttt{ASK\_HUMAN} to prompt marker re-alignment (\texttt{realign}) or an updated grasp-height click (\texttt{repick}) overlaid on the real tube.
+\end{enumerate}
+
+\begin{algorithm}[t]
+\caption{Human-Guided Agentic Black-Box Optimization for WebAR Skill Adaptation}\label{alg:bbo}
+\begin{algorithmic}[1]
+\Require Task context $\mathcal{C}$, initial hints $\{\eta_k\}$, trial budget $B$, human budget $H$, interaction threshold $\lambda_{\text{ask}}$
+\Ensure Best feasible skill vector $\theta^*$, history $\mathcal{D}_B$
+\State Compile $\{\eta_k\}$ into box bounds $[l, u]$ and weighted priors $\{(\pi_k, w_k)\}$
+\For{$t = 1, \dots, B$}
+    \If{$t \le 3$}
+        \State Sample initial candidate $\mathbf{u}_t$ biased by active WebAR priors; action $\gets \texttt{EXPLORE}$
+    \Else
+        \State Fit objective $\mathcal{GP}_y$ and 4 stage feasibility GPs $\{\mathcal{GP}_s\}_{s \in \mathcal{S}}$ on $\mathcal{D}_{t-1}$
+        \State Identify bottleneck failing stage $s^*$ and stage-subspace candidate pool $\mathcal{U}_t$
+        \If{$N_{\text{ask}} < H$ and $\text{StagnatingOn}(s^*, \mathcal{D}_{t-1})$ and $\text{VoI}(s^*) > \lambda_{\text{ask}}$}
+            \State $\eta_{\text{new}} \gets \text{QueryWebARHuman}(s^*)$; merge $\eta_{\text{new}}$ into active hints; $N_{\text{ask}} \gets N_{\text{ask}} + 1$
+            \State Update candidate pool $\mathcal{U}_t$ with stage-targeted guidance; action $\gets \texttt{ASK\_HUMAN}$
+            \State $\mathbf{u}_t \gets \arg\max_{\mathbf{u}\in\mathcal{U}_t}\alpha_t(\mathbf{u})$ using updated hints
+        \ElsIf{$\text{NeedsRepeatCheck}(\mathbf{u}^*, \{\mathcal{GP}_s\})$ and not $\text{Verified}(\mathbf{u}^*)$}
+            \State $\mathbf{u}_t \gets \mathbf{u}^*$; action $\gets \texttt{VERIFY}$
+        \Else
+            \State $\mathbf{u}_t \gets \arg\max_{\mathbf{u} \in \mathcal{U}_t} \alpha_t(\mathbf{u})$ via Eq.~\eqref{eq:acq}; action $\gets \texttt{EXPLORE}$
+        \EndIf
+    \EndIf
+    \State Map $\theta_t \gets \text{FromUnit}(\mathbf{u}_t)$; execute black-box evaluation $(y_t, \text{failed\_stage}, \{m_s\}) \gets \text{Sim}(\theta_t \mid \mathcal{C})$
+    \State Update stage models and hint weights using only observed stages of valid physical rollouts
+    \State Append trial record to $\mathcal{D}_t$ and update best verified feasible $\theta^*$
+\EndFor
+\State \Return $(\theta^*, \mathcal{D}_B)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Selective Cross-Task Transfer and Baseline Separation}
+When transferring adapted guidance from a prior context $\mathcal{C}_{\text{prev}}$ to a new workspace $\mathcal{C}_{\text{new}}$, our selective transfer gate evaluates each hint's \texttt{TransferScope}:
+\begin{itemize}
+    \item \texttt{frame\_relative\_invariant}: retained at full confidence across rigid rack displacements;
+    \item \texttt{object\_geometry\_dependent}: discarded if tube diameter shifts by $> 2\text{ mm}$ or height by $> 10\text{ mm}$;
+    \item \texttt{clearance\_dependent}: shifts \texttt{pre\_place\_height} centers by $+\Delta h_{\text{obs}}$ when obstacle height increases, drops stale clearance hard bounds, widens uncertainty ($\boldsymbol{\sigma}_k \leftarrow 2\boldsymbol{\sigma}_k$), and attenuates prior weight ($w_k \leftarrow 0.65\,w_k$);
+    \item \texttt{task\_specific}: discarded upon task boundary transitions.
+\end{itemize}
+Table~\ref{tab:baselines} summarizes the tested seven-parameter comparators. The comparators draw on constrained BO~\citep{gardner2014cbo}, prior-weighted BO~\citep{hvarfner2022pibo,mayr2022userpriors}, and interactive BO~\citep{feith2024ibo}. Whereas Static-prior BO and our full optimizer begin with an upfront WebAR spatial prior ($8.5\text{ s}$ oracle cost), Cold-start interactive BO starts without an initial prior ($0.0\text{ s}$ upfront) and instead requests unlocalized mid-run global feedback ($9.0\text{ s}$ each, $18.0\text{ s}$ total) at fixed iterations $t \in \{4, 8\}$. The matched recovery comparison shares a search and verification implementation across its three policies.
+
+\begin{table}[t]
+\centering
+\caption{Optimizer variants tested in the seven-parameter benchmarks.}\label{tab:baselines}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Optimizer & Spatial prior & Stage models & Hint revision & Queries \\
+\midrule
+Cold-start cBO & No & No & No & None \\
+Static-prior BO & Yes & No & No & None \\
+Cold-start interactive BO & None (mid-run global only) & No & No & Fixed \\
+Full optimizer & Yes & Yes & Yes & Rule-based \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Telemetry-Grounded Diagnostic LLM Coordination (v1 and v2)}\label{sec:diagnostic_v2}
+To evaluate whether a live language model (\texttt{qwen38}) can improve recovery over fixed rules without sacrificing safety or fairness, we instrument \texttt{AutoBioMuJoCoEvaluator} with an optional passive 50~Hz contact, slip, and tilt recorder (\texttt{collect\_telemetry=False} by default) that keeps physics, RNG trajectories, and return values bit-for-bit identical while logging purely observational cues---gripper normal contact force during \texttt{grasp} and \texttt{lift}, tube vertical rise, in-hand slip, barrier collision force, and rack contact---with ground-truth oracle flags strictly stripped prior to model prompting.
+
+The diagnostic policy (\texttt{DiagnosticAgenticPolicy}) operates under schema-constrained JSON decoding whose allowed \texttt{action} and \texttt{target\_stage} enums adapt per decision state via dynamic schema gating, embedded inside an openly specified, deterministic neuro-symbolic guardrail contract (so LLM coordination does not hide undocumented heuristics): (i) Tier~1 restricts decisions during infeasible stagnation with remaining human budget $N_{\text{ask}} < H$ to human arbitration (\texttt{REALIGN} or stage-targeted \texttt{REPICK}); and (ii) Tier~2 permits zero-query autonomous adjustment when human budget is exhausted or a single failure warrants targeted adaptation, allowing \texttt{REFINE\_BO\_REGION} (bound overrides clamped within global physical limits with at least $12\%$ normalized parameter span and prior neutralization along overridden dimensions) or \texttt{EXPLORE}, backed by a deterministic two-trial stall auto-rollback that restores compiled bounds whenever stage progress or execution margin stagnates.
+
+Post-mortem inspection of diagnostic v1 failures motivated two targeted revisions in diagnostic v2:
+\begin{enumerate}
+    \item \textbf{Post-intervention state isolation}: Mixed pre- and post-intervention rollout histories caused v1 to trigger \texttt{REALIGN} in response to stale early air-grasps even after a \texttt{REPICK} had succeeded at grasping and shifted the bottleneck downstream to \texttt{transport}. Diagnostic v2 supplies \texttt{latest\_trial}, the latest human intervention record (\texttt{last\_human\_op}), a boolean guard against repeated failed same-stage re-picks, and filters \texttt{recent\_rollouts} to trials at or after the last human intervention.
+    \item \textbf{Barrier-aware bound refinement preserving proven grasp bounds}: When raising \texttt{pre\_place\_height} after transport barrier collisions, stale grasp-height priors could pull sampling back toward cap-top misses. Diagnostic v2 surfaces insufficient lift height with solid grasp contact (\texttt{GRASP\_OK\_BUT\_LIFT\_HEIGHT\_TOO\_LOW}) alongside \texttt{best\_grasp\_params}, preserving verified \texttt{grasp\_height} and \texttt{grip\_width} intervals while expanding transport clearance.
+\end{enumerate}
+
+\subsection{Four-Stage Task-Level Physics World Model and Parallax Grounding (Stage II)}\label{sec:method_stage_ii}
+While purely model-free residual GPs start cold on every unseen workbench layout ($\mathcal{D}_0 = \emptyset$), physically coupled scenes share predictable causal structure across tube mass, friction, divider wall height, cryo-collar interference, and relative rack separation. Stage~II equips the optimizer with two pretrained virtual-space modules bundled as pure-Python/NumPy portable artifacts (\texttt{stage\_wm\_portable.json} and \texttt{vision\_grounding\_portable.npz}). Explicitly, our learned surrogate serves as a \emph{stage-factorized, task-level physics world model}---predicting single-shot four-stage feasibility margins, epistemic spread, and 50~Hz contact/slip telemetry summaries from initial scene geometry and 7D skill parameters---distinct from autoregressive pixel-video or closed-loop latent-dynamics simulators:
+\begin{enumerate}
+    \item \textbf{Four-Stage Structured World Model Ensemble ($K=5$)}: Given a 20-dimensional normalized scene feature vector $\mathbf{x}_{\text{scene}} \in \mathbb{R}^{20}$ (encoding source/target rack coordinates, divider wall pose and height, collar flags, tube mass scale, and surface friction) concatenated with a 7D skill vector $\mathbf{u} \in [0, 1]^7$, each MLP member $k \in \{1,\dots,5\}$ predicts four continuous stage margins $\{\hat{\mu}^{(k)}_{s}\}_{s \in \mathcal{S}}$, four stage pass logits, expected objective $\hat{y}^{(k)}$, and auxiliary 50~Hz telemetry surrogates (\texttt{pred\_grip\_N}, \texttt{pred\_barrier\_N}, \texttt{pred\_lift\_slip\_mm}). Aggregating across the $K=5$ ensemble produces ensemble standard deviations and supports vectorized NumPy batch screening of $512$ counterfactual parameter candidates in $247\text{ ms}$ ($65.5\times$ speedup over scalar Python evaluation). During closed-loop BO, each stage feasibility GP learns only the \emph{residual} correction $\Delta m_s(\mathbf{u}) = m_s(\mathbf{u}) - \hat{\mu}_{\text{wm}, s}(\mathbf{x}_{\text{scene}}, \mathbf{u})$, allowing accurate task-level world-model feasibility priors to warm-start unseen layouts from $t=1$ while surprise checks flag hidden calibration drift when a predicted high-probability grasp ($\text{PoF}_{\text{grasp}} \ge 0.70$, low epistemic spread) returns $< 15\text{ N}$ contact force in MuJoCo simulation telemetry. We compare directly against a non-factorized scalar world-model ablation (\texttt{scalar\_wm}) trained solely on overall objective/pass probability.
+    \item \textbf{PnP-Dropout 2D-to-3D Grounding Network (\texttt{DualHeadGroundingNet})}: Oblique raycasting against a vertical depth plane introduces parallax error relative to the true $R=14.0\text{ mm}$ tube cylinder. Furthermore, board-to-tube mounting offsets can cause large physical height drift ($\ge 9\text{ mm}$) even when planar marker PnP reprojection error appears small ($\text{PnP} \le 2\text{ px}$). We train a compact image-plus-geometry CNN/MLP dual-head regressor over synthetic oblique RGB renders ($160\times 120$) paired with click coordinates, camera elevation/FoV, and the simulator-derived ray--cylinder height estimate (including any injected drift), predicting both 3D grasp height $\hat{h}_{\text{pred}}$ ($\pm \hat{\sigma}_h$) and frame drift probability $p_{\text{drift}}$. We apply stochastic residual-channel dropout ($p=0.45$) and give low-residual false negatives $3\times$ loss weight. The evaluation measures drift recall and compares height estimates with the direct cylinder input.
+\end{enumerate}
+
+\subsection{Semantic Compilation, Feedback Conflict Verification, and Impact-Aware OOD Reshaping (Stage III)}\label{sec:method_stage_iii}
+The benchmark exposes the controller to changes beyond the Stage~II training range and uses nominal world-model features in the hidden-shift scenarios. Language can supply an initial constraint or propose a diagnosis that conflicts with measured execution. Drawing on decoupled MLLM action grounding~\citep{szot2024grounding} and action-impact safety reasoning~\citep{zhang2024impact}, Stage~III introduces a per-stage world-model trust vector $\boldsymbol{\tau} = \{\tau_s \in [0.1, 1.0]\}_{s \in \mathcal{S}}$ modulated online across three roles:
+\begin{enumerate}
+    \item \textbf{Trust-Weighted World-Model and Residual GP Fusion}: The candidate pre-ranker blends stage pass probability toward $0.5$. The acquisition calculation and Impact preview use a trust-weighted world-model margin and a widened margin standard deviation:
+    \begin{equation}\label{eq:trust_fusion}
+    \begin{aligned}
+    \tilde{p}_s(\mathbf{u}) &= \tau_s\,p_{\text{wm},s}(\mathbf{u}) + (1 - \tau_s)\cdot 0.5,\\
+    \mu_{\text{eff},s}(\mathbf{u}) &= \tau_s\,\mu_{\text{wm},s}(\mathbf{u}) + \hat{r}_s(\mathbf{u}),\\
+    \sigma_{\text{eff},s}(\mathbf{u}) &= \sqrt{\left(\frac{\sigma_{\text{wm},s}(\mathbf{u})}{\max(0.25, \tau_s)}\right)^2 + \hat{\sigma}_{\text{gp},s}^2(\mathbf{u})},
+    \end{aligned}\end{equation}
+    where $(\hat{r}_s, \hat{\sigma}_{\text{gp},s})$ denotes the residual GP fitted to $m_s(\mathbf{u}) - \tau_s \mu_{\text{wm},s}(\mathbf{x}_{\text{scene}}, \mathbf{u})$. The Impact policy can lower $\tau_{\text{transport}}$ to $0.15$ when telemetry indicates a transport mismatch. In the archived benchmark the GP keeps residual targets computed at the trust value of each observation. We discuss this implementation detail and its implications in Sec.~\ref{sec:discussion}.
+    \item \textbf{Semantic Language-to-Physics Compiler (\texttt{SemLangCompiler})}: Before $t=1$, \texttt{qwen38} compiles free-form operator utterances (including nested negations such as avoid low paths or avoid loose grip and physical idioms such as minus-80 frost vials) jointly with the WebAR click height into structured \texttt{WebARSpatialHint} objects, stage-scoped hard bounds, and initial trust discounts $\tau_s$, while keeping unmentioned stages unconstrained for world-model warmup.
+    \item \textbf{50~Hz/WM Feedback Conflict Arbiter (\texttt{SpokenConflictVerifier})}: For up to $H=2$ feedback queries during stagnation, \texttt{qwen38} receives feedback text alongside 50~Hz force/slip telemetry and world-model surprise cues under three explicitly gated actions: \texttt{REALIGN} (triggered when the human denies drift despite $<15\text{ N}$ air-grasp telemetry), \texttt{APPLY\_SPOKEN\_REFINEMENT} (quantifying relative spoken deltas from $\theta_{t-1}$ while retaining earlier successful grasp parameters), and \texttt{OVERRIDE\_WITH\_PHYSICAL\_REFINEMENT} (rejecting false-alarm human recalibration demands when grip force of at least $30\text{ N}$ and phase evidence support retaining the current grasp and redirecting bounds toward the downstream bottleneck stage).
+    \item \textbf{Interaction-to-Impact OOD Mismatch Agent (\texttt{ImpactWorldModelAgent})}: At $H=0$, Impact can run after two completed trials if the latest trial failed and the episode has no feasible incumbent. Calls are separated by at least two trials. The prompt includes phase-local differences between predicted and observed execution, such as a failed transport with measured barrier contact of at least $1.5\text{ N}$ and predicted contact below $10\text{ N}$. The agent proposes at most three search regions and identifies stages whose trust is reduced via $\tau_s \leftarrow \min(\tau_s, 0.15)$. The preview ranks the proposed regions by their predicted feasibility and distance from previously evaluated points. The simulator evaluates the candidate selected from the resulting region.
+\end{enumerate}
+

@@ -1,0 +1,18 @@
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Fresh tube-transfer trials on 32 held-out layouts. Brier scores use the joint success probabilities of candidates selected by each policy. The last column assigns trial 13 to layouts that did not succeed within the 12-trial budget.}\label{tab:temporal_closed_loop}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model and history & Successful layouts & Selected-trial Brier & Mean first-success trial \\
+\midrule
+20D static & $14/32$ & 0.0904 & 9.22 \\
+20D GRU, ordered & $13/32$ & 0.0773 & 9.56 \\
+20D GRU, empty & $14/32$ & 0.0831 & 9.56 \\
+20D GRU, shuffled & $14/32$ & 0.0772 & 9.53 \\
+RGB + 20D static & $14/32$ & 0.0873 & 9.31 \\
+RGB + 20D GRU, ordered & $14/32$ & 0.0805 & 9.50 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}

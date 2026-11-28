@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Optimizer variants tested in the seven-parameter benchmarks.}\label{tab:baselines}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Optimizer & Spatial prior & Stage models & Hint revision & Queries \\
+\midrule
+Cold-start cBO & No & No & No & None \\
+Static-prior BO & Yes & No & No & None \\
+Cold-start interactive BO & None (mid-run global only) & No & No & Fixed \\
+Full optimizer & Yes & Yes & Yes & Rule-based \\
+\bottomrule
+\end{tabular}
+\end{table}

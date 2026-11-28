@@ -1,0 +1,111 @@
+--- a/scripts/eval_cumulative_tube_recovery.py
++++ b/scripts/eval_cumulative_tube_recovery.py
+@@ -37,6 +37,7 @@
+ ARMS = ("stage_i_gp", "stage_i_ii_vision_wm", "stage_i_ii_iii_full")
+ CYLINDER_ARM = "stage_i_ii_cylinder_wm"
+ NO_IMPACT_ARM = "stage_i_ii_iii_compiled_no_impact"
++PLANAR_512_ARM = "stage_i_planar_pool512"
+ UTTERANCE = (
+     "Keep the grasp near where I clicked on the barrel. Don't pass low over the divider, "
+     "and don't jerk the tube upward if it slips."
+@@ -44,7 +45,7 @@
+ MODELS_DIR = DEFAULT_STAGE_WM.parent
+ 
+ 
+-def _run_layout(seed: int, autobio_dir: Path, frames_dir: Path, matched_controls: bool) -> dict:
++def _run_layout(seed: int, autobio_dir: Path, frames_dir: Path, matched_controls: bool, pool_control: bool, impact_prompt: str) -> dict:
+     # The physical changes are visible in the rendered scene or trial outcomes,
+     # while the world model receives the same nominal twin as in the impact suite.
+     physical, nominal = _make_scene_pair(seed, barrier_h=0.192, mass_scale=7.5, friction=0.105)
+@@ -91,7 +92,7 @@
+         )
+         stage_iii = run_stage_iii_agentic_episode(
+             **common, initial_hints=hints, initial_wm_trust=trust, wm=wm, mode="qwen_impact_wm",
+-            impact_agent=ImpactWorldModelAgent(seed=841 + seed, timeout_sec=25.0),
++            impact_agent=ImpactWorldModelAgent(seed=841 + seed, timeout_sec=25.0, prompt_variant=impact_prompt),
+             initial_llm_stats=compiler.client.stats(),
+         )
+         arms = dict(zip(ARMS, (stage_i, stage_ii, stage_iii), strict=True))
+@@ -104,6 +105,11 @@
+             arms[NO_IMPACT_ARM] = run_stage_iii_agentic_episode(
+                 **common, initial_hints=hints, initial_wm_trust=trust, wm=wm,
+                 mode="qwen_impact_wm", initial_llm_stats=compiler.client.stats(),
++            )
++        if pool_control:
++            arms[PLANAR_512_ARM] = run_stage_iii_agentic_episode(
++                **common, initial_hints=default_weak_click_hints(planar_height),
++                wm=None, mode="rule_stage_wm_h0", proposal_pool=512,
+             )
+         return {
+             "env_seed": seed,
+@@ -117,6 +123,11 @@
+             "compiled_bounds_by_hint": bounds,
+             "initial_trust": {stage.value: value for stage, value in trust.items()},
+             "arms": arms,
++            "design": {
++                "matched_controls": matched_controls,
++                "pool_control": pool_control,
++                "impact_prompt": impact_prompt,
++            },
+         }
+     finally:
+         evaluator.close()
+@@ -135,7 +146,7 @@
+     }
+ 
+ 
+-def _summarize(rows: list[dict], overlap: dict) -> dict:
++def _summarize(rows: list[dict], overlap: dict, design: dict) -> dict:
+     aggregates = {}
+     for arm in rows[0]["arms"]:
+         episodes = [row["arms"][arm] for row in rows]
+@@ -165,6 +176,8 @@
+     comparisons = [(ARMS[0], ARMS[1]), (ARMS[1], ARMS[2]), (ARMS[0], ARMS[2])]
+     if NO_IMPACT_ARM in aggregates:
+         comparisons.extend(((CYLINDER_ARM, ARMS[1]), (ARMS[1], NO_IMPACT_ARM), (NO_IMPACT_ARM, ARMS[2])))
++    if PLANAR_512_ARM in aggregates:
++        comparisons.append((ARMS[0], PLANAR_512_ARM))
+     return {
+         "env_seeds": [row["env_seed"] for row in rows],
+         "dataset_seed_overlap": overlap,
+@@ -174,6 +187,7 @@
+         "checkpoint_sha256": {
+             path.name: _sha256(path) for path in (DEFAULT_STAGE_WM, DEFAULT_VISION_NPZ)
+         },
++        "design": design,
+         "mean_abs_click_error_mm": dict(zip(("planar", "vision"), map(mean, zip(*errors)), strict=True)),
+         "aggregates": aggregates,
+         "paired": [_paired(rows, a, b) for a, b in comparisons],
+@@ -193,6 +207,8 @@
+     parser.add_argument("--env-seeds", type=int, nargs="+", default=LAYOUTS)
+     parser.add_argument("--workers", type=int, default=4)
+     parser.add_argument("--matched-controls", action="store_true", help="Add cylinder input and shared-compile/no-Impact arms")
++    parser.add_argument("--pool-control", action="store_true", help="Add planar arm with the same 512-candidate pool")
++    parser.add_argument("--impact-prompt", choices=("specific", "generic"), default="specific")
+     args = parser.parse_args()
+     seeds = sorted(set(args.env_seeds))
+     if len(seeds) != len(args.env_seeds) or args.workers < 1:
+@@ -214,7 +230,7 @@
+         frames_dir.mkdir()
+         with ProcessPoolExecutor(max_workers=args.workers) as pool:
+             pending = [
+-                pool.submit(_run_layout, seed, args.autobio_dir.resolve(), frames_dir, args.matched_controls)
++                pool.submit(_run_layout, seed, args.autobio_dir.resolve(), frames_dir, args.matched_controls, args.pool_control, args.impact_prompt)
+                 for seed in seeds
+             ]
+             for future in as_completed(pending):
+@@ -226,7 +242,13 @@
+                 print(f"Layout {row['env_seed']}: {status}", flush=True)
+ 
+     rows.sort(key=lambda row: row["env_seed"])
+-    summary = _summarize(rows, overlap)
++    summary = _summarize(rows, overlap, {
++        "matched_controls": args.matched_controls,
++        "pool_control": args.pool_control,
++        "impact_prompt": args.impact_prompt,
++        "workers": args.workers,
++        "env_seeds": seeds,
++    })
+     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+     print(json.dumps(summary, indent=2), flush=True)
+ 

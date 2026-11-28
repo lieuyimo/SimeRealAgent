@@ -37,7 +37,7 @@
     lastDetectMs: 0,
     lastClickPx: null,
     routeAClick: null,
-    routeACamTrials: [],
+    routeASaving: false,
     sessionTrials: [],
   };
 
@@ -48,6 +48,12 @@
   const video = $("webcamVideo");
   const measurementCanvas = document.createElement("canvas");
   const measurementContext = measurementCanvas.getContext("2d", {willReadFrequently:true});
+  let displayedFrame = null;
+
+  function hasRulerReading() {
+    const ruler = $("physHTrueInput");
+    return ruler.value.trim() !== "" && ruler.checkValidity();
+  }
 
   function syntheticGeometry() {
     // Tube base at y=435 px, 150 mm top at y=115 px => 320 px per 150 mm (approx 2.1333 px/mm)
@@ -109,10 +115,10 @@
     const isLive = state.cameraSource === "live_webcam" && state.webcamStream !== null;
     const confirmed = $("confirmPhysicalProp").checked;
     const hasMeasurement = state.routeAClick !== null;
-    const ruler = $("physHTrueInput");
-    const hasReference = ruler.value.trim() !== "" && ruler.checkValidity();
+    const failed = Boolean(state.routeAClick?.failure_reason);
     const btn = $("btnSaveRouteACam");
-    if (btn) btn.disabled = !(isLive && confirmed && hasMeasurement && hasReference);
+    btn.textContent = failed ? "Save failed capture attempt" : "Save camera measurement";
+    btn.disabled = state.routeASaving || !(isLive && confirmed && hasMeasurement && (failed || hasRulerReading()));
   }
 
   function updatePnpReadouts() {
@@ -143,11 +149,21 @@
 
   function updateReadouts() {
     $("valTrueHeight").textContent = state.trueHeightMm.toFixed(1);
-    $("outTrueHeight").textContent = `${state.trueHeightMm.toFixed(1)} mm`;
-    const physInput = $("physHTrueInput");
-    if (physInput && document.activeElement !== physInput) {
-      physInput.value = state.trueHeightMm.toFixed(1);
+    if (state.cameraSource === "live_webcam" && $("confirmPhysicalProp").checked) {
+      const reference = hasRulerReading() ? Number($("physHTrueInput").value) : null;
+      const signed = state.estHeightMm !== null && reference !== null ? state.estHeightMm - reference : null;
+      const estimatedText = state.estHeightMm === null ? "-- mm" : `${state.estHeightMm.toFixed(2)} mm`;
+      $("outTrueHeight").textContent = reference === null ? "-- mm" : `${reference.toFixed(1)} mm`;
+      $("outEstHeight").textContent = estimatedText;
+      $("outRouteASys").textContent = estimatedText;
+      $("outSignedErr").textContent = signed === null ? "-- mm" : `${signed.toFixed(2)} mm`;
+      $("outRouteADelta").textContent = $("outSignedErr").textContent;
+      $("outAbsErr").textContent = signed === null ? "-- mm" : `${Math.abs(signed).toFixed(2)} mm`;
+      $("cliffAlert").classList.add("hidden");
+      updateRouteAButtonState();
+      return;
     }
+    $("outTrueHeight").textContent = `${state.trueHeightMm.toFixed(1)} mm`;
     if (state.estHeightMm === null) {
       $("outEstHeight").textContent = "-- mm";
       $("outSignedErr").textContent = "-- mm";
@@ -445,7 +461,7 @@
 
       const tl = WebARArucoPnP.projectWorldPoint(pose, [-22, 0, state.trueHeightMm]);
       const tr = WebARArucoPnP.projectWorldPoint(pose, [22, 0, state.trueHeightMm]);
-      if (tl && tr) {
+      if (tl && tr && !$("confirmPhysicalProp").checked) {
         ctx.strokeStyle = "#22c55e";
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -484,6 +500,7 @@
   }
 
   function renderFrame() {
+    displayedFrame = null;
     const isLiveWebcam = state.cameraSource === "live_webcam" && state.webcamStream !== null;
     if (isLiveWebcam) {
       if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
@@ -492,12 +509,22 @@
           canvas.width = 840;
           canvas.height = targetH;
         }
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        if (measurementCanvas.width !== canvas.width || measurementCanvas.height !== canvas.height) {
+          measurementCanvas.width = canvas.width;
+          measurementCanvas.height = canvas.height;
+        }
+        measurementContext.drawImage(video, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(measurementCanvas, 0, 0);
+        displayedFrame = {
+          timestamp: new Date().toISOString(),
+          frame_size_px: [canvas.width, canvas.height],
+          source_size_px: [video.videoWidth, video.videoHeight],
+        };
 
         const nowMs = performance.now();
         if (typeof WebARArucoPnP !== "undefined" && nowMs - state.lastDetectMs >= 115) {
           state.lastDetectMs = nowMs;
-          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const imgData = measurementContext.getImageData(0, 0, canvas.width, canvas.height);
           const dets = WebARArucoPnP.detectArucoMarkers(imgData.data, canvas.width, canvas.height);
           state.lastArucoDetections = dets;
           state.lastPnpPose =
@@ -514,7 +541,7 @@
           updatePnpReadouts();
         }
         drawLiveArucoAndTubeOverlay();
-        if (!state.lastPnpPose) {
+        if (!state.lastPnpPose && !$("confirmPhysicalProp").checked) {
           drawOverlayMarkers();
         }
       } else {
@@ -540,6 +567,7 @@
   }
 
   function handleCanvasClick(evt) {
+    if (state.routeASaving) return;
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
@@ -576,36 +604,53 @@
     state.routeAClick = null;
     if (
       state.cameraSource === "live_webcam" && state.webcamStream !== null &&
-      video.readyState >= 2 && typeof WebARArucoPnP !== "undefined"
+      displayedFrame && typeof WebARArucoPnP !== "undefined"
     ) {
-      measurementCanvas.width = canvas.width;
-      measurementCanvas.height = canvas.height;
-      measurementContext.drawImage(video, 0, 0, canvas.width, canvas.height);
       const image = measurementContext.getImageData(0, 0, canvas.width, canvas.height);
       const markers = WebARArucoPnP.detectArucoMarkers(image.data, canvas.width, canvas.height);
       const pose = markers.length ? WebARArucoPnP.solvePlanarPnP(markers, canvas.width, canvas.height, state.pnpFovyDeg) : null;
       const projection = pose && WebARArucoPnP.projectClickToTubeHeight(pose, cx, cy, ANCHORS.tubeRadiusMm);
-      if (projection) {
-        state.cylinderEstMm = Math.max(0.0, projection.cylinderMm);
-        state.planarEstMm = Math.max(0.0, projection.planarAxisMm);
+      state.lastPnpPose = pose;
+      state.lastArucoDetections = markers;
+      const hit = projection?.hitCylinder && Number.isFinite(projection.cylinderMm) && Number.isFinite(projection.planarAxisMm);
+      const failureReason = !markers.length ? "no_markers" : !pose ? "pose_unavailable" : !hit ? "no_tube_intersection" : null;
+      state.routeAClick = {
+        ...displayedFrame,
+        capture_id: crypto.randomUUID(),
+        click_px: [cx, cy],
+        fovy_deg: state.pnpFovyDeg,
+        marker_id_count: markers.length,
+        markers,
+        pose: pose && { R: pose.R, t_mm: pose.t, K: pose.K, camera_world_mm: pose.camWorldMm },
+        holdout_marker: pose && WebARArucoPnP.holdoutMarkerResidual(markers, canvas.width, canvas.height, state.pnpFovyDeg),
+        pnp_reproj_err_px: pose?.reprojRmsPx ?? null,
+        elev_deg: pose?.elevDeg ?? null,
+        failure_reason: failureReason,
+      };
+      if (hit) {
+        state.cylinderEstMm = projection.cylinderMm;
+        state.planarEstMm = projection.planarAxisMm;
         state.estHeightMm = state.projectionMode === "planar_raycast" ? state.planarEstMm : state.cylinderEstMm;
-        state.routeAClick = {
-          timestamp: new Date().toISOString(),
-          pnp_reproj_err_px: Number(pose.reprojRmsPx.toFixed(4)),
-          marker_id_count: pose.markerCount,
-          elev_deg: Number(pose.elevDeg.toFixed(2)),
-          click_px: [cx, cy],
-          frame_size_px: [canvas.width, canvas.height],
-          fovy_deg: state.pnpFovyDeg,
-          cylinder_mm: state.cylinderEstMm,
-          planar_mm: state.planarEstMm,
-        };
+        state.routeAClick.cylinder_mm = state.cylinderEstMm;
+        state.routeAClick.planar_mm = state.planarEstMm;
         $("sepGrasp").value = String(Math.max(45, Math.min(135, state.estHeightMm)));
         $("valSepGrasp").textContent = Number($("sepGrasp").value).toFixed(1);
         updateReadouts();
-        updateRouteAButtonState();
-        return;
       }
+      updatePnpReadouts();
+      if (hit && !$("confirmPhysicalProp").checked) return;
+    }
+    if (state.cameraSource === "live_webcam" && $("confirmPhysicalProp").checked) {
+      const failureReason = state.routeAClick?.failure_reason;
+      $("routeAFeedback").className = "feedback-msg";
+      $("routeAFeedback").textContent = !state.routeAClick ? "Wait for a live frame before clicking."
+        : failureReason ? `Capture failed (${failureReason.replaceAll("_", " ")}). Save the attempt before retrying.`
+        : "Capture ready. Enter the independent ruler reading and save.";
+      if (!state.routeAClick || failureReason) {
+        state.estHeightMm = state.cylinderEstMm = state.planarEstMm = null;
+        updateReadouts();
+      }
+      return;
     }
     updateRouteAButtonState();
 
@@ -664,6 +709,10 @@
   async function submitTrial() {
     const fb = $("submitFeedback");
     fb.className = "feedback-msg";
+    if (state.cameraSource === "live_webcam" && $("confirmPhysicalProp").checked) {
+      fb.textContent = "Use the Route A camera controls to save the physical measurement.";
+      return;
+    }
     if (state.estHeightMm === null) {
       fb.className = "feedback-msg error";
       fb.textContent = "Click a height on the tube (or apply Separated-View sliders) first.";
@@ -718,11 +767,11 @@
   async function refreshRouteACam() {
     try {
       const resp = await fetch("/api/route-a/camera-oblique");
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
-      const rows = data.trials || [];
-      state.routeACamTrials = rows;
       const el = $("statRouteACamCount");
-      if (el) el.textContent = `${data.count ?? rows.length} recorded`;
+      if (el) el.textContent = `${data.count} measured, ${data.failed_count} failed`;
+      return data;
     } catch (err) {
       console.warn("Could not fetch /api/route-a/camera-oblique:", err);
     }
@@ -737,6 +786,7 @@
   }
 
   async function saveRouteACamRecord() {
+    if (state.routeASaving) return;
     const fb = $("routeAFeedback");
     fb.className = "feedback-msg";
     const isLive = state.cameraSource === "live_webcam" && state.webcamStream !== null;
@@ -752,23 +802,26 @@
       return;
     }
     const ruler = $("physHTrueInput");
-    if (ruler.value.trim() === "" || !ruler.checkValidity()) {
+    if (!measurement.failure_reason && !hasRulerReading()) {
       fb.className = "feedback-msg error";
       fb.textContent = "Enter the height measured with the independent ruler.";
       return;
     }
 
-    const hSys = state.projectionMode === "planar_raycast" ? measurement.planar_mm : measurement.cylinder_mm;
     const payload = {
       ...measurement,
       is_live_webcam: true,
       view_tag: getSelectedViewTag(),
-      h_true_mm: Number(ruler.value),
-      h_sys_mm: Number(hSys.toFixed(4)),
       projection_mode: state.projectionMode,
       notes: $("trialNotes").value.trim(),
     };
+    if (!measurement.failure_reason) {
+      payload.h_true_mm = Number(ruler.value);
+      payload.h_sys_mm = state.projectionMode === "planar_raycast" ? measurement.planar_mm : measurement.cylinder_mm;
+    }
 
+    state.routeASaving = true;
+    updateRouteAButtonState();
     try {
       const resp = await fetch("/api/route-a/camera-oblique", {
         method: "POST",
@@ -778,28 +831,41 @@
       const data = await resp.json();
       if (!resp.ok) {
         fb.className = "feedback-msg error";
-        fb.textContent = data.error || "Failed to save camera_oblique record";
+        fb.textContent = data.error || "Failed to save camera capture.";
         return;
       }
       const r = data.record;
-      fb.textContent =
-        `Saved Route A [${r.view_tag}] | h_sys=${r.h_sys_mm.toFixed(2)}mm, h_true=${r.h_true_mm.toFixed(1)}mm, ` +
-        `delta=${r.delta_click_mm >= 0 ? "+" : ""}${r.delta_click_mm.toFixed(2)}mm, PnP=${r.pnp_reproj_err_px.toFixed(2)}px`;
-      await refreshRouteACam();
+      state.routeAClick = null;
+      ruler.value = "";
+      updateReadouts();
+      fb.textContent = r.failure_reason ? `Saved failed capture [${r.view_tag}]: ${r.failure_reason.replaceAll("_", " ")}.`
+        : `Saved [${r.view_tag}] | height=${r.h_sys_mm.toFixed(2)} mm, ruler=${r.h_true_mm.toFixed(1)} mm, ` +
+          `error=${r.delta_click_mm.toFixed(2)} mm, PnP=${r.pnp_reproj_err_px.toFixed(2)} px`;
+      refreshRouteACam();
     } catch (err) {
       fb.className = "feedback-msg error";
       fb.textContent = `Server error: ${err}`;
+    } finally {
+      state.routeASaving = false;
+      updateRouteAButtonState();
     }
   }
 
-  async function exportRouteACamJsonl() {
-    await refreshRouteACam();
-    const lines = state.routeACamTrials.map((r) => JSON.stringify(r)).join("\n") + (state.routeACamTrials.length ? "\n" : "");
+  async function exportRouteACamJsonl(failures) {
+    const data = await refreshRouteACam();
+    if (!data) {
+      $("routeAFeedback").textContent = "Could not load captures for export.";
+      return;
+    }
+    const rows = failures ? data.failed_attempts : data.trials;
+    const lines = rows.map((r) => JSON.stringify(r) + "\n").join("");
     const blob = new Blob([lines], { type: "application/x-ndjson" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "camera_oblique_trials.jsonl";
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = failures ? "camera_oblique_failed_attempts.jsonl" : "camera_oblique_trials.jsonl";
     a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   // Event bindings
@@ -833,16 +899,26 @@
       video.classList.add("hidden");
       video.classList.remove("video-bg-stream");
     }
+    state.estHeightMm = state.cylinderEstMm = state.planarEstMm = null;
+    $("physHTrueInput").value = "";
     updatePnpReadouts();
     updateHonestyBanner();
+    updateReadouts();
   });
 
-  $("confirmPhysicalProp").addEventListener("change", updateHonestyBanner);
-  $("physHTrueInput").addEventListener("input", updateRouteAButtonState);
+  $("confirmPhysicalProp").addEventListener("change", () => {
+    state.routeAClick = null;
+    state.estHeightMm = state.cylinderEstMm = state.planarEstMm = null;
+    $("physHTrueInput").value = "";
+    updateHonestyBanner();
+    updateReadouts();
+  });
+  $("physHTrueInput").addEventListener("input", updateReadouts);
 
   $("btnStartWebcam").addEventListener("click", async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 960 } });
+      state.webcamStream?.getTracks().forEach(track => track.stop());
       state.webcamStream = stream;
       state.routeAClick = null;
       video.srcObject = stream;
@@ -866,8 +942,11 @@
       video.classList.add("hidden");
       video.classList.remove("video-bg-stream");
     }
+    $("physHTrueInput").value = "";
+    state.estHeightMm = state.cylinderEstMm = state.planarEstMm = null;
     updatePnpReadouts();
     updateHonestyBanner();
+    updateReadouts();
   });
 
   $("projectionMode").addEventListener("change", () => {
@@ -892,15 +971,6 @@
   $("trueHeightSlider").addEventListener("input", () => {
     state.trueHeightMm = Number($("trueHeightSlider").value);
     updateReadouts();
-  });
-
-  $("physHTrueInput").addEventListener("input", () => {
-    const v = Number($("physHTrueInput").value);
-    if (Number.isFinite(v) && v >= 0 && v <= 150) {
-      state.trueHeightMm = v;
-      $("trueHeightSlider").value = String(Math.max(50, Math.min(135, v)));
-      updateReadouts();
-    }
   });
 
   $("viewTagSelect").addEventListener("change", () => {
@@ -973,7 +1043,8 @@
   canvas.addEventListener("click", handleCanvasClick);
   $("btnSubmitTrial").addEventListener("click", submitTrial);
   $("btnSaveRouteACam").addEventListener("click", saveRouteACamRecord);
-  $("btnExportRouteACam").addEventListener("click", exportRouteACamJsonl);
+  $("btnExportRouteACam").addEventListener("click", () => exportRouteACamJsonl(false));
+  $("btnExportRouteAFailures").addEventListener("click", () => exportRouteACamJsonl(true));
 
   $("btnExportJson").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(state.sessionTrials, null, 2)], { type: "application/json" });

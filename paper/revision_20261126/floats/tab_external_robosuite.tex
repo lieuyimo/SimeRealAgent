@@ -1,0 +1,18 @@
+\begin{scaledtable}[t]
+\centering
+\caption{Success within 12 rollouts on Panda round-nut assembly. Each column uses the same ten placement seeds. Query means count follow-up hints.}\label{tab:external_robosuite}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Successful episodes} & \multicolumn{2}{c}{Mean queries} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Method & Noisy & Misleading & Noisy & Misleading \\
+\midrule
+B1 Standard constrained BO & 2/10 & 2/10 & 0 & 0 \\
+B2 Static-prior BO & 6/10 & 0/10 & 0 & 0 \\
+B4 Interactive BO & \textbf{10/10} & \textbf{10/10} & 2.00 & 2.00 \\
+Full without stage credit & 8/10 & 9/10 & 1.10 & 1.50 \\
+Full without prior revision & 8/10 & 7/10 & 1.10 & 1.00 \\
+Full Stage~I coordinator & 7/10 & 8/10 & 1.10 & 1.20 \\
+\bottomrule
+\end{tabular}
+\end{scaledtable}

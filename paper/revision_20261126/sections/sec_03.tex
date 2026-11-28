@@ -1,0 +1,56 @@
+\section{Problem Formulation}\label{sec:problem}
+
+\subsection{Seven-Dimensional Parameterized Skill Space and Pilot 1D Reduction}
+We fix the macro skill sequence to four sequential stages $\mathcal{S} = \{\texttt{grasp}, \texttt{lift}, \texttt{transport}, \texttt{insert}\}$ executed by an underlying controller in WebAR simulation (Fig.~\ref{fig:webar_bbo_loop}). In the full formulation, the agent searches over a bounded continuous vector $\theta \in \Theta \subset \mathbb{R}^7$ defined in Table~\ref{tab:params}. Normalizing each coordinate onto $[0, 1]$ yields a unit search cube $\mathbf{u} \in [0, 1]^7$.
+
+For the grasp-height sensitivity sweep, we restrict this formulation to one dimension by fixing one tube, one target rack slot, and holding six parameters at nominal defaults while sweeping solely grasp height:
+\begin{equation}\label{eq:pilot_1d}
+\theta_{\text{pilot}}(h_{\text{grasp}}) = \left( h_{\text{grasp}},\ \bar{\Delta}_{\text{app}},\ \bar{w}_{\text{grip}},\ \bar{v}_{\text{lift}},\ \bar{h}_{\text{pre}},\ \bar{v}_{\text{ins}},\ \bar{h}_{\text{rel}} \right).
+\end{equation}
+From the simulated pointing and grasp-height experiments, we compare two quantities in millimeters: (i) oblique-camera WebAR pointing error $\delta_{\text{click}} = |\hat{h}_{\text{sys}} - h_{\text{true}}|$ (mm) between the system-estimated click height and the known height of the simulated target, and (ii) grasp-height sensitivity margin $\Delta h_{\text{sens}}$ (mm), measured as the feasible interval width $[h_{\min}, h_{\max}]$ (and boundary drop-off to nearest failure) within which tube grasp, lift, and slot insertion succeed stably.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig1_webar_bbo_loop}
+\caption{Spatial guidance and recovery in the simulated task. Left: the Studio displays the rendered workspace and execution. Right: the Stage~I search core uses Stage~II grounding and world-model evidence and Stage~III instruction and telemetry decisions. Follow-up requests consume $H$ and are disabled in the integrated benchmark. Live physical-camera grounding is a prospective input to the same interface.}\label{fig:webar_bbo_loop}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Seven-Dimensional Continuous Skill Parameter Space $\Theta$ and Stage Ownership}\label{tab:params}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbol & Field Name & Bounds & Governing Stages \\
+\midrule
+$h_{\text{grasp}}$ & \texttt{grasp\_height} & $[0.02, 0.14]\text{ m}$ & \texttt{grasp}, \texttt{lift} (axis varied in sensitivity sweep) \\
+$\Delta_{\text{app}}$ & \texttt{approach\_offset} & $[0.02, 0.16]\text{ m}$ & \texttt{grasp}, \texttt{transport} \\
+$w_{\text{grip}}$ & \texttt{grip\_width} & $[0.012, 0.055]\text{ m}$ & \texttt{grasp}, \texttt{lift} \\
+$v_{\text{lift}}$ & \texttt{lift\_speed} & $[0.05, 0.60]\text{ m/s}$ & \texttt{lift} \\
+$h_{\text{pre}}$ & \texttt{pre\_place\_height} & $[0.03, 0.22]\text{ m}$ & \texttt{transport}, \texttt{insert} \\
+$v_{\text{ins}}$ & \texttt{insert\_speed} & $[0.02, 0.45]\text{ m/s}$ & \texttt{insert} \\
+$h_{\text{rel}}$ & \texttt{release\_height} & $[0.002, 0.050]\text{ m}$ & \texttt{insert} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Task requirements, candidate bounds, and spatial guidance}\label{sec:problem_constraints}
+A task configuration specifies a target object, target slot, and any requirements used to accept the simulated outcome. Candidate-level bounds restrict which parameter vectors may be proposed. Outcome-level criteria, such as observed finger-pad contact with a requested part of the tube, require execution evidence and can reject a simulated trial after it runs. The placement criterion in the integrated benchmark permits all grasp contact modes. The separate contact-mode audit uses a stricter acceptance criterion.
+
+A spatial hint proposes a region of the skill parameter space, such as a band on the tube for grasping. Its search weight and scope can change when measured phase outcomes contradict it. The simulation receives a scene description with object and rack positions. In the masked-drift evaluations, a realignment resets the injected mapping error inside the simulator. In a physical-camera workflow the corresponding operation would require an updated pose estimate.
+
+\subsection{Four-Stage Black-Box Evaluation and Constrained Objective}
+Evaluating $\theta$ runs a black-box simulation over a physical task context $\mathcal{C}$ (encoding tube diameter, height, mass, center of mass, surface friction, slot clearance, and workspace obstacle geometry), returning:
+\begin{equation}\label{eq:eval}
+\begin{aligned}
+\text{Sim}(\theta \mid \mathcal{C}) \;\longrightarrow\;
+ &\bigl(\text{success},\ \text{failed\_stage},\ \text{drop},\ \text{collision},\\[-1pt]
+ &\qquad \tau_{\max},\ e_{\text{pos}},\ t_{\text{exec}},\ \{m_s(\theta)\}_{s \in \mathcal{S}_{\text{obs}}}\bigr).
+\end{aligned}
+\end{equation}
+Here $\mathcal{S}_{\text{obs}}$ contains the phases reached in the run, up to and including any failed phase. The controller declares success from its execution and placement checks. The optimizer seeks a feasible skill vector within the active proposal domain $\Theta_t \subseteq \Theta$, using at most $B$ trials and $H$ follow-up queries:
+\begin{equation}\label{eq:obj}
+\max_{\theta \in \Theta_t} \; y(\theta) \quad \text{s.t.} \quad \operatorname{accept}(\operatorname{Sim}(\theta \mid \mathcal{C})) = 1, \quad N_{\text{eval}} \le B, \quad N_{\text{ask}} \le H.
+\end{equation}
+For a feasible MuJoCo transfer, $y(\theta) = 1 - 0.03\,t_{\text{exec}} - 1.8\,\tau_{\max} - 30.0\,e_{\text{pos}}$. On a physical failure, the evaluator returns $-1 + 0.5\min_{s\in\mathcal{S}_{\text{obs}}} m_s(\theta) - 0.1(4-|\mathcal{S}_{\text{obs}}|)$. Each attempted rollout uses one trial, including verification, acceptance rejection, and logged runtime errors. Unreached phases and runtime errors supply no fitting observations. The contact-audit wrapper can relabel a completed rollout as a grasp rejection when an acceptance requirement fails. That relabeling is separate from the simulator's original phase outcome.
+

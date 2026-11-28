@@ -1,0 +1,138 @@
+{
+  "controller": "upstream AutoBio expert",
+  "summary": {
+    "passed": 3,
+    "unresolved": 6,
+    "total": 9,
+    "by_task": {
+      "thermal_mixer": {
+        "passed": 3,
+        "total": 3,
+        "unresolved": 0
+      },
+      "pipette": {
+        "passed": 0,
+        "total": 3,
+        "unresolved": 3
+      },
+      "vortex_mixer": {
+        "passed": 0,
+        "total": 3,
+        "unresolved": 3
+      }
+    }
+  },
+  "trials": [
+    {
+      "task": "thermal_mixer",
+      "seed": 0,
+      "upstream_task": "thermal_mixer",
+      "execution_completed": true,
+      "success": true,
+      "success_criterion": "exact target time, temperature and frequency",
+      "initial_measurement": null,
+      "terminal_measurement": {
+        "observed": [
+          30.0,
+          33.0,
+          600.0
+        ],
+        "target": [
+          30.0,
+          33.0,
+          600.0
+        ]
+      },
+      "sim_sec": 16.188000000001907,
+      "wall_sec": 3.322936785989441
+    },
+    {
+      "task": "thermal_mixer",
+      "seed": 1,
+      "upstream_task": "thermal_mixer",
+      "execution_completed": true,
+      "success": true,
+      "success_criterion": "exact target time, temperature and frequency",
+      "initial_measurement": null,
+      "terminal_measurement": {
+        "observed": [
+          70.0,
+          17.0,
+          950.0
+        ],
+        "target": [
+          70.0,
+          17.0,
+          950.0
+        ]
+      },
+      "sim_sec": 13.980000000001338,
+      "wall_sec": 3.411890602001222
+    },
+    {
+      "task": "thermal_mixer",
+      "seed": 2,
+      "upstream_task": "thermal_mixer",
+      "execution_completed": true,
+      "success": true,
+      "success_criterion": "exact target time, temperature and frequency",
+      "initial_measurement": null,
+      "terminal_measurement": {
+        "observed": [
+          65.0,
+          31.0,
+          1050.0
+        ],
+        "target": [
+          65.0,
+          31.0,
+          1050.0
+        ]
+      },
+      "sim_sec": 13.77600000000127,
+      "wall_sec": 3.5843251110054553
+    },
+    {
+      "task": "pipette",
+      "seed": 0,
+      "execution_completed": false,
+      "success": null,
+      "error": "utoBio/autobio/task.py\", line 26, in __init__\n    manager.reload()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 181, in reload\n    system.reload(self.model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 69, in reload\n    self._reload(model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 253, in _reload\n    self.definition = ContainerDefinition.from_object_mesh(\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 56, in from_object_mesh\n    parts = mesh.split(only_watertight=False)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 1454, in split\n    return graph.split(self, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/graph.py\", line 392, in split\n    return mesh.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2984, in submesh\n    return util.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/util.py\", line 1757, in submesh\n    watertight = [len(i.faces) >= 4 and i.fill_holes() for i in result]\n                                        ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2003, in fill_holes\n    return repair.fill_holes(self)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/repair.py\", line 246, in fill_holes\n    holes = nx.cycle_basis(nx.from_edgelist(boundary))\n            ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/exceptions.py\", line 35, in __getattribute__\n    raise exc_type(*exc_args)\nModuleNotFoundError: No module named 'networkx'"
+    },
+    {
+      "task": "pipette",
+      "seed": 1,
+      "execution_completed": false,
+      "success": null,
+      "error": "utoBio/autobio/task.py\", line 26, in __init__\n    manager.reload()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 181, in reload\n    system.reload(self.model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 69, in reload\n    self._reload(model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 253, in _reload\n    self.definition = ContainerDefinition.from_object_mesh(\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 56, in from_object_mesh\n    parts = mesh.split(only_watertight=False)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 1454, in split\n    return graph.split(self, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/graph.py\", line 392, in split\n    return mesh.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2984, in submesh\n    return util.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/util.py\", line 1757, in submesh\n    watertight = [len(i.faces) >= 4 and i.fill_holes() for i in result]\n                                        ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2003, in fill_holes\n    return repair.fill_holes(self)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/repair.py\", line 246, in fill_holes\n    holes = nx.cycle_basis(nx.from_edgelist(boundary))\n            ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/exceptions.py\", line 35, in __getattribute__\n    raise exc_type(*exc_args)\nModuleNotFoundError: No module named 'networkx'"
+    },
+    {
+      "task": "pipette",
+      "seed": 2,
+      "execution_completed": false,
+      "success": null,
+      "error": "utoBio/autobio/task.py\", line 26, in __init__\n    manager.reload()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 181, in reload\n    system.reload(self.model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 69, in reload\n    self._reload(model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 253, in _reload\n    self.definition = ContainerDefinition.from_object_mesh(\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 56, in from_object_mesh\n    parts = mesh.split(only_watertight=False)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 1454, in split\n    return graph.split(self, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/graph.py\", line 392, in split\n    return mesh.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2984, in submesh\n    return util.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/util.py\", line 1757, in submesh\n    watertight = [len(i.faces) >= 4 and i.fill_holes() for i in result]\n                                        ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2003, in fill_holes\n    return repair.fill_holes(self)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/repair.py\", line 246, in fill_holes\n    holes = nx.cycle_basis(nx.from_edgelist(boundary))\n            ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/exceptions.py\", line 35, in __getattribute__\n    raise exc_type(*exc_args)\nModuleNotFoundError: No module named 'networkx'"
+    },
+    {
+      "task": "vortex_mixer",
+      "seed": 0,
+      "execution_completed": false,
+      "success": null,
+      "error": "utoBio/autobio/task.py\", line 26, in __init__\n    manager.reload()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 181, in reload\n    system.reload(self.model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 69, in reload\n    self._reload(model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 253, in _reload\n    self.definition = ContainerDefinition.from_object_mesh(\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 56, in from_object_mesh\n    parts = mesh.split(only_watertight=False)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 1454, in split\n    return graph.split(self, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/graph.py\", line 392, in split\n    return mesh.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2984, in submesh\n    return util.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/util.py\", line 1757, in submesh\n    watertight = [len(i.faces) >= 4 and i.fill_holes() for i in result]\n                                        ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2003, in fill_holes\n    return repair.fill_holes(self)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/repair.py\", line 246, in fill_holes\n    holes = nx.cycle_basis(nx.from_edgelist(boundary))\n            ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/exceptions.py\", line 35, in __getattribute__\n    raise exc_type(*exc_args)\nModuleNotFoundError: No module named 'networkx'"
+    },
+    {
+      "task": "vortex_mixer",
+      "seed": 1,
+      "execution_completed": false,
+      "success": null,
+      "error": "utoBio/autobio/task.py\", line 26, in __init__\n    manager.reload()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 181, in reload\n    system.reload(self.model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 69, in reload\n    self._reload(model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 253, in _reload\n    self.definition = ContainerDefinition.from_object_mesh(\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 56, in from_object_mesh\n    parts = mesh.split(only_watertight=False)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 1454, in split\n    return graph.split(self, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/graph.py\", line 392, in split\n    return mesh.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2984, in submesh\n    return util.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/util.py\", line 1757, in submesh\n    watertight = [len(i.faces) >= 4 and i.fill_holes() for i in result]\n                                        ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2003, in fill_holes\n    return repair.fill_holes(self)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/repair.py\", line 246, in fill_holes\n    holes = nx.cycle_basis(nx.from_edgelist(boundary))\n            ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/exceptions.py\", line 35, in __getattribute__\n    raise exc_type(*exc_args)\nModuleNotFoundError: No module named 'networkx'"
+    },
+    {
+      "task": "vortex_mixer",
+      "seed": 2,
+      "execution_completed": false,
+      "success": null,
+      "error": "utoBio/autobio/task.py\", line 26, in __init__\n    manager.reload()\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 181, in reload\n    system.reload(self.model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/simulation.py\", line 69, in reload\n    self._reload(model)\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 253, in _reload\n    self.definition = ContainerDefinition.from_object_mesh(\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/third_party/AutoBio/autobio/liquid.py\", line 56, in from_object_mesh\n    parts = mesh.split(only_watertight=False)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 1454, in split\n    return graph.split(self, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/graph.py\", line 392, in split\n    return mesh.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2984, in submesh\n    return util.submesh(\n           ^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/util.py\", line 1757, in submesh\n    watertight = [len(i.faces) >= 4 and i.fill_holes() for i in result]\n                                        ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/base.py\", line 2003, in fill_holes\n    return repair.fill_holes(self)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/repair.py\", line 246, in fill_holes\n    holes = nx.cycle_basis(nx.from_edgelist(boundary))\n            ^^^^^^^^^^^^^^\n  File \"/home/yimo/Proj/VR-webAR/.nut-bbo.eqa69i/reference_deps/trimesh/exceptions.py\", line 35, in __getattribute__\n    raise exc_type(*exc_args)\nModuleNotFoundError: No module named 'networkx'"
+    }
+  ]
+}

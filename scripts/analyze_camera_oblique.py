@@ -8,6 +8,7 @@ flags false negatives (low PnP residual but high physical error), and saves scat
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,7 @@ def _summarize_group(rows: list[dict[str, Any]], cliff_mm: float, reproj_thresh_
     abs_err = np.asarray([abs(float(r["delta_click_mm"])) for r in rows], dtype=np.float64)
     signed_err = np.asarray([float(r["delta_click_mm"]) for r in rows], dtype=np.float64)
     reproj = np.asarray([float(r["pnp_reproj_err_px"]) for r in rows], dtype=np.float64)
+    holdout = [float(r["holdout_marker"]["rms_px"]) for r in rows if r.get("holdout_marker")]
     return {
         "n": int(len(rows)),
         "mean_signed_delta_mm": round(float(np.mean(signed_err)), 4),
@@ -39,6 +41,8 @@ def _summarize_group(rows: list[dict[str, Any]], cliff_mm: float, reproj_thresh_
         "pct_over_2_5mm_cliff": round(100.0 * float(np.mean(abs_err > cliff_mm)), 1),
         "mean_reproj_err_px": round(float(np.mean(reproj)), 4),
         "median_reproj_err_px": round(float(np.median(reproj)), 4),
+        "held_out_marker_count": len(holdout),
+        "median_held_out_marker_reproj_px": round(float(np.median(holdout)), 4) if holdout else None,
         "false_negative_count": int(
             sum(
                 1
@@ -63,15 +67,46 @@ def analyze_camera_oblique(
     out_dir: Path | None = None,
     cliff_mm: float = 2.5,
     reproj_thresh_px: float = 2.0,
+    failed_path: Path | None = None,
 ) -> dict[str, Any]:
-    if not input_path.is_file():
-        raise FileNotFoundError(f"Camera oblique JSONL not found: {input_path}")
+    default_failed_path = input_path.with_name("camera_oblique_failed_attempts.jsonl")
+    failures_file = failed_path if failed_path is not None else default_failed_path
+    if failed_path is not None and not failures_file.is_file():
+        raise FileNotFoundError(f"Failed-attempt JSONL not found: {failures_file}")
+
+    def read_rows(path: Path) -> list[dict[str, Any]]:
+        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()] if path.is_file() else []
+
+    rows, failed = read_rows(input_path), read_rows(failures_file)
+    if not rows and not failed:
+        raise ValueError(f"No camera capture records found in {input_path} or {failures_file}")
     target_dir = out_dir if out_dir is not None else input_path.parent
     target_dir.mkdir(parents=True, exist_ok=True)
+    out_json = target_dir / "camera_oblique_analysis.json"
 
-    rows = [json.loads(ln) for ln in input_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    measured_by_view = Counter(str(row.get("view_tag", "unknown")) for row in rows)
+    failed_by_view = Counter(row["view_tag"] for row in failed)
+    report = {
+        "input_jsonl": str(input_path),
+        "failed_attempts_jsonl": str(failures_file) if failures_file.is_file() else None,
+        "cliff_mm": cliff_mm,
+        "reproj_thresh_px": reproj_thresh_px,
+        "capture_counts": {
+            "measured": len(rows),
+            "recorded_failures": len(failed),
+            "by_failure_reason": dict(sorted(Counter(row["failure_reason"] for row in failed).items())),
+            "by_view_tag": {tag: {"measured": measured_by_view[tag], "recorded_failures": failed_by_view[tag]}
+                            for tag in sorted(measured_by_view.keys() | failed_by_view.keys())},
+        },
+        "overall": None,
+        "per_view_tag": {},
+        "correlation": {key: None for key in ("spearman_rho", "spearman_p", "pearson_r", "pearson_p")},
+        "false_negatives": [],
+        "scatter_plot": None,
+    }
     if not rows:
-        raise ValueError(f"No trials found in {input_path}")
+        out_json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return report
 
     overall = _summarize_group(rows, cliff_mm=cliff_mm, reproj_thresh_px=reproj_thresh_px)
 
@@ -139,7 +174,7 @@ def analyze_camera_oblique(
     ax.axvline(reproj_thresh_px, color="#64748b", linestyle=":", linewidth=1.2, label=f"PnP gate ({reproj_thresh_px} px)")
     ax.set_xlabel("2D PnP Reprojection Residual (px)")
     ax.set_ylabel("|delta_click_mm| = |h_sys - h_true| (mm)")
-    sp_txt = f"Spearman rho={corr['spearman_rho']}, p={corr['spearman_p']}" if corr["spearman_rho"] is not None else "n<3"
+    sp_txt = f"Spearman rho={corr['spearman_rho']}, p={corr['spearman_p']}" if corr["spearman_rho"] is not None else "correlation unavailable"
     ax.set_title(f"Real camera_oblique PnP Residual vs. Grasp Error ({sp_txt})")
     ax.grid(True, alpha=0.25)
     ax.legend(fontsize=8, loc="best")
@@ -148,35 +183,33 @@ def analyze_camera_oblique(
     fig.savefig(plot_path, dpi=160)
     plt.close(fig)
 
-    report = {
-        "input_jsonl": str(input_path),
-        "cliff_mm": cliff_mm,
-        "reproj_thresh_px": reproj_thresh_px,
+    report.update({
         "overall": overall,
         "per_view_tag": per_view_tag,
         "correlation": corr,
         "false_negatives": false_negatives,
         "scatter_plot": str(plot_path),
-    }
-    out_json = target_dir / "camera_oblique_analysis.json"
+    })
     out_json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=False, indent=2))
     return report
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Analyze physical camera_oblique JSONL logs.")
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
+    parser.add_argument("--failed-attempts", type=Path, help="Default: camera_oblique_failed_attempts.jsonl next to --input")
     parser.add_argument("--out-dir", type=Path, default=None)
     parser.add_argument("--cliff-mm", type=float, default=2.5)
     parser.add_argument("--reproj-thresh-px", type=float, default=2.0)
     args = parser.parse_args()
-    analyze_camera_oblique(
+    report = analyze_camera_oblique(
         input_path=args.input,
         out_dir=args.out_dir,
         cliff_mm=args.cliff_mm,
         reproj_thresh_px=args.reproj_thresh_px,
+        failed_path=args.failed_attempts,
     )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

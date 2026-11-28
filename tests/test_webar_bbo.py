@@ -1552,6 +1552,12 @@ const pose = mod.solvePlanarPnP(dets, W, H, FOVY);
 assert(pose !== null, "solvePlanarPnP returned null");
 assert(pose.reprojRmsPx < 1.5, `Expected PnP RMS < 1.5 px, got ${pose.reprojRmsPx}`);
 
+const idealMarkers = [0, 1, 2, 3].map(id => ({ id, corners: mod.getMarkerWorldCorners(id).map(project) }));
+assert.strictEqual(mod.holdoutMarkerResidual(idealMarkers.slice(0, 3), W, H, FOVY), null);
+assert(mod.holdoutMarkerResidual(idealMarkers, W, H, FOVY).rms_px < 1e-6);
+idealMarkers[3].corners = idealMarkers[3].corners.map(([u, v]) => [u + 4, v + 3]);
+assert(Math.abs(mod.holdoutMarkerResidual(idealMarkers, W, H, FOVY).rms_px - 5) < 1e-6);
+
 // Pick a true 3D point on the front cylinder wall facing the camera at height Z = 100.0 mm
 const radialDir = norm([Cw[0], Cw[1], 0.0]);
 const trueHeightMm = 100.0;
@@ -1655,9 +1661,36 @@ console.log(JSON.stringify({ detIds: dets.map((d) => d.id), reprojRmsPx: pose.re
                 self.assertEqual(res["record"]["click_px"], [420.5, 210.0])
                 self.assertEqual(res["record"]["frame_size_px"], [840, 472])
 
+                def post_capture(payload):
+                    request = urllib.request.Request(
+                        f"{base_url}/api/route-a/camera-oblique",
+                        data=json.dumps(payload).encode("utf-8"),
+                        headers={"Content-Type": "application/json"}, method="POST",
+                    )
+                    with urllib.request.urlopen(request, timeout=5) as response:
+                        return json.load(response)
+
+                failed = {
+                    "is_live_webcam": True, "marker_id_count": 0, "failure_reason": "no_markers",
+                    "timestamp": "2026-11-25T00:00:00Z", "view_tag": "oblique_45deg",
+                    "capture_id": "42af6047-6040-4456-b931-c40056d855e0", "click_px": [20, 30],
+                    "frame_size_px": [840, 472], "source_size_px": [1280, 720], "fovy_deg": 50,
+                    "markers": [], "pose": None,
+                }
+                saved = post_capture(failed)
+                self.assertEqual(saved["stored_target"], "camera_oblique_failed_attempts.jsonl")
+                self.assertEqual(post_capture(failed), saved)
+                self.assertNotIn("h_sys_mm", saved["record"])
+                with self.assertRaises(urllib.error.HTTPError):
+                    post_capture({**failed, "view_tag": "oblique_15deg"})
+                with self.assertRaises(urllib.error.HTTPError):
+                    post_capture({**failed, "is_live_webcam": "false"})
+
                 with urllib.request.urlopen(f"{base_url}/api/route-a/camera-oblique", timeout=5) as gresp:
                     lst = json.loads(gresp.read().decode("utf-8"))
                 self.assertEqual(lst["count"], 1)
+                self.assertEqual(lst["failed_count"], 1)
+                self.assertEqual(lst["failed_attempts"], [saved["record"]])
                 self.assertEqual(len(read_pilot_trials_csv(pilot_dir / "pilot_trials.csv")), 0)
             finally:
                 server.shutdown()
@@ -1686,6 +1719,10 @@ console.log(JSON.stringify({ detIds: dets.map((d) => d.id), reprojRmsPx: pose.re
             with jsonl_path.open("w", encoding="utf-8") as fh:
                 for r in rows:
                     fh.write(json.dumps(r) + "\n")
+            (tmp_path / "camera_oblique_failed_attempts.jsonl").write_text(
+                json.dumps({"view_tag": "oblique_15deg", "failure_reason": "no_markers"}) + "\n",
+                encoding="utf-8",
+            )
 
             venv_py = ROOT / "third_party" / ".venv_autobio" / "bin" / "python"
             if venv_py.exists():
@@ -1699,6 +1736,8 @@ console.log(JSON.stringify({ detIds: dets.map((d) => d.id), reprojRmsPx: pose.re
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 report = json.loads((out_dir / "camera_oblique_analysis.json").read_text(encoding="utf-8"))
                 self.assertEqual(report["overall"]["n"], 5)
+                self.assertEqual(report["capture_counts"]["recorded_failures"], 1)
+                self.assertEqual(report["capture_counts"]["by_view_tag"]["oblique_15deg"], {"measured": 0, "recorded_failures": 1})
                 self.assertEqual(len(report["false_negatives"]), 1)
                 self.assertTrue((out_dir / "pnp_reproj_vs_delta_click.png").is_file())
 

@@ -1,0 +1,21 @@
+\begin{scaledtable}[t]
+\centering
+\caption{Cluttered wet-tube AutoBio benchmark (\texttt{autobio\_cluttered\_wet\_7d}, $B=12, H=2$, Seeds $\{0..4\}$, $480$ Simulation Rollouts)}\label{tab:autobio_hard_7d_bbo}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c c@{}}
+\toprule
+Method & Prior Regime & Succ. & Mean Best Obj. & First-Succ.\ Trial & Human Queries & Oracle s & Verified Rate \\
+\midrule
+Cold-start cBO & Cold start & 0/5 (0.0\%) & --- & --- & 0.00 & 0.0 & 0.0\% \\
+Static-prior BO & Noisy & 5/5 (100.0\%) & 0.6383 & 2.80 & 0.00 & 8.5 & 0.0\% \\
+Static-prior BO & Misleading & 0/5 (0.0\%) & --- & --- & 0.00 & 8.5 & 0.0\% \\
+Cold-start interactive BO & Cold start + mid-run & 2/5 (40.0\%) & 0.5989 & 8.50 & 2.00 & 18.0 & 0.0\% \\
+Full optimizer & Noisy & 5/5 (100.0\%) & 0.6388 & 2.20 & 0.20 & 9.7 & 80.0\% \\
+Full optimizer & Misleading & 5/5 (100.0\%) & 0.6224 & 5.40 & 1.40 & 16.9 & 100.0\% \\
+No prior revision & Misleading & 3/5 (60.0\%) & 0.6060 & 4.67 & 1.40 & 16.9 & 60.0\% \\
+No stage credit & Misleading & 2/5 (40.0\%) & 0.6236 & 4.00 & 2.00 & 26.5 & 40.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}

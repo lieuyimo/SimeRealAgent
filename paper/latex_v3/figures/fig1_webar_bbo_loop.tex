@@ -10,14 +10,14 @@
     side/.style={font=\scriptsize, align=center},
 ]
 \node[module=gray] (webar) {
-    \textbf{WebAR spatial input}\\[2pt]
-    Camera view and tube/slot selection\\
-    Preview and clarification
+    \textbf{Studio input and preview}\\[2pt]
+    Rendered view and tube selection\\
+    Typed instruction and playback
 };
 \node[module=blue, right=25mm of webar] (ground) {
-    \textbf{Guidance and grounding}\\[2pt]
-    Task constraints and revisable priors\\
-    Grounding cues $E_{\mathrm{ground}}$
+    \textbf{Grounding and instruction}\\[2pt]
+    Stage II geometry and Stage III compiler\\
+    Grounding cues and search bounds
 };
 \node[module=violet, below=25mm of webar] (sim) {
     \textbf{Virtual skill simulation}\\[2pt]
@@ -25,9 +25,9 @@
     Grasp, lift, transport, insert
 };
 \node[module=teal, below=25mm of ground] (agent) {
-    \textbf{Evidence-guided controller}\\[2pt]
-    Stage models and hint weights\\
-    Action selection under $B$ and $H$
+    \textbf{Candidate search and recovery}\\[2pt]
+    Stage I search, Stage II world model\\
+    Stage III telemetry-based revision
 };
 
 \draw[arrow] (webar.east) -- node[side, above]{Spatial\\indication} (ground.west);
@@ -37,7 +37,7 @@
 
 % Route the human query through the space between rows.
 \draw[ask] ([xshift=5mm]agent.north west) -- ++(0,12mm)
-    -| node[side, above, pos=.25, text=orange!80!black]{Ask human}
+    -| node[side, above, pos=.25, text=orange!80!black]{Follow-up ($H>0$)}
     ([xshift=-5mm]webar.south east);
 
 \draw[arrow] (sim.south) -- ++(0,-8mm)

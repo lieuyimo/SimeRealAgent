@@ -888,10 +888,18 @@ class SpokenConflictVerifier:
                 "_downgraded": False,
             }
 
+        prompt = SPOKEN_VERIFY_SYSTEM_PROMPT
+        if "pnp_reproj_err_px" in state:
+            prompt += (
+                "\nFor this Studio session, grounding_residual_mm may be null. "
+                "pnp_reproj_err_px is an image-space reprojection error in pixels. "
+                "The millimeter threshold does not apply to it. When recalibration is requested, "
+                "use contact and stage evidence to distinguish a missed grasp from a downstream failure."
+            )
         return self.client.call_schema(
             schema_name="spoken_conflict_verify",
             schema=SPOKEN_VERIFY_SCHEMA,
-            system_prompt=SPOKEN_VERIFY_SYSTEM_PROMPT,
+            system_prompt=prompt,
             user_payload=state,
             normalize_fn=_normalize,
             fallback_fn=_fallback,
@@ -899,7 +907,7 @@ class SpokenConflictVerifier:
 
 
 class NaiveSpokenParser:
-    """Live Qwen ablation translating spoken feedback literally WITHOUT 50 Hz telemetry or WM."""
+    """Translate spoken feedback without providing contact telemetry or world-model diagnostics."""
 
     def __init__(self, **client_kwargs: Any) -> None:
         self.client = _QwenJsonClient(**client_kwargs)
@@ -1309,7 +1317,7 @@ def run_stage_iii_agentic_episode(
     ctx: TaskContext,
     scene_spec: VirtualSceneSpec,
     initial_hints: list[WebARSpatialHint],
-    residual_mm: float,
+    residual_mm: float | None,
     wm: PortableStageWorldModel | None,
     mode: str,
     initial_wm_trust: dict[StageName, float] | None = None,
@@ -1318,7 +1326,8 @@ def run_stage_iii_agentic_episode(
     impact_agent: ImpactWorldModelAgent | None = None,
     spoken_feedback_fn: Callable[[StageName, int, dict[str, Any] | None], str] | None = None,
     oracle_answer_fn: Callable[[StageName, int], tuple[WebARSpatialHint, float]] | None = None,
-    realign_fn: Callable[[list[WebARSpatialHint], int], tuple[list[WebARSpatialHint], float]] | None = None,
+    realign_fn: Callable[[list[WebARSpatialHint], int], tuple[list[WebARSpatialHint], float | None]] | None = None,
+    pnp_reproj_err_px: float | None = None,
     initial_llm_stats: dict[str, Any] | None = None,
     budget: int = 12,
     human_budget: int = 0,
@@ -1368,7 +1377,17 @@ def run_stage_iii_agentic_episode(
     X: list[list[float]] = []
     y_obj: list[float] = []
     X_stages: dict[StageName, list[list[float]]] = {st: [] for st in StageName}
-    res_stages: dict[StageName, list[float]] = {st: [] for st in StageName}
+    stage_observations: dict[StageName, list[tuple[float, float]]] = {st: [] for st in StageName}
+
+    def fit_stage_residual_gp(stage: StageName) -> GaussianProcessRBF | None:
+        if len(X_stages[stage]) < 2:
+            return None
+        tau = wm_stage_trust.get(stage, 1.0)
+        # Center all observations on the same prior mean used to score candidates.
+        residuals = [margin - tau * wm_mean for margin, wm_mean in stage_observations[stage]]
+        gp = GaussianProcessRBF(lengthscale=0.24, noise_var=1e-3)
+        gp.fit(X_stages[stage], residuals)
+        return gp
 
     best_feas_u: list[float] | None = None
     best_feas_obj: float | None = None
@@ -1379,7 +1398,8 @@ def run_stage_iii_agentic_episode(
     repick_calls = 0
     override_calls = 0
     impact_refines = 0
-    cur_residual_mm = float(residual_mm)
+    cur_residual_mm = None if residual_mm is None else float(residual_mm)
+    cur_pnp_px = pnp_reproj_err_px
     asked_stages: set[StageName] = set()
     runtime_errors = 0
     wm_surprise_count = 0
@@ -1436,14 +1456,12 @@ def run_stage_iii_agentic_episode(
         else:
             gp_y = GaussianProcessRBF(lengthscale=0.36, noise_var=1e-3)
             gp_y.fit(X, y_obj)
-            stage_res_gps: dict[StageName, GaussianProcessRBF | None] = {}
-            for st in StageName:
-                if len(X_stages[st]) >= 2:
-                    gp_s = GaussianProcessRBF(lengthscale=0.24, noise_var=1e-3)
-                    gp_s.fit(X_stages[st], res_stages[st])
-                    stage_res_gps[st] = gp_s
-                else:
-                    stage_res_gps[st] = None
+            stage_res_gps = {st: fit_stage_residual_gp(st) for st in StageName}
+
+            def update_stage_trust(stage: StageName, trust: float) -> None:
+                if wm_stage_trust.get(stage, 1.0) != trust:
+                    wm_stage_trust[stage] = trust
+                    stage_res_gps[stage] = fit_stage_residual_gp(stage)
 
             phys_logs = [r for r in trials_out if r["runtime_error"] is None]
             bottleneck = _identify_bottleneck_trust_weighted(
@@ -1457,7 +1475,7 @@ def run_stage_iii_agentic_episode(
             recent_fails = sum(1 for r in phys_logs[-3:] if not r["success"])
             stagnating = (best_feas_obj is None and recent_fails >= 2) or (recent_fails == 3)
             last_surprise = wm_traces[-1] if wm_traces else {}
-            high_res = cur_residual_mm > 2.5
+            high_res = cur_residual_mm is not None and cur_residual_mm > 2.5
             wm_drift = (realign_calls == 0) and any(bool(tr.get("drift_suspected_by_wm")) for tr in wm_traces[-2:])
             wm_bad = bool(last_surprise.get("bad_suggestion_confirmed_by_wm"))
             avail_repick_stages = [st for st in StageName if st not in asked_stages]
@@ -1511,7 +1529,7 @@ def run_stage_iii_agentic_episode(
                             "trial_index": t,
                             "remaining_rollouts": budget - t + 1,
                             "remaining_queries": human_budget - queries_used,
-                            "grounding_residual_mm": round(cur_residual_mm, 3),
+                            "grounding_residual_mm": None if cur_residual_mm is None else round(cur_residual_mm, 3),
                             "bottleneck_stage": bottleneck.value,
                             "spoken_feedback": spoken_text,
                             "allowed_actions": allowed,
@@ -1521,6 +1539,8 @@ def run_stage_iii_agentic_episode(
                             "best_grasp_params": best_grasp,
                             "recent_rollouts": agent_history[-3:],
                         }
+                        if pnp_reproj_err_px is not None:
+                            state["pnp_reproj_err_px"] = None if cur_pnp_px is None else round(cur_pnp_px, 3)
                         dec_record = spoken_verifier.verify_and_act(state)
                         llm_decisions.append({"trial": t, **dec_record})
                         choose_realign = (realign_calls == 0) and (dec_record["action"] == "REALIGN")
@@ -1530,7 +1550,7 @@ def run_stage_iii_agentic_episode(
                             if dec_record.get("target_stage") in _STAGE_NAMES_STR:
                                 target_stage = StageName(dec_record["target_stage"])
                             for st_k, tv in (dec_record.get("wm_stage_trust_updates") or {}).items():
-                                wm_stage_trust[StageName(st_k)] = float(tv)
+                                update_stage_trust(StageName(st_k), float(tv))
                             for adj in (dec_record.get("bound_adjustments") or []):
                                 agent_bound_overrides[adj["param"]] = (float(adj["low"]), float(adj["high"]))
                     elif mode == "naive_spoken_llm" and naive_parser is not None:
@@ -1543,7 +1563,7 @@ def run_stage_iii_agentic_episode(
                         state = {
                             "trial_index": t,
                             "remaining_rollouts": budget - t + 1,
-                            "grounding_residual_mm": round(cur_residual_mm, 3),
+                            "grounding_residual_mm": None if cur_residual_mm is None else round(cur_residual_mm, 3),
                             "bottleneck_stage": bottleneck.value,
                             "spoken_feedback": spoken_text,
                             "allowed_actions": allowed,
@@ -1569,8 +1589,9 @@ def run_stage_iii_agentic_episode(
                         recovery_op = "realign"
                         if realign_fn is not None:
                             active_hints, cur_residual_mm = realign_fn(active_hints, t)
-                        else:
+                        elif cur_residual_mm is not None:
                             cur_residual_mm = max(0.5, min(1.8, cur_residual_mm * 0.25))
+                        cur_pnp_px = None  # Verify again only when a new reprojection reading is available.
                     else:
                         repick_calls += 1
                         recovery_op = f"spoken:{target_stage.value}"
@@ -1618,7 +1639,7 @@ def run_stage_iii_agentic_episode(
                     imp_res = impact_agent.propose(impact_state)
                     for mst in (imp_res.get("mismatched_stages") or []):
                         st_e = StageName(mst)
-                        wm_stage_trust[st_e] = min(wm_stage_trust[st_e], 0.15)
+                        update_stage_trust(st_e, min(wm_stage_trust.get(st_e, 1.0), 0.15))
                     best_hyp, selected_bounds = evaluate_hypothesis_impact(
                         imp_res["hypotheses"],
                         base_bounds=eff_bounds,
@@ -1719,10 +1740,9 @@ def run_stage_iii_agentic_episode(
             X.append(u_next)
             y_obj.append(res.objective_score)
             for st in obs_stages:
-                tau = wm_stage_trust.get(st, 1.0)
-                wm_prior = (pred_before.stage_margin_mean[st.value] * tau) if pred_before is not None else 0.0
+                wm_mean = pred_before.stage_margin_mean[st.value] if pred_before is not None else 0.0
                 X_stages[st].append(u_next)
-                res_stages[st].append(res.stage_margins[st] - wm_prior)
+                stage_observations[st].append((res.stage_margins[st], wm_mean))
             if active_hints:
                 active_hints = update_hint_reliabilities(active_hints, params, res)
                 compiled_bounds, valid_hints = compile_webar_hints_to_prior(active_hints, min_confidence_for_hard_bounds=0.35)
@@ -1766,7 +1786,7 @@ def run_stage_iii_agentic_episode(
                 "runtime_error": res.runtime_error,
                 "objective_score": round(float(res.objective_score), 4),
                 "params": {k: round(float(v), 5) for k, v in params.to_dict().items()},
-                "residual_mm": round(cur_residual_mm, 3),
+                "residual_mm": None if cur_residual_mm is None else round(cur_residual_mm, 3),
                 "wm_stage_trust": {st.value: wm_stage_trust[st] for st in StageName},
                 "wm_mismatch_cues": mm_rep.get("cues", []),
                 "agent_decision": dec_record,

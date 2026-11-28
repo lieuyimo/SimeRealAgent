@@ -134,7 +134,7 @@ def run_world_model_guided_episode(
     scene_spec: VirtualSceneSpec,
     oracle: HumanOracle,
     initial_hints: list[WebARSpatialHint],
-    residual_mm: float,
+    residual_mm: float | None,
     wm: PortableStageWorldModel | None,
     arbiter_mode: str = "rule_wm",
     diagnostic_policy: DiagnosticAgenticPolicy | None = None,
@@ -173,7 +173,7 @@ def run_world_model_guided_episode(
     queries_used = 0
     realign_calls = 0
     repick_calls = 0
-    cur_residual_mm = float(residual_mm)
+    cur_residual_mm = None if residual_mm is None else float(residual_mm)
     asked_stages: set[StageName] = set()
     runtime_errors = 0
     wm_surprise_count = 0
@@ -258,7 +258,7 @@ def run_world_model_guided_episode(
             stagnating = (best_feas_obj is None and recent_fails >= 2) or (recent_fails == 3)
             last_failed = bool(phys_logs and not phys_logs[-1]["success"])
             last_surprise = wm_traces[-1] if wm_traces else {}
-            high_res = cur_residual_mm > 2.5
+            high_res = cur_residual_mm is not None and cur_residual_mm > 2.5
             wm_drift = (realign_calls == 0) and any(
                 bool(tr.get("drift_suspected_by_wm")) for tr in wm_traces[-2:]
             )
@@ -301,7 +301,7 @@ def run_world_model_guided_episode(
                         "trial_index": t,
                         "remaining_rollouts": budget - t + 1,
                         "remaining_queries": human_budget - queries_used,
-                        "grounding_residual_mm": round(cur_residual_mm, 3),
+                        "grounding_residual_mm": None if cur_residual_mm is None else round(cur_residual_mm, 3),
                         "bottleneck_stage": (bottleneck or StageName.GRASP).value,
                         "has_feasible_candidate": False,
                         "allowed_actions": allowed,
@@ -342,7 +342,7 @@ def run_world_model_guided_episode(
                     action = AgentActionType.ASK_HUMAN
                     if realign_fn is not None:
                         active_hints, cur_residual_mm = realign_fn(active_hints, t)
-                    else:
+                    elif cur_residual_mm is not None:
                         cur_residual_mm = max(0.5, min(1.8, cur_residual_mm * 0.25))
                 else:
                     repick_calls += 1
@@ -494,7 +494,7 @@ def run_world_model_guided_episode(
                 "runtime_error": res.runtime_error,
                 "objective_score": round(float(res.objective_score), 4),
                 "params": params.to_dict(),
-                "residual_mm": round(cur_residual_mm, 3),
+                "residual_mm": None if cur_residual_mm is None else round(cur_residual_mm, 3),
                 "wm_surprise": wm_traces[-1] if wm_traces else None,
             }
         )

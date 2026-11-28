@@ -1,0 +1,88 @@
+\documentclass[pdflatex,sn-mathphys-ay]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{hypertexnames=false}
+
+% The Springer table wrapper measures captions inside tabular boxes.
+% Use the class's underlying float for tables with boxed, scaled content.
+\newenvironment{scaledtable}[1][t]{\begin{tableorg}[#1]}{\end{tableorg}}
+
+\newcommand{\pibo}{\ensuremath{\pi}\textup{BO}}
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[PENDING: #1]}}}
+\newcommand{\supp}[1]{Supplementary~#1}
+
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\newif\ifwithstudy
+\withstudytrue % compile the operator-study and calibration sections
+
+\begin{document}
+
+\title[Recovery from Unreliable Spatial Guidance]{Recovering from Unreliable Spatial Guidance in Simulated Robot Manipulation: A WebAR Belief-View System for Stage-Decomposed Skill Adaptation}
+
+\author*[1]{\fnm{Author} \sur{Names Pending}}
+\affil*[1]{\orgname{Affiliations, funding, ethics approval, and CRediT roles to be completed at submission}}
+
+\ifwithstudy
+\abstract{
+When a spatial instruction leads to a failed grasp, correcting registration and changing the robot motion address different problems. We present a browser-accessible system that makes this distinction explicit and adapts a seven-parameter tube-transfer controller in MuJoCo. A budgeted optimizer uses spatial guidance and measured phase margins, a stage-decomposed world model ranks candidate motions, and a language agent compiles typed instructions and revises search bounds from execution feedback. A human-readable belief view exposes per-stage feasibility, uncertainty, and REALIGN/REPICK counterfactuals.
+
+On 24 held-out simulator layouts, the planar-click search core solved 0/24; a matched-candidate planar arm with 512 candidates also solved 0/24, so the world-model gain is not a candidate-pool artifact. Adding the world model with cylinder or RGB grounding yielded 11/24 and 13/24. Compiling the initial instruction yielded 21/24, and execution-driven Impact revisions yielded 23/24 (three gains and one loss over the compiled arm; two-sided paired $p=0.625$) at additional wall time; the full policy solved 23/24 versus 13/24 for RGB plus WM (ten gains, no losses; $p=0.00195$). A generic-prompt ablation on 12 layouts solved 7/12, so the task-specific examples in the Impact prompt contribute materially. A second study tests whether the belief view improves operators' first recovery decision in true-drift, misleading-click, and false-alarm scenarios; \pending{study results, N and effect sizes after data collection}. On a physical tabletop calibration with a 1:1 metric cylindrical phantom ($N=120$ balanced smartphone clicks; 139 raw, 100\% acquisition success), cylinder-aware grounding cuts MAE from 4.28 to 3.23~mm (paired $+1.05$~mm, 95\% CI $[+0.51,+1.59]$~mm, $p=0.0021$; 6.21 to 3.22~mm at oblique angles $\ge 30^\circ$, nominal alignment, $p=1.41\times 10^{-6}$), while 40/61 cylinder and 51/61 planar clicks with held-out RMS $\le 2.0$~px still exceed 2.5~mm (Spearman $r=-0.460$), confirming that low PnP error does not rule out millimeter height drift. Simulation covers scripted feedback and offline real-image replay; operator-study effects remain to be collected.
+}
+\else
+\abstract{
+When a spatial instruction leads to a failed grasp, correcting registration and changing the robot motion address different problems. We present a browser-accessible system that makes this distinction explicit and adapts a seven-parameter tube-transfer controller in MuJoCo. A budgeted optimizer uses spatial guidance and measured phase margins, a stage-decomposed world model ranks candidate motions, and a language agent compiles typed instructions and revises search bounds from execution feedback. A human-readable belief view exposes per-stage feasibility, uncertainty, and REALIGN/REPICK counterfactuals.
+
+On 24 held-out simulator layouts, the planar-click search core solved 0/24; a matched-candidate planar arm with 512 candidates also solved 0/24, so the world-model gain is not a candidate-pool artifact. Adding the world model with cylinder or RGB grounding yielded 11/24 and 13/24. Compiling the initial instruction yielded 21/24, and execution-driven Impact revisions yielded 23/24 (three gains and one loss over the compiled arm; two-sided paired $p=0.625$) at additional wall time; the full policy solved 23/24 versus 13/24 for RGB plus WM (ten gains, no losses; $p=0.00195$). A generic-prompt ablation on 12 layouts solved 7/12, so the task-specific examples in the Impact prompt contribute materially. The evaluation covers scripted feedback, automated interface checks, and offline real-image replay. Live tabletop calibration and effects on operator decisions remain to be measured.
+}
+\fi
+
+\keywords{Web-based Augmented Reality, Agentic black-box optimization, Robot skill adaptation, Human-in-the-loop Bayesian optimization, Physics world models, Virtual simulation}
+
+\maketitle
+
+\begin{center}
+\small\color{red}
+DRAFT FOR REVISION. Sections marked PENDING require the Section~4 operator study data and submission metadata described in the accompanying protocol (Section~5 physical calibration is completed). Do not submit this file before those placeholders are replaced.
+\end{center}
+
+\input{sections/rev_01_intro}
+\input{sections/rev_02_related}
+\input{sections/rev_03_system}
+
+\ifwithstudy
+\input{sections/rev_04_study}
+\input{sections/rev_05_calibration}
+\fi
+
+\input{sections/rev_06_simulation}
+\input{sections/rev_07_discussion}
+\input{sections/rev_08_conclusion}
+
+\section*{Supplementary information}
+\supp{Information} contains the full stage-level tables, per-suite diagnostics, external-task results, temporal-belief ablation, archival runs, a nomenclature of internal identifiers, and the physical calibration fixed-effects model, undistortion sensitivity checks, and retake audit. The simulation ledgers, physical calibration logs, and portable checkpoints are distributed as Online Resource~1.
+
+\section*{Statements and Declarations}
+\begin{itemize}
+\item \textbf{Funding}: \pending{grant numbers}.
+\item \textbf{Competing interests}: \pending{author disclosures}.
+\item \textbf{Ethics approval and consent to participate}: The simulation and interface checks used scripted inputs. \ifwithstudy The operator study reported in Section~\ref{sec:study} enrolls human participants and requires the institutional ethics approval and informed consent described in the protocol; \pending{approval number and date}. \else No human participants were enrolled in the simulation studies. \fi The offline image replay uses public RoboCOIN images; \pending{annotator role and institutional determination}.
+\item \textbf{Data availability}: Online Resource~1 contains archived simulation rows, geometry inputs, \ifwithstudy analysis instructions, the completed physical calibration logs, and the anonymized operator-study logs after collection.\else and analysis instructions.\fi
+\item \textbf{Code availability}: Online Resource~1 contains the simulator wrapper, analysis source, checkpoints, and simulator versions.
+\item \textbf{Author contribution}: \pending{CRediT statement}.
+\end{itemize}
+
+\backmatter
+\bibliography{references_revised}
+
+\end{document}

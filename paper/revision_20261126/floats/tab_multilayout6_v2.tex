@@ -1,0 +1,21 @@
+\begin{scaledtable}[t]
+\centering
+\caption{Held-Out Six-Layout Multi-Layout Transfer Comparison (\texttt{cluttered\_wet}, Misleading Priors, $B=12, H=2$, Single Optimization Seed per Slot)}\label{tab:multilayout6_v2}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}c c c c c@{}}
+\toprule
+Target Slot (\texttt{env\_seed}) & Dual-Evidence Rule ($t$ / Obj / Ver / Q) & Diagnostic v1 ($t$ / Obj / Q) & Diagnostic v2 ($t$ / Obj / Ver / Q) & v2 Refines / Rollbacks \\
+\midrule
+Slot 1 & 12 / 0.5533 / No / 2 & Fail / --- / 2 & Fail / --- / No / 2 & 7 / 3 \\
+Slot 2 & 4 / 0.5909 / Yes / 1 & 4 / 0.5909 / 1 & 5 / 0.5944 / Yes / 2 & 1 / 0 \\
+Slot 4 & 5 / 0.5902 / Yes / 1 & 5 / 0.6156 / 2 & 7 / 0.5972 / Yes / 2 & 2 / 0 \\
+Slot 7 & 10 / 0.6029 / Yes / 2 & 5 / 0.6319 / 2 & 5 / 0.6098 / Yes / 2 & 0 / 0 \\
+Slot 9 & 4 / 0.6190 / No / 2 & 4 / 0.6190 / 1 & 5 / 0.6207 / Yes / 2 & 1 / 0 \\
+Slot 11 & Fail / --- / No / 2 & 6 / 0.5305 / 2 & \textbf{7 / 0.4903 / Yes / 2} & 3 / 0 \\
+\midrule
+Total / Mean & 5/6 (3/5 Ver) / 1.67 Q & 5/6 (5/5 Ver) / 1.67 Q & 5/6 (\textbf{5/5 Ver}) / 2.00 Q & 14 / 3 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}

@@ -14,6 +14,8 @@ from matplotlib.patches import Patch
 import numpy as np
 from scipy import stats
 
+from analyze_v3_review_evidence import spoken_conflict_actions
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 STAGE_III_DIR = REPO_ROOT / "experiments" / "stage_iii_agentic"
@@ -266,7 +268,7 @@ def _make_fig6(s2: dict[str, Any], s2_agg: dict[str, dict[str, Any]]) -> None:
     ]
     methods = [
         ("rule_stage_wm", "Rule + 4-Stage WM"),
-        ("naive_spoken_llm", "Naive Qwen (No 50 Hz / WM)"),
+        ("naive_spoken_llm", "Literal Qwen + WM ranking"),
         ("qwen_verified_wm", "Qwen 50 Hz + WM Verified (Ours)"),
     ]
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.4, 5.0))
@@ -293,39 +295,20 @@ def _make_fig6(s2: dict[str, Any], s2_agg: dict[str, dict[str, Any]]) -> None:
         highlight_key="qwen_verified_wm",
     )
 
-    # Panel (c): Mechanistic arbitration breakdown on conflict regimes
-    c_groups = [
-        ("2B True-Drift\nREALIGN Hit", {
-            "rule_stage_wm": {"val": 100.0 * by_sc["2B_misdiagnosed_drift"]["rule_stage_wm"]["total_realign_calls"] / 6.0, "txt": f"{by_sc['2B_misdiagnosed_drift']['rule_stage_wm']['total_realign_calls']}/6"},
-            "naive_spoken_llm": {"val": 100.0 * by_sc["2B_misdiagnosed_drift"]["naive_spoken_llm"]["total_realign_calls"] / 6.0, "txt": f"{by_sc['2B_misdiagnosed_drift']['naive_spoken_llm']['total_realign_calls']}/6"},
-            "qwen_verified_wm": {"val": 100.0 * by_sc["2B_misdiagnosed_drift"]["qwen_verified_wm"]["total_realign_calls"] / 6.0, "txt": f"{by_sc['2B_misdiagnosed_drift']['qwen_verified_wm']['total_realign_calls']}/6"},
-        }),
-        ("2C False-Alarm\nPhysical Override", {
-            "rule_stage_wm": {"val": 0.0, "txt": "0/6"},
-            "naive_spoken_llm": {"val": 0.0, "txt": "0/6"},
-            "qwen_verified_wm": {"val": 100.0 * min(6, by_sc["2C_misdiagnosed_fp"]["qwen_verified_wm"]["total_override_calls"]) / 6.0, "txt": f"{by_sc['2C_misdiagnosed_fp']['qwen_verified_wm']['total_override_calls']}/6"},
-        }),
+    actions = spoken_conflict_actions(s2)
+    missed = actions["2B_misdiagnosed_drift"]
+    false_alarm = actions["2C_misdiagnosed_fp"]
+    counts = [
+        (missed["realigned_layouts"], missed["layouts"]),
+        (false_alarm["first_feedback_override_layouts"], false_alarm["feedback_layouts"]),
+        (false_alarm["realigned_layouts"], false_alarm["layouts"]),
     ]
-    x3 = np.arange(len(c_groups), dtype=float)
-    w3 = 0.72 / 3.0
-    offs3 = (np.arange(3) - 1.0) * w3
-    for off, (mkey, _mlabel) in zip(offs3, methods):
-        for idx, (_clbl, cdata) in enumerate(c_groups):
-            val = cdata[mkey]["val"]
-            ax3.bar(x3[idx] + off, val, width=w3 * 0.90, color=PALETTE[mkey], edgecolor="white", linewidth=0.7)
-            ax3.text(
-                x3[idx] + off,
-                val + 2.0,
-                cdata[mkey]["txt"],
-                ha="center",
-                va="bottom",
-                fontsize=8.2,
-                fontweight="bold" if mkey == "qwen_verified_wm" else "normal",
-            )
-    ax3.set_xticks(x3, [g[0] for g in c_groups])
-    ax3.set_ylim(0.0, 118.0)
-    ax3.set_ylabel("Correct Physical Arbitration (%)")
-    ax3.set_title("(c) Conflict Arbitration Mechanism")
+    categories = ["2B: Any\nrealignment", "2C: Override at\nfirst feedback", "2C: Any\nrealignment"]
+    bars = ax3.bar(categories, [100 * n / d for n, d in counts], width=0.55, color=PALETTE["qwen_verified_wm"])
+    ax3.bar_label(bars, labels=[f"{n}/{d}" for n, d in counts], padding=3, fontsize=9)
+    ax3.set_ylim(0.0, 108.0)
+    ax3.set_ylabel("Layouts (%)")
+    ax3.set_title("(c) Verified policy actions by layout")
     ax3.grid(axis="y", linestyle=":", alpha=0.5)
 
     fig.suptitle("Stage III Suite 2: Spoken Feedback Cross-Verification Against 50 Hz Contact Telemetry & WM (H = 2)", y=1.03, fontsize=11.8, fontweight="bold")
@@ -567,7 +550,7 @@ Suite 1: SemLang ($H=0$) & No-Lang Click + WM & {s1['nolang_wm']['successes']}/1
 Suite 1: SemLang ($H=0$) & \textbf{{Qwen SemLang + Trust WM}} & \textbf{{{s1['qwen_semlang_wm']['successes']}/18 ({100*s1['qwen_semlang_wm']['success_rate']:.1f}\%)}} & \textbf{{{s1['qwen_semlang_wm']['mean_first_success_trial']:.2f}}} & \textbf{{{s1['qwen_semlang_wm']['mean_capped_round']:.2f}}} & --- \\
 \midrule
 Suite 2: Conflict ($H=2$) & Rule + 4-Stage WM & {s2['rule_stage_wm']['successes']}/18 ({100*s2['rule_stage_wm']['success_rate']:.1f}\%) & {s2['rule_stage_wm']['mean_first_success_trial']:.2f} & {s2['rule_stage_wm']['mean_capped_round']:.2f} & ${ft['suite2_qwen_vs_rule_stage_wm']['p_sci']}$ \\
-Suite 2: Conflict ($H=2$) & Naive Qwen (No 50~Hz/WM) & {s2['naive_spoken_llm']['successes']}/18 ({100*s2['naive_spoken_llm']['success_rate']:.1f}\%) & {s2['naive_spoken_llm']['mean_first_success_trial']:.2f} & {s2['naive_spoken_llm']['mean_capped_round']:.2f} & ${ft['suite2_qwen_vs_naive_spoken_llm']['p_sci']}$ \\
+Suite 2: Conflict ($H=2$) & Literal Qwen + WM ranking & {s2['naive_spoken_llm']['successes']}/18 ({100*s2['naive_spoken_llm']['success_rate']:.1f}\%) & {s2['naive_spoken_llm']['mean_first_success_trial']:.2f} & {s2['naive_spoken_llm']['mean_capped_round']:.2f} & ${ft['suite2_qwen_vs_naive_spoken_llm']['p_sci']}$ \\
 Suite 2: Conflict ($H=2$) & \textbf{{Qwen Verified + WM}} & \textbf{{{s2['qwen_verified_wm']['successes']}/18 ({100*s2['qwen_verified_wm']['success_rate']:.1f}\%)}} & \textbf{{{s2['qwen_verified_wm']['mean_first_success_trial']:.2f}}} & \textbf{{{s2['qwen_verified_wm']['mean_capped_round']:.2f}}} & --- \\
 \midrule
 Suite 3: OOD Shift ($H=0$) & Stage~I Rule ($H=0$) & {s3['rule_h0']['successes']}/18 ({100*s3['rule_h0']['success_rate']:.1f}\%) & {s3['rule_h0']['mean_first_success_trial']:.2f} & {s3['rule_h0']['mean_capped_round']:.2f} & ${ft['suite3_qwen_vs_rule_h0']['p_sci']}$ \\

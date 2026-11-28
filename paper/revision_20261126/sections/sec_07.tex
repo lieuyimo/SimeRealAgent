@@ -1,0 +1,234 @@
+\section{Evaluation and Analysis}\label{sec:eval}
+
+\subsection{Integrated tube-transfer recovery}\label{sec:eval_cumulative_tube}
+We compare five configurations on 12 tube-transfer layouts (seeds 200--211) absent from the Stage~II datasets. All arms share the AutoBio controller, per-layout optimization seed, 12-trial budget, and scripted click on a rendered oblique view. Each trial resets the physics to the same seeded layout. The optimizer retains the results of prior trials. Registration drift is zero throughout this comparison. No arm receives a follow-up reply ($H=0$). The physical scene combines a $192\text{ mm}$ divider, $7.5\times$ nominal tube mass, and friction $\mu=0.105$. The world model receives the corresponding rack positions and nominal values of $164\text{ mm}$, $6\times$, and $\mu=0.14$.
+
+The search core uses planar click grounding and GP search with prior revision. Two arms add the same world-model ranking and use either the direct cylinder estimate or RGB-plus-geometry network to initialize the click prior. The direct estimate uses the simulator cylinder geometry and camera calibration, which are also inputs to the network's geometric features. The difference from the planar arm combines grounding, world-model ranking, and candidate-pool size. Table~\ref{tab:cumulative_switches} lists candidate counts before screening and which components each arm uses. The last two arms start from the RGB height and share one compiled hint set and initial trust vector per layout. The instruction requests a grasp near the click, clearance above the divider, and a gentle lift. Only the full arm uses Impact to alter search regions or world-model trust based on recent execution. Compiled intervals guide proposals and can be revised by Impact. The warm-up includes global candidates as well as the compiled region. Explicit task-level \texttt{required\_bounds} are checked before a trial is executed. Both language arms matched on all 64 pre-Impact trials, including all trials on the four layouts without an Impact call. The follow-up scheduler and conflict verifier are evaluated separately in Secs.~\ref{sec:eval_diagnostic_v2} and \ref{sec:eval_stage_iii}.
+
+\begin{table}[t]
+\centering
+\caption{Information and search settings for the five matched policies. Candidate counts are shown for warm-up and later search proposals. Only the two compiled arms consume the scripted language instruction.}
+\label{tab:cumulative_switches}
+\footnotesize
+\begin{tabular}{@{}l l c c c r@{}}
+\toprule
+Configuration & Click anchor & WM & SemLang & Impact & Candidates \\
+\midrule
+Planar click + search & Planar & No & No & No & $48/84$ \\
+Cylinder + WM & Cylinder & Yes & No & No & $512/512$ \\
+RGB + geometry + WM & RGB + cylinder & Yes & No & No & $512/512$ \\
+Compiled, no Impact & RGB + cylinder & Yes & Yes & No & $512/512$ \\
+Compiled + Impact & RGB + cylinder & Yes & Yes & Yes & $512/512$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Recovery and cost.}
+All 720 trials completed without simulator runtime errors. A layout is solved if any of its 12 trials satisfies the task acceptance checks. Table~\ref{tab:cumulative_tube_recovery} also reports the number of layouts with a verified incumbent. With the same world model, the network and cylinder arms each solved $7/12$. They share six successes and four failures, with one exclusive success per arm (two-sided exact McNemar $p=1.0$). Adding compiled hints and initial trust to the network arm yielded $10/12$, a 25-point difference (four gains, one loss, six shared successes and one shared failure, $p=0.375$). Impact recovered the two remaining layouts (205 and 211), a 16.7-point difference from the matched compiled arm (ten shared successes and no shared failures, $p=0.50$). On layout 202, the first success shifted from trial 3 to trial 9 with Impact. Against RGB plus WM, the full policy had five exclusive successes and seven shared successes ($p=0.0625$). These tests are exploratory and unadjusted. Including compilation, mean measured time per layout was $76.0$, $102.4$, and $137.6\text{ s}$ for the latter three configurations. The full policy used 12 compiler and 16 Impact calls, all live responses. Table~\ref{tab:cumulative_tube_archived} shows the earlier three-arm run, including its fallback cost. The five-arm and archival runs reuse the same layouts, and their language responses varied.
+
+The $112\text{ mm}$ scripted click lies in the CAD cap envelope even though the utterance describes a barrel click. The placement criterion permits either contact mode. The first successes in the full arm comprise seven cap-only and five mixed contacts. Section~\ref{sec:eval_cap_body} evaluates a separate explicit body-only requirement.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Matched recovery with the revised optimizer on 12 layouts. First trial is the mean first-success trial with unsolved episodes counted as trial 13. Time adds logged compilation to the measured episode duration, excluding frame generation and setup. Each language arm is charged for its use of the shared compilation. Verified counts layouts whose incumbent passed a verification trial.}\label{tab:cumulative_tube_recovery}
+\footnotesize
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+Configuration & Solved & First trial & Calls & Fallbacks & Time (s) & Verified \\
+\midrule
+Planar click + search & $0/12$ & 13.00 & 0 & 0 & 40.4 & 0 \\
+Cylinder + WM & $7/12$ & 9.08 & 0 & 0 & 77.6 & 6 \\
+RGB + geometry + WM & $7/12$ & 9.50 & 0 & 0 & 76.0 & 6 \\
+Compiled, no Impact & $10/12$ & 5.75 & 12 & 0 & 102.4 & 10 \\
+Compiled + Impact & $12/12$ & 4.08 & 28 & 0 & 137.6 & 12 \\
+\bottomrule
+\end{tabular}
+\end{scaledtable}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/cumulative_tube_recovery.pdf}
+\caption{Layout 206 in the five-arm rerun. The left panel shows the shared rendered click. Each row on the right shows the failed phase or successful placement for every trial. A dark outline marks the first success. An outer orange outline marks a trial using an Impact revision.}
+\label{fig:cumulative_tube_recovery}
+\end{figure}
+
+\noindent\textbf{From click to recovery on layout 206.}
+The planar, cylinder and network estimates are $103.9$, $112.0$, and $111.4\text{ mm}$ for the $112.0\text{ mm}$ target. Both language arms begin with a $180$--$220\text{ mm}$ clearance interval and the same two transport failures. On the first trial, the predicted barrier contact is $0.4\text{ N}$ and the measured peak is $9.5\text{ N}$. Before trial 3, Impact reduces transport trust from $0.85$ to $0.15$ and raises the clearance lower bound to $195\text{ mm}$ alongside adjustments to grasp height and grip width. The next proposal uses $195.4\text{ mm}$ clearance and succeeds. The compiled control without Impact first succeeds at trial 6. The figure links the click, the model error, and the subsequent recovery within one layout. Between successive trials the optimizer uses that evidence to revise the next proposal.
+
+\subsection{Real-Image Indication Feasibility and Controlled Recovery}
+Of 12 saved browser records, ten contained a complete four-point pre-grasp annotation, one per episode. Two zero-click saves were retained in the raw log and excluded from image statistics. The preferred position along the annotated visible lower barrel ranged from $0.6245$ to $0.7831$ (mean $0.6871$), as the annotator avoided the orange screw cap. All ten records were marked as verifiable by the same operator. The episodes repeated the same indicated tube and target-slot IDs. These observations characterize a single-operator, repeated-layout RGB indication exercise; independently scored identification accuracy, the real robot's contact point, and metric height error were not estimated (see Section~\ref{sec:eval_cap_body} for MuJoCo cap-versus-body contact verification). Figure~\ref{fig:robocoin_replay} shows two examples.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/robocoin_replay.jpg}
+\caption{Real RoboCOIN replay. The left column shows the operator's pre-grasp indication on the chest-camera image, with the barrel axis in blue, preferred grasp in red, and target slot in yellow. The right column shows the head-camera image after placement for comparison. The displayed $h$ is normalized along the visible barrel. Images are adapted from the public RoboCOIN dataset~\citep{robocoin_move_dataset} under the Apache License 2.0. The study adds the overlays.}\label{fig:robocoin_replay}
+\end{figure}
+
+On four real stereo chessboard pairs from the OpenCV sample images, the four-point planar homography reduced the per-pair median held-out reprojection error from $6.52$--$20.75$ pixels with translation to $3.08$--$5.44$ pixels. The 50 evaluated corners within each pair share the same board geometry. The result checks the image-space registration procedure on planar targets.
+
+Table~\ref{tab:controlled_recovery} reports the 36 matched optimization runs ($432$ rollouts), with three runs per method and condition. In the drifted but useful condition both recovery policies succeeded in $3/3$, with $1.33$ follow-up queries on average for dual-evidence recovery and $2.00$ for fixed order. With accurate mapping and a misleading suggestion, dual-evidence recovery used re-indication without re-alignment and succeeded on $3/3$ settings versus $1/3$ for fixed order. The joint-error condition still included one unsuccessful dual-evidence run. These comparisons are descriptive across the three simulation settings and depend on the quality of the injected residual and the oracle's response to each query.
+
+\begin{table}[t]
+\centering
+\caption{Controlled recovery in MuJoCo. Entries are successful optimization runs.}\label{tab:controlled_recovery}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Condition & Static prior & Fixed order & Dual evidence \\
+\midrule
+Accurate, useful & 3/3 & 3/3 & 3/3 \\
+Accurate, misleading & 0/3 & 1/3 & 3/3 \\
+Drifted, useful & 1/3 & 3/3 & 3/3 \\
+Drifted, misleading & 0/3 & 0/3 & 2/3 \\
+\midrule
+Total & 4/12 & 7/12 & 11/12 \\
+Mean follow-up queries & 0.00 & 1.42 & 1.25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Choosing between re-alignment and a revised indication}\label{sec:eval_recovery_decisions}
+The controlled $2\times 2$ comparison (Table~\ref{tab:controlled_recovery}) varies registration accuracy and guidance utility. Separating these failure causes lets the policy request a new indication when mapping is accurate and re-align when the geometry is shifted. The phase margins identify where execution failed and which parameters to revisit. The pilot recovery policies use simulated replies.
+
+On the 80-condition overlapping-residual stress test, the revised telemetry diagnostic recovers $77/80$, the corresponding rule recovers $71/80$, and direct Qwen scheduling recovers $62/80$. Several conditions reuse layouts and optimization seeds, and the diagnostic was revised after examining earlier outcomes. The comparison describes the tested benchmark. On six additional layouts, the diagnostic and the rule both solve $5/6$. Appendix~\ref{app:stage_i_details} gives the sensitivity sweep, baseline matrices, and scheduler analysis.
+
+\subsection{Grounding and world-model guidance (Stage II)}\label{sec:eval_stage_ii}
+The five-member structured world model achieves a joint feasibility AUROC of $0.8892$ over 300 unseen simulator rollouts. The corresponding phase scores include lift at $0.9287$ and transport at $0.9523$ as detailed in Fig.~\ref{fig:stage_ii_wm}. Feasibility prediction and recovery are measured separately.
+
+On 240 OOD rendered clicks from 40 layouts, planar geometry, the direct cylinder-based system estimate, and the RGB-plus-metadata network yield height MAEs of $9.413$, $5.413$, and $6.300\text{ mm}$, respectively. The direct estimate is computed from the known simulator tube geometry and includes the injected drift. The network detects $36/36$ low-PnP drift observations, drawn from 12 layouts with three observations each. It reduces height error relative to planar geometry. Its incremental value over a cylinder-only estimate requires a comparison with equivalent geometry, and deployment would require that geometry from an independent calibration or pose estimate. Figure~\ref{fig:stage_ii_vision} includes all three height estimates and the released model's drift metrics.
+
+The closed-loop comparison reuses 12 layouts in two regimes. For misleading priors, the structured world model solves $12/12$, the scalar world model $12/12$, and the Stage~I rule $10/12$. Under hidden drift the counts are $12/12$, $11/12$, and $3/12$, respectively. Pooling these 24 matched conditions yields $24/24$, $23/24$, and $13/24$. The structured-world-model policy gains 11 successes with zero losses against the Stage~I rule, mostly in the hidden-drift regime. A two-sided paired sign-flip sensitivity analysis, exchanging the arm labels jointly within each layout under the null, gives $p=0.00391$. The policy comparison includes the model-assisted realignment option. Figure~\ref{fig:stage_ii_drift} shows the injected-drift results for the paired and multi-seed cohorts.
+
+The separate multi-seed hidden-drift suite uses six layouts at three optimization seeds. With the same structured world model, Qwen solves $16/18$ and the rule solves $12/18$, with four discordant gains and no losses (layout sign-flip $p=0.125$). Mean first-success trial capped at 13 is 6.94 versus 7.44. Scalar WM solves $17/18$ with a capped mean of 9.11, while Stage~I solves $3/18$ with a capped mean of 11.78. The structured policies act on the simulated realignment callback; Table~\ref{tab:stage_ii_master} gives action and query counts and the solved-only means. In the end-to-end rendered suite, both Qwen and the WM rule solve $6/6$. Qwen avoids two of three unnecessary realignments and detects all three injected drifts. These policies share the neural height in that suite. The Stage~II LLM suites record $54/54$ live schema calls without fallback.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Stage~II Closed-Loop OOD Ablations Across Multi-Seed Misleading ($n=18$), Hidden Calibration Drift ($n=18$, $+26\text{ mm}$ / $1.6\text{ mm}$ simulated residual proxy), Bio-Lab CAD Props ($n=6$), and End-to-End Vision$\rightarrow$WM ($n=6$)}\label{tab:stage_ii_master}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+Suite & Method & Succ. & First-Succ. (solved) & REALIGN & Queries \\
+\midrule
+Misleading ($n=18$) & Stage~I Rule & 14/18 (77.8\%) & 7.00 & 0/18 & 30 \\
+Misleading ($n=18$) & Scalar WM (Rule) & 18/18 (100.0\%) & 4.22 & 0/18 & 25 \\
+Misleading ($n=18$) & 4-Stage WM (Rule) & \textbf{18/18 (100.0\%)} & \textbf{4.00} & 0/18 & 27 \\
+\midrule
+Hidden Drift ($n=18$) & Stage~I Rule & 3/18 (16.7\%) & 5.67 & 0/18 & 33 \\
+Hidden Drift ($n=18$) & Scalar WM (Rule) & 17/18 (94.4\%) & 8.88 & 0/18 & 36 \\
+Hidden Drift ($n=18$) & 4-Stage WM (Rule) & 12/18 (66.7\%) & \textbf{4.67} & 12/18 & 33 \\
+Hidden Drift ($n=18$) & Agentic Qwen + 4-Stage WM & \textbf{16/18 (88.9\%)} & 6.19 & \textbf{15/18} & 36 \\
+\midrule
+Bio-Lab Props ($n=6$) & Stage~I Rule & 3/6 (50.0\%) & 4.33 & 0/6 & 8 \\
+Bio-Lab Props ($n=6$) & 4-Stage WM (Rule) & \textbf{4/6 (66.7\%)} & \textbf{3.75} & 0/6 & 10 \\
+\midrule
+E2E Vision$\rightarrow$WM ($n=6$) & Stage~I Rule & 2/6 (33.3\%) & 2.50 & 0/6 & 9 \\
+E2E Vision$\rightarrow$WM ($n=6$) & Scalar WM (Rule) & 6/6 (100.0\%) & 3.33 & 4/6 & 7 \\
+E2E Vision$\rightarrow$WM ($n=6$) & 4-Stage WM (Rule) & 6/6 (100.0\%) & 4.83 & 6/6 & 9 \\
+E2E Vision$\rightarrow$WM ($n=6$) & Agentic Qwen + 4-Stage WM & \textbf{6/6 (100.0\%)} & 3.83 & 4/6 & 8 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\subsection{Stage III: Semantic Action Compilation, Conflict Verification, and Impact-Aware OOD Reshaping}\label{sec:eval_stage_iii}
+We pair methods by suite, rack layout, and scenario. Each suite contributes $6\times3=18$ matched conditions, giving $54$ per track. Table~\ref{tab:stage_iii_master} reports success and first-success trial. The capped trial metric assigns trial~13 to unsolved runs. For success, we count the pairs won exclusively by either track and use a two-sided exact McNemar test as an exploratory condition-level comparison. The condition-level $p$-values are unadjusted and assume independent pairs. To account for repeated layouts in the pooled primary comparison, we also run a two-sided sensitivity analysis that sums the paired binary outcome differences within each layout and enumerates all $2^6$ joint sign flips. This test assumes sign exchangeability of the six layout-level differences under the null.
+
+\begin{enumerate}
+    \item \textbf{Semantic compilation ($H=0$)}. SemLang solved all 18 conditions, including all six with the combined negated instruction. Click plus a static world model solved 9 of 18. Regex plus a world model solved 5 of 18 overall and zero of six combined negation cases (Fig.~\ref{fig:stage_iii_semlang}).
+    \item \textbf{Feedback conflict verification ($H=2$)}. The agent solved 17 of 18 conditions, compared with 10 of 18 for each baseline. It realigned in five of six hidden-drift layouts. In the false-alarm condition, five of six layouts reached feedback. The verifier chose a physical refinement at first feedback in $1/5$ and performed a realignment at some point in $4/6$. One layout succeeded before feedback. Five of six layouts ultimately succeeded (Fig.~\ref{fig:stage_iii_conflict}).
+    \item \textbf{Zero-query impact reshaping ($H=0$)}. The impact agent solved 17 of 18 conditions versus 11 of 18 for the static world-model comparator and 3 of 18 for the Stage~I rule. The primary comparison had seven agent-only successes and one baseline-only success (exact McNemar $p=0.0703$). The result estimates a benefit on these conditions, with uncertainty about its size beyond the tested layouts (Fig.~\ref{fig:stage_iii_impact}).
+\end{enumerate}
+
+In each suite, the paired sign-flip sensitivity check against its primary world-model comparator gives $p=0.0625$ when swapping results jointly within each of the six layouts. These are unadjusted suite-level comparisons.
+
+The literal Qwen parser receives the feedback, simulated residual, and latest failure stage and parameters. The verifier also receives contact telemetry and world-model diagnostic evidence and can explicitly override the feedback. The optimizer uses the world model to rank candidates in both arms. Table~\ref{tab:stage_iii_master} reports the suite comparisons.
+
+Across the three suites, the full agent solved $52/54$ conditions ($96.3\%$) and the matched world-model track solved $30/54$ ($55.6\%$), a difference of 40.7 percentage points. Both solved 29, the agent alone solved 23, the baseline alone solved one, and neither solved one. Net gains by layout were $(5,1,4,4,3,5)$ in seed order $(1,2,4,7,9,11)$, giving a two-sided layout-level sign-flip $p=0.03125$. The six-layout result has limited resolution and supports a pooled sensitivity check for this benchmark. Mean capped trial was $5.07$ for the agent, $8.91$ for the matched world-model track, and $10.74$ for the secondary ablations.
+
+All $85/85$ recorded logical calls to \texttt{qwen38} in the main Stage~III suites ($18+31+36$) returned usable responses without a logged fallback or schema downgrade. Across the original Stage~I overlap80 diagnostic v2, Stage~II diagnostic suites and Stage~III three suites, the total was $315/315$ schema-valid calls ($176+54+85$).
+
+\begin{scaledtable}[t]
+\centering
+\caption{Stage~III results for matched MuJoCo conditions ($B=12$). First success is averaged over solved runs. Capped trial assigns 13 to failures. For each comparator, A/B lists agent-only and baseline-only successes. McNemar $p$-values are two-sided, exact, and exploratory at the condition level.}\label{tab:stage_iii_master}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c@{}}
+\toprule
+Suite & Method & Success & First success & Capped trial & A/B & McNemar $p$ \\
+\midrule
+SemLang ($H=0$) & Regex + WM & 5/18 & 8.60 & 11.78 & 13/0 & 0.000244 \\
+ & Click + WM & 9/18 & 6.44 & 9.72 & 9/0 & 0.00391 \\
+ & \textbf{Qwen SemLang + Trust WM} & \textbf{18/18} & 4.33 & 4.33 & --- & --- \\
+\midrule
+Conflict ($H=2$) & Rule + 4-Stage WM & 10/18 & 5.90 & 9.06 & 7/0 & 0.0156 \\
+ & Literal Qwen + WM ranking & 10/18 & 5.20 & 8.67 & 7/0 & 0.0156 \\
+ & \textbf{Qwen Verification + WM} & \textbf{17/18} & 5.12 & 5.56 & --- & --- \\
+\midrule
+Impact ($H=0$) & Stage~I Rule & 3/18 & 5.67 & 11.78 & 14/0 & 0.000122 \\
+ & Static 4-Stage WM & 11/18 & 4.73 & 7.94 & 7/1 & 0.0703 \\
+ & \textbf{Qwen Impact-Aware WM} & \textbf{17/18} & 4.88 & 5.33 & --- & --- \\
+\midrule
+Pooled & Secondary Ablations & 18/54 & 6.22 & 10.74 & 34/0 & $1.16\times 10^{-10}$ \\
+ & Matched Rule / Static WM & 30/54 & 5.63 & 8.91 & 23/1 & $2.98\times 10^{-6}$ \\
+ & \textbf{Full Stage~III Agent} & \textbf{52/54} & 4.77 & 5.07 & --- & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\noindent\textbf{Exploratory layout and model extensions.}
+We repeated the combined SemLang and Impact scenarios on six additional rack layouts (\texttt{env\_seed} $\in \{101,105,106,107,108,109\}$) with the original $B=12$, $H=0$ protocol. Table~\ref{tab:stage_iii_extension} reports the new layouts separately. The exact paired McNemar test against the world-model comparator gives $p=0.25$ for each scenario on these layouts. The Impact simulator emitted one numerical-instability warning in the batch. We used the evaluator's returned success criterion for all conditions.
+
+We also ran SmolLM3-3B Q4\_K\_M on the six additional SemLang conditions, with identical utterances, layouts and simulation budgets. Qwen and SmolLM3 both solved three conditions, and Qwen alone solved three (exact McNemar $p=0.25$). Each configuration completed six schema calls without fallback. Mean capped trial was $1.50$ for Qwen and $9.00$ for SmolLM3. Median response times were $15.74$ and $3.88\text{ s}$, respectively, across two different inference deployments. These measurements describe the observed deployments. They combine differences in model, quantization, serving and tokenization.
+
+\begin{table}[t]
+\centering
+\caption{Stage~III exploratory results on six additional layouts for the combined scenarios. The primary comparator is click+WM for SemLang and static 4-stage WM for Impact. The secondary comparator is regex+WM for SemLang and the Stage~I rule for Impact.}\label{tab:stage_iii_extension}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Scenario & Qwen & Primary & Secondary & SmolLM3 \\
+\midrule
+SemLang & 6/6 & 3/6 & 1/6 & 3/6 \\
+Impact & 5/6 & 2/6 & 1/6 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Contact-Mode Stratification and Constrained Body-Only Verification}\label{sec:eval_cap_body}
+The offline annotator selected positions along the lower polypropylene barrel ($0.6245$--$0.7831$ in Fig.~\ref{fig:robocoin_replay}). AutoBio's default grasp target centers on the rigidly attached screw cap ($z \in [107.25, 119.65]\text{ mm}$, $r \approx 17.75\text{ mm}$ vs.\ $r \approx 13.9\text{ mm}$ barrel). We audited both historical height zones across Stages~I--III and passive MuJoCo finger-pad contact pairs (\texttt{left\_pad1/2}, \texttt{right\_pad1/2} vs.\ body and cap geoms during \texttt{grasp} and \texttt{lift}).
+
+Across existing runs, unconstrained optimization frequently entered the cap band: in Stage~I~v2 ($1{,}566$ rollouts, $464$ successes), successes split into $83$ body-zone ($<107.25\text{ mm}$), $201$ cap-zone ($107.25$--$119.65\text{ mm}$), and $180$ cap-top envelope ($>119.65\text{ mm}$); across $246$ Stage~II closed-loop episodes ($1{,}188$ feasible rollouts, $224$ solved episodes), feasible trials split $393 / 466 / 329$ (first-success episodes $96 / 76 / 52$); and across Stage~III's $52/54$ main-agent wins, first successes comprised $15$ ($28.8\%$) body-zone, $32$ ($61.5\%$) cap-zone, and $5$ ($9.6\%$) cap-top envelope grasps.
+
+Passive MuJoCo sweeps identify three physical contact regimes shaped by the $37.5\text{ mm}$ vertical pad span and workspace fixtures:
+\begin{enumerate}
+    \item \textbf{Nominal scene (no cryo-collar, \texttt{seed=0})}: zero cap-pad hits (\texttt{body} mode, $\texttt{pad\_cap\_hits}=0$) hold at $h_{\text{grasp}} \in \{65.0, 75.0, 80.0\}\text{ mm}$ ($75.0\text{ mm}$ succeeds), $[85.0, 107.0]\text{ mm}$ produces \texttt{mixed} barrel-plus-cap contact ($6/6$ pass), and $[112.0, 132.5]\text{ mm}$ yields pure \texttt{cap} contact ($6/6$ pass).
+    \item \textbf{Wet heavy barrier without cryo-collar (\texttt{wet\_nocryo}, $6\times$ mass, $\mu=0.14$, $164\text{ mm}$ wall, \texttt{seed=1})}: pure \texttt{body} grasps succeed cleanly across all five tested heights $70.0$--$82.0\text{ mm}$ ($5/5$ pass, $0$ cap-pad hits), transitioning to \texttt{mixed} success at $90.0$--$100.0\text{ mm}$.
+    \item \textbf{Standard \texttt{cluttered\_wet} ($92\text{ mm}$ cryo-collar, \texttt{seed=1})}: the $92\text{ mm}$ collar surrounds the lower barrel while the $37.5\text{ mm}$ pads contact the wider cap overhang, with no pure-body contact in the swept commands ($92.0$--$100.0\text{ mm}$ fail \texttt{lift} with \texttt{cap} overhang contact, $102.0$--$107.0\text{ mm}$ give \texttt{mixed} contact, and $118.0, 124.0\text{ mm}$ succeed in \texttt{cap} mode).
+\end{enumerate}
+
+We evaluated the Stage~I rule and Stage~II world model in two six-layout audits (seeds $\{1,2,4,7,9,11\}$, $B=12$, $H=2$, misleading $115\text{ mm}$ barrier prior). The simulator executes each attempt before the wrapper checks its commanded height and observed contact. A violation consumes a trial and yields a grasp failure label for the optimizer, with subsequent margins masked. Some Stage~II warm-up proposals exceeded the acceptance cap. The raw rollout outcome and the constraint label are recorded separately (Table~\ref{tab:cap_body_audit}). In strict pure-body \texttt{wet\_nocryo} ($h_{\text{grasp}} \le 82.0\text{ mm}$, \texttt{mode=body}), Stage~I Rule solved $5/6$ ($83.3\%$, $4.80$ first-success trial) and Stage~II 4-Stage~WM solved $6/6$ ($100.0\%$, $6.17$ first-success trial), with $100\%$ of winning trials verified at $\texttt{pad\_cap\_hits}=0$ ($68.0$--$81.9\text{ mm}$) despite Stage~II's unconstrained $t \le 2$ warm-up probing above $82\text{ mm}$ on early trials ($4/72$ cap-pad trials vs.\ $8/72$ for Stage~I Rule). Under \texttt{cluttered\_wet} constrained below $105.0\text{ mm}$, Stage~II 4-Stage~WM reached $6/6$ ($3.83$ trials) vs.\ $4/6$ ($5.00$ trials) for Stage~I Rule, with all compliant solutions verified in \texttt{mixed} mode ($102.1$--$105.0\text{ mm}$), quantifying how the $92\text{ mm}$ collar couples lower-band grasps to the cap lip.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Constrained Contact-Mode Verification on Six Held-Out Layouts ($B=12, H=2$, Misleading Barrier Prior, $0$ Runtime Errors)}\label{tab:cap_body_audit}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c@{}}
+\toprule
+Pilot / Hard Constraint & Method & Compliant Succ. & First Succ. & Winner Pad Mode & Cap-Pad Trials & Violations \\
+\midrule
+Pilot A (\texttt{wet\_nocryo}, $\le 82\text{ mm}$, \texttt{body}) & Stage~I Rule & 5/6 (83.3\%) & 4.80 & \texttt{body}: 5/5 ($0$ cap hits) & 8/72 (11.1\%) & 19/72 \\
+Pilot A (\texttt{wet\_nocryo}, $\le 82\text{ mm}$, \texttt{body}) & 4-Stage WM (Rule) & \textbf{6/6} (100.0\%) & 6.17 & \texttt{body}: 6/6 ($0$ cap hits) & 4/72 (5.6\%) & 14/72 \\
+\midrule
+Pilot B (\texttt{cluttered\_wet}, $\le 105\text{ mm}$) & Stage~I Rule & 4/6 (66.7\%) & 5.00 & \texttt{mixed}: 4/4 & 68/72 (94.4\%) & 4/72 \\
+Pilot B (\texttt{cluttered\_wet}, $\le 105\text{ mm}$) & 4-Stage WM (Rule) & \textbf{6/6} (100.0\%) & \textbf{3.83} & \texttt{mixed}: 6/6 & 70/72 (97.2\%) & 1/72 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+In an exploratory Stage~III SemLang pilot we imposed a commanded height of $68$--$82\text{ mm}$ and required observed pad contact on the tube body alone. The setup combined a $190\text{ mm}$ wall, a cryo collar, a $7.5\times$ tube mass and friction $\mu=0.105$. With a budget of four trials on each of two layouts, each of SemLang, the click baseline, and the regex baseline achieved zero compliant successes. All 24 proposals stayed within the commanded height interval. Seven trials made cap-only contact and one made mixed contact, illustrating the need for measured contact in the success criterion.
+
+We reran those two layouts with $B=12$ and compared the cryo collar present and removed. All 144 trials stayed within the commanded height range. With the collar present, the three methods solved $0/2$ each. SemLang's 24 rollouts produced 14 cap-only contacts, four mixed contacts and six rollouts without qualifying pad contact. With the collar removed, SemLang and click+WM each solved $2/2$ under the body-contact constraint, and regex+WM solved $0/2$. The comparison covers two layouts and isolates the collar condition within the tested setup.
+
