@@ -84,6 +84,8 @@ try:
     specs = assignment(pid)
     assert len(specs) == 14
     block_ratings = 0
+    c2_concordant = 0
+    c2_conflicting = 0
     for idx, spec in enumerate(specs):
         rnd = spec["round"]
         lang = "zh" if idx % 2 == 0 else "en"
@@ -94,11 +96,20 @@ try:
             "request_id": f"{pid}-{rnd}-s",
         })
         assert s["state"] == "active", s
-        assert "correct_action" not in s and "oracle" not in s
+        assert "correct_action" not in s and "oracle" not in s and "delta_concordance" not in s
         assert s["stimulus_url"] == spec["stimulus_url"], s
         assert s["scene"]["feedback"] and s["scene"]["feedback_zh"], s
         if spec["condition"] == "C2":
             assert s["panel"] is not None and s["panel"]["notes"] and s["panel"]["notes_zh"], s
+            assert s["panel"]["cf"] == {
+                "REALIGN": s["panel"]["realign_delta"],
+                "REPICK": s["panel"]["repick_delta"],
+            }, s["panel"]
+            if spec["scored"]:
+                if spec["delta_concordance"] == "concordant":
+                    c2_concordant += 1
+                else:
+                    c2_conflicting += 1
         else:
             assert s["panel"] is None, s
 
@@ -109,14 +120,44 @@ try:
             data = img_resp.read()
             assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 32
 
-        s = post("/api/choose", {
-            "participant": pid,
-            "round": rnd,
-            "choice": spec["correct_action"],
-            "confidence": 70,
-            "ui_lang": lang,
-            "request_id": f"{pid}-{rnd}-c",
-        })
+        # Exercise separated initial_choice vs final_choice on round 3 (first scored round).
+        if rnd == 3:
+            wrong_action = next(a for a in ("REALIGN", "REPICK", "CONTINUE") if a != spec["correct_action"])
+            choose_payload = {
+                "participant": pid,
+                "round": rnd,
+                "choice": spec["correct_action"],
+                "final_choice": spec["correct_action"],
+                "initial_choice": wrong_action,
+                "first_choice": wrong_action,
+                "initial_decision_time_s": 2.4,
+                "submit_time_s": 6.1,
+                "choice_changes": 1,
+                "choice_history": [
+                    {"action": wrong_action, "elapsed_s": 2.4},
+                    {"action": spec["correct_action"], "elapsed_s": 5.0},
+                ],
+                "confidence": 70,
+                "ui_lang": lang,
+                "request_id": f"{pid}-{rnd}-c",
+            }
+        else:
+            choose_payload = {
+                "participant": pid,
+                "round": rnd,
+                "choice": spec["correct_action"],
+                "final_choice": spec["correct_action"],
+                "initial_choice": spec["correct_action"],
+                "first_choice": spec["correct_action"],
+                "initial_decision_time_s": 3.1,
+                "submit_time_s": 4.5,
+                "choice_changes": 0,
+                "choice_history": [{"action": spec["correct_action"], "elapsed_s": 3.1}],
+                "confidence": 70,
+                "ui_lang": lang,
+                "request_id": f"{pid}-{rnd}-c",
+            }
+        s = post("/api/choose", choose_payload)
         assert s["last_round_summary"] and s["last_round_summary"]["recorded"] is True, s
         assert "choice_correct" not in s["last_round_summary"]
 
@@ -141,6 +182,7 @@ try:
         else:
             assert s["state"] == "ready", s
 
+    assert c2_concordant == 3 and c2_conflicting == 3, (c2_concordant, c2_conflicting)
     assert block_ratings == 4
     s = post("/api/post", {
         "participant": pid,
@@ -156,9 +198,21 @@ try:
     rows = [json.loads(line) for line in (log_dir / "hri_study.jsonl").read_text(encoding="utf-8").splitlines()]
     assert sum(r["event"] == "block_rating" for r in rows) == 4
     assert all(r.get("ui_lang") in ("zh", "en") for r in rows)
+    choices = [r for r in rows if r["event"] == "choice"]
+    assert len(choices) == 14
+    assert all(r.get("delta_concordance") in ("concordant", "conflicting") for r in choices)
+    r3 = next(r for r in choices if r["round"] == 3)
+    assert r3["initial_choice"] != r3["final_choice"]
+    assert r3["first_choice"] == r3["initial_choice"]
+    assert r3["initial_correct"] is False and r3["correct"] is False
+    assert r3["final_correct"] is True and r3["final_success"] is True
+    assert r3["choice_changes"] == 1 and len(r3["choice_history"]) == 2
+    assert r3["initial_decision_time_s"] == 2.4 and r3["submit_time_s"] == 6.1
+    assert r3["decision_time_s"] == 2.4 and r3["server_elapsed_s"] >= 0.0
     print(
-        f"API OK: {s['n_completed']} rounds ({s['n_practice']} practice + {s['n_scored']} scored), "
-        f"{s['n_blocks_rated']} block ratings, bilingual + PNG verified; log {log_dir / 'hri_study.jsonl'}"
+        f"API OK: {s['n_completed']} rounds ({s['n_practice']} practice + {s['n_scored']} scored; "
+        f"C2 3 concordant + 3 conflicting), {s['n_blocks_rated']} block ratings, "
+        f"separated initial/final telemetry + bilingual + PNG verified; log {log_dir / 'hri_study.jsonl'}"
     )
 finally:
     httpd.shutdown()

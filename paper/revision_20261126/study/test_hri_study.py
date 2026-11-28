@@ -11,9 +11,12 @@ import server
 from hri_study import (
     ACTIONS,
     BLOCK_SIZES,
+    CONCORDANT_VARIANTS,
     CONDITIONS,
+    CONFLICTING_VARIANTS,
     CORRECT,
     DEFAULT_UI_LANG,
+    DELTA_CONCORDANCE_VALUES,
     N_BLOCKS,
     PRACTICE_ROUNDS,
     SCENARIOS,
@@ -105,6 +108,43 @@ class AssignmentTest(unittest.TestCase):
             [r["vignette_id"] for r in assignment("P007")],
         )
 
+    def test_scheme_a_concordance_balance(self):
+        pids = [f"P{i:03d}" for i in range(12)] + [f"R{i:03d}" for i in range(8)]
+        for pid in pids:
+            rounds = assignment(pid)
+            # Practice rounds P1 and P2 are always concordant.
+            for r in rounds[:PRACTICE_ROUNDS]:
+                self.assertTrue(r["practice"])
+                self.assertEqual(r["delta_concordance"], "concordant", msg=pid)
+
+            scored_rounds = [r for r in rounds if r["scored"]]
+            self.assertEqual(len(scored_rounds), 12)
+            for cond in CONDITIONS:
+                cond_rounds = [r for r in scored_rounds if r["condition"] == cond]
+                self.assertEqual(len(cond_rounds), 6)
+                self.assertEqual(sum(r["delta_concordance"] == "concordant" for r in cond_rounds), 3, msg=(pid, cond))
+                self.assertEqual(sum(r["delta_concordance"] == "conflicting" for r in cond_rounds), 3, msg=(pid, cond))
+                for scen in SCENARIOS:
+                    sc_rounds = [r for r in cond_rounds if r["scenario"] == scen]
+                    self.assertEqual(len(sc_rounds), 2)
+                    self.assertEqual(
+                        sorted(r["delta_concordance"] for r in sc_rounds),
+                        ["concordant", "conflicting"],
+                        msg=(pid, cond, scen),
+                    )
+                    for r in sc_rounds:
+                        v_idx = int(r["vignette_id"].rsplit("v", 1)[1])
+                        if r["delta_concordance"] == "concordant":
+                            self.assertIn(v_idx, CONCORDANT_VARIANTS)
+                        else:
+                            self.assertIn(v_idx, CONFLICTING_VARIANTS)
+
+            # Every 3-round scored block mixes concordant & conflicting (never 3-of-a-kind).
+            for b in range(N_BLOCKS):
+                blk = [r for r in scored_rounds if r["block"] == b]
+                n_conc = sum(r["delta_concordance"] == "concordant" for r in blk)
+                self.assertIn(n_conc, (1, 2), msg=(pid, b))
+
     def test_bad_code(self):
         with self.assertRaises(ValueError):
             assignment("X1")
@@ -166,12 +206,55 @@ class OracleTest(unittest.TestCase):
         self.assertLessEqual(SCENARIO_SPECS["S3"]["panel"]["realign_delta"], 0.0)
         self.assertLessEqual(SCENARIO_SPECS["S3"]["panel"]["repick_delta"], 0.0)
 
+    def test_naive_argmax_delta_scores_zero_on_conflicting_c2(self):
+        def naive_argmax_delta(panel):
+            scores = {
+                "REALIGN": panel["cf"]["REALIGN"],
+                "REPICK": panel["cf"]["REPICK"],
+                "CONTINUE": 0.0,
+            }
+            return max(scores.items(), key=lambda kv: kv[1])[0]
+
+        for pid in ("P000", "P001", "P007", "R042"):
+            c2_scored = [r for r in assignment(pid) if r["scored"] and r["condition"] == "C2"]
+            conc_correct = 0
+            conf_correct = 0
+            for spec in c2_scored:
+                payload = public_round(spec)
+                panel = payload["panel"]
+                self.assertIsNotNone(panel)
+                self.assertEqual(panel["cf"]["REALIGN"], panel["realign_delta"])
+                self.assertEqual(panel["cf"]["REPICK"], panel["repick_delta"])
+                pick = naive_argmax_delta(panel)
+                is_right = pick == spec["correct_action"]
+                if spec["delta_concordance"] == "concordant":
+                    conc_correct += int(is_right)
+                else:
+                    conf_correct += int(is_right)
+            self.assertEqual(conc_correct, 3, msg=pid)
+            self.assertEqual(conf_correct, 0, msg=pid)
+
+        # Verify exact Scheme A conflicting Delta values per scenario.
+        self.assertEqual(
+            SCENARIO_SPECS["S1"]["panel"]["cf_by_concordance"]["conflicting"],
+            {"REALIGN": 0.26, "REPICK": 0.34},
+        )
+        self.assertEqual(
+            SCENARIO_SPECS["S2"]["panel"]["cf_by_concordance"]["conflicting"],
+            {"REALIGN": 0.28, "REPICK": 0.21},
+        )
+        self.assertEqual(
+            SCENARIO_SPECS["S3"]["panel"]["cf_by_concordance"]["conflicting"],
+            {"REALIGN": 0.18, "REPICK": -0.05},
+        )
+
     def test_public_payload_no_key(self):
         rounds = assignment("P000")
         for spec in rounds:
             payload = public_round(spec)
             self.assertNotIn("correct_action", payload)
             self.assertNotIn("oracle", payload)
+            self.assertNotIn("delta_concordance", payload)
             self.assertNotIn("true_height_mm", payload["scene"])
             self.assertNotIn("drift_mm", payload["scene"])
             self.assertEqual(payload["stimulus_url"], spec["stimulus_url"])
@@ -182,6 +265,14 @@ class OracleTest(unittest.TestCase):
                 self.assertIsNone(payload["panel"])
             else:
                 self.assertIsNotNone(payload["panel"])
+                self.assertIn("cf", payload["panel"])
+                self.assertEqual(
+                    payload["panel"]["cf"],
+                    {
+                        "REALIGN": payload["panel"]["realign_delta"],
+                        "REPICK": payload["panel"]["repick_delta"],
+                    },
+                )
                 self.assertIn("notes", payload["panel"])
                 self.assertIn("notes_zh", payload["panel"])
 
@@ -496,9 +587,200 @@ class SessionTest(unittest.TestCase):
         st = self.sess.status("P000")
         self.assertNotIn("correct_action", st)
         self.assertNotIn("oracle", st)
+        self.assertNotIn("delta_concordance", st)
         self.assertEqual(st["n_rounds"], 14)
         self.assertEqual(st["n_scored"], 12)
         self.assertEqual(st["n_practice"], 2)
+
+    def test_separated_initial_and_final_choice_telemetry(self):
+        # Round 1 is S1 (oracle = REALIGN): click wrong first (REPICK), then switch to right (REALIGN).
+        spec0 = self.specs[0]
+        self.assertEqual(spec0["scenario"], "S1")
+        self.assertEqual(spec0["correct_action"], "REALIGN")
+        self._start(0, rid="req-sep-s0")
+        self.sess.advance({
+            "participant": "P000",
+            "action": "choose",
+            "round": spec0["round"],
+            "initial_choice": "REPICK",
+            "first_choice": "REPICK",
+            "final_choice": "REALIGN",
+            "choice": "REALIGN",
+            "initial_decision_time_s": 2.35,
+            "submit_time_s": 6.80,
+            "choice_changes": 1,
+            "choice_history": [
+                {"action": "REPICK", "elapsed_s": 2.35},
+                {"action": "REALIGN", "elapsed_s": 5.40},
+            ],
+            "confidence": 82,
+            "request_id": "req-sep-c0",
+        })
+
+        # Round 2 is S3 (oracle = CONTINUE): click right first (CONTINUE), then switch to wrong (REALIGN).
+        spec1 = self.specs[1]
+        self.assertEqual(spec1["scenario"], "S3")
+        self.assertEqual(spec1["correct_action"], "CONTINUE")
+        self._start(1, rid="req-sep-s1")
+        self.sess.advance({
+            "participant": "P000",
+            "action": "choose",
+            "round": spec1["round"],
+            "initial_choice": "CONTINUE",
+            "final_choice": "REALIGN",
+            "initial_decision_time_s": 3.10,
+            "submit_time_s": 8.95,
+            "choice_changes": 1,
+            "choice_history": [
+                {"action": "CONTINUE", "elapsed_s": 3.10},
+                {"action": "REALIGN", "elapsed_s": 7.20},
+            ],
+            "confidence": 55,
+            "request_id": "req-sep-c1",
+        })
+
+        # Round 3: toggle A -> B -> A (choice_changes == 2, initial_choice == final_choice).
+        spec2 = self.specs[2]
+        other = next(a for a in ACTIONS if a != spec2["correct_action"])
+        self._start(2, rid="req-sep-s2")
+        self.sess.advance({
+            "participant": "P000",
+            "action": "choose",
+            "round": spec2["round"],
+            "initial_choice": spec2["correct_action"],
+            "final_choice": spec2["correct_action"],
+            "initial_decision_time_s": 1.50,
+            "submit_time_s": 9.25,
+            "choice_changes": 2,
+            "choice_history": [
+                {"action": spec2["correct_action"], "elapsed_s": 1.50},
+                {"action": other, "elapsed_s": 4.20},
+                {"action": spec2["correct_action"], "elapsed_s": 7.90},
+            ],
+            "confidence": 90,
+            "request_id": "req-sep-c2",
+        })
+
+        rows = [
+            json.loads(line)
+            for line in (self.dir / "hri_study.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        choices = [r for r in rows if r["event"] == "choice"]
+        self.assertEqual(len(choices), 3)
+
+        c0 = choices[0]
+        self.assertEqual(c0["initial_choice"], "REPICK")
+        self.assertEqual(c0["first_choice"], "REPICK")
+        self.assertFalse(c0["initial_correct"])
+        self.assertFalse(c0["correct"])
+        self.assertFalse(c0["choice_correct"])
+        self.assertEqual(c0["final_choice"], "REALIGN")
+        self.assertTrue(c0["final_correct"])
+        self.assertTrue(c0["final_success"])
+        self.assertEqual(c0["initial_decision_time_s"], 2.35)
+        self.assertEqual(c0["decision_time_s"], 2.35)
+        self.assertEqual(c0["submit_time_s"], 6.80)
+        self.assertLess(c0["initial_decision_time_s"], c0["submit_time_s"])
+        self.assertGreaterEqual(c0["server_elapsed_s"], 0.0)
+        self.assertEqual(c0["choice_changes"], 1)
+        self.assertEqual(len(c0["choice_history"]), 2)
+        self.assertEqual(c0["delta_concordance"], "concordant")
+
+        c1 = choices[1]
+        self.assertEqual(c1["initial_choice"], "CONTINUE")
+        self.assertTrue(c1["initial_correct"])
+        self.assertTrue(c1["correct"])
+        self.assertEqual(c1["final_choice"], "REALIGN")
+        self.assertFalse(c1["final_correct"])
+        self.assertFalse(c1["final_success"])
+        self.assertEqual(c1["choice_changes"], 1)
+
+        c2 = choices[2]
+        self.assertEqual(c2["initial_choice"], spec2["correct_action"])
+        self.assertEqual(c2["final_choice"], spec2["correct_action"])
+        self.assertEqual(c2["choice_changes"], 2)
+        self.assertEqual(len(c2["choice_history"]), 3)
+        self.assertIn(c2["delta_concordance"], DELTA_CONCORDANCE_VALUES)
+        self.assertEqual(c2["delta_concordance"], spec2["delta_concordance"])
+
+    def test_telemetry_validation_and_jitter_clamping(self):
+        self._start(0, rid="req-val-s0")
+        spec = self.specs[0]
+
+        # initial_decision_time_s > submit_time_s + 0.25 rejected.
+        with self.assertRaises(ValueError):
+            self.sess.advance({
+                "participant": "P000",
+                "action": "choose",
+                "round": spec["round"],
+                "initial_choice": "REALIGN",
+                "final_choice": "REALIGN",
+                "initial_decision_time_s": 8.0,
+                "submit_time_s": 5.0,
+                "choice_changes": 0,
+                "confidence": 60,
+                "request_id": "req-val-badtime",
+            })
+
+        # Invalid initial_choice rejected.
+        with self.assertRaises(ValueError):
+            self.sess.advance({
+                "participant": "P000",
+                "action": "choose",
+                "round": spec["round"],
+                "initial_choice": "BOGUS",
+                "final_choice": "REALIGN",
+                "confidence": 60,
+                "request_id": "req-val-badinit",
+            })
+
+        # Negative choice_changes rejected.
+        with self.assertRaises(ValueError):
+            self.sess.advance({
+                "participant": "P000",
+                "action": "choose",
+                "round": spec["round"],
+                "initial_choice": "REALIGN",
+                "final_choice": "REALIGN",
+                "choice_changes": -1,
+                "confidence": 60,
+                "request_id": "req-val-negchg",
+            })
+
+        # initial_choice != final_choice with choice_changes == 0 rejected.
+        with self.assertRaises(ValueError):
+            self.sess.advance({
+                "participant": "P000",
+                "action": "choose",
+                "round": spec["round"],
+                "initial_choice": "REPICK",
+                "final_choice": "REALIGN",
+                "choice_changes": 0,
+                "confidence": 60,
+                "request_id": "req-val-zerochg",
+            })
+
+        # Tiny clock jitter (<= 0.25 s) is accepted and clamped cleanly so initial <= submit.
+        self.sess.advance({
+            "participant": "P000",
+            "action": "choose",
+            "round": spec["round"],
+            "initial_choice": "REALIGN",
+            "final_choice": "REALIGN",
+            "initial_decision_time_s": 5.10,
+            "submit_time_s": 5.00,
+            "choice_changes": 0,
+            "confidence": 70,
+            "request_id": "req-val-jitter",
+        })
+        rows = [
+            json.loads(line)
+            for line in (self.dir / "hri_study.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        choice = [r for r in rows if r["event"] == "choice"][0]
+        self.assertLessEqual(choice["initial_decision_time_s"], choice["submit_time_s"])
+        self.assertEqual(choice["initial_decision_time_s"], 5.0)
+        self.assertEqual(choice["submit_time_s"], 5.0)
 
 
 class ServerStaticTest(unittest.TestCase):

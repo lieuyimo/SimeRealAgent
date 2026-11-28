@@ -1,16 +1,26 @@
-"""Reference backend for the 2 x 3 operator study (Scheme 1: compact 14-round protocol).
+"""Reference backend for the 2 x 3 operator study (Scheme 1 + Scheme A diagnostic items).
 
 Design guarantees:
   * an oracle evaluates all three actions; the intended action is the unique
     success for each frozen scenario;
-  * the client-facing status never contains the correct action or oracle;
+  * the client-facing status never contains the correct action, oracle, or
+    delta_concordance tag;
   * English and Chinese feedback and C2 evidence notes name neither the cause
     nor the action;
   * C2 shows precomputed evidence (stage PoF, uncertainty, counterfactual
     deltas, objective notes) with no recommendation, star, or raw drift oracle;
-  * 2 unscored practice rounds + 12 scored rounds (4 counterbalanced blocks of
-    3 scenarios: S1, S2, S3 shuffled per block; 2 disjoint visual variants per
-    condition/scenario drawn from 6 variants);
+  * Scheme A diagnostic items: each scenario's 6 visual variants (v0..v5) split
+    into 3 concordant-Delta variants (v0, v2, v4) and 3 conflicting-Delta
+    variants (v1, v3, v5); every participant sees exact 3 concordant + 3
+    conflicting scored rounds in C2 (1 each per S1/S2/S3) and matched 3 + 3 in
+    C1, so naive argmax(Delta) scores 0/3 on conflicting C2 trials;
+  * separated first-choice & final-choice telemetry: initial_choice /
+    initial_correct / initial_decision_time_s (primary outcome, locked on first
+    action click) plus final_choice / final_correct / submit_time_s /
+    choice_changes / choice_history / server_elapsed_s;
+  * 2 unscored practice rounds (concordant) + 12 scored rounds (4
+    counterbalanced blocks of 3 scenarios: S1, S2, S3 shuffled per block; 2
+    disjoint visual variants per condition/scenario drawn from 6 variants);
   * block-level NASA-TLX + Trust ratings (4 ratings total, once at the end of
     each scored block: absolute rounds 5, 8, 11, 14) instead of per-round TLX;
   * deterministic visual stimulus URLs (/stimuli/P1.png, /stimuli/P2.png,
@@ -25,6 +35,7 @@ from __future__ import annotations
 
 import fcntl
 import json
+import math
 import random
 import re
 import time
@@ -44,6 +55,9 @@ PRACTICE_ROUNDS = 2
 PRACTICE_SCENARIOS = ("S1", "S3")
 SCORED_ROUNDS = 12
 JIAN_ITEMS = 12
+CONCORDANT_VARIANTS = (0, 2, 4)
+CONFLICTING_VARIANTS = (1, 3, 5)
+DELTA_CONCORDANCE_VALUES = ("concordant", "conflicting")
 
 # Four counterbalanced sequences over four scored blocks (2 blocks per condition).
 SEQUENCES = (
@@ -86,6 +100,10 @@ SCENARIO_SPECS: dict[str, dict[str, Any]] = {
             "band_mm": [70, 82],
             "realign_delta": 0.45,
             "repick_delta": -0.10,
+            "cf_by_concordance": {
+                "concordant": {"REALIGN": 0.45, "REPICK": -0.10},
+                "conflicting": {"REALIGN": 0.26, "REPICK": 0.34},
+            },
             "notes": (
                 "Displayed grasp height (102 mm) lies above the 70-82 mm barrel band "
                 "and conflicts with the visible mid-barrel click location; registration residual is unavailable."
@@ -116,6 +134,10 @@ SCENARIO_SPECS: dict[str, dict[str, Any]] = {
             "band_mm": [70, 82],
             "realign_delta": 0.00,
             "repick_delta": 0.50,
+            "cf_by_concordance": {
+                "concordant": {"REALIGN": 0.00, "REPICK": 0.50},
+                "conflicting": {"REALIGN": 0.28, "REPICK": 0.21},
+            },
             "notes": (
                 "Displayed grasp height (60 mm) aligns with the visible low-barrel click "
                 "near the rack rim, below the 70-82 mm feasible band."
@@ -152,6 +174,10 @@ SCENARIO_SPECS: dict[str, dict[str, Any]] = {
             "band_mm": [70, 82],
             "realign_delta": -0.20,
             "repick_delta": -0.05,
+            "cf_by_concordance": {
+                "concordant": {"REALIGN": -0.20, "REPICK": -0.05},
+                "conflicting": {"REALIGN": 0.18, "REPICK": -0.05},
+            },
             "notes": (
                 "Grasp, lift, and transport feasibility are high (>=0.80); failure occurred "
                 "downstream at insert. Displayed height (76 mm) aligns with the visible barrel "
@@ -165,6 +191,14 @@ SCENARIO_SPECS: dict[str, dict[str, Any]] = {
     },
 }
 CORRECT = {"S1": "REALIGN", "S2": "REPICK", "S3": "CONTINUE"}
+
+
+def variant_delta_concordance(vignette_id: str, practice: bool = False) -> str:
+    """Map a vignette ID to its Scheme A counterfactual Delta concordance class."""
+    if practice or str(vignette_id).startswith("P"):
+        return "concordant"
+    idx = int(str(vignette_id).rsplit("v", 1)[1])
+    return "concordant" if idx in CONCORDANT_VARIANTS else "conflicting"
 
 
 def _check_code(participant: Any) -> str:
@@ -181,17 +215,84 @@ def _check_ui_lang(ui_lang: Any) -> str:
     return ui_lang
 
 
+def _check_elapsed_s(value: Any, name: str, time_limit: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number.")
+    val = float(value)
+    if not math.isfinite(val):
+        raise ValueError(f"{name} must be a finite number.")
+    if val < -0.25 or val > time_limit + 2.0:
+        raise ValueError(f"{name} out of valid range [0, {time_limit}].")
+    return max(0.0, min(val, time_limit))
+
+
+def _check_choice_history(
+    raw: Any,
+    *,
+    initial_choice: str,
+    final_choice: str,
+    initial_decision_time_s: float,
+    submit_time_s: float,
+    time_limit: float,
+) -> list[dict[str, Any]]:
+    if raw is None:
+        if initial_choice == final_choice:
+            return [{"action": initial_choice, "elapsed_s": round(initial_decision_time_s, 4)}]
+        return [
+            {"action": initial_choice, "elapsed_s": round(initial_decision_time_s, 4)},
+            {"action": final_choice, "elapsed_s": round(submit_time_s, 4)},
+        ]
+    if not isinstance(raw, list) or len(raw) == 0 or len(raw) > 200:
+        raise ValueError("choice_history must be a non-empty list of action clicks.")
+    cleaned: list[dict[str, Any]] = []
+    prev_t = -0.25
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("choice_history entries must be objects.")
+        act = item.get("action")
+        if act not in ACTIONS:
+            raise ValueError("choice_history entry has unknown action.")
+        t_s = _check_elapsed_s(item.get("elapsed_s"), "choice_history.elapsed_s", time_limit)
+        if t_s + 0.25 < prev_t:
+            raise ValueError("choice_history timestamps must be non-decreasing.")
+        t_s = max(t_s, max(0.0, prev_t))
+        prev_t = t_s
+        cleaned.append({"action": act, "elapsed_s": round(t_s, 4)})
+    if cleaned[0]["action"] != initial_choice:
+        raise ValueError("choice_history first action must match initial_choice.")
+    if cleaned[-1]["action"] != final_choice:
+        raise ValueError("choice_history last action must match final_choice.")
+    return cleaned
+
+
 def _variant_sets(number: int) -> dict[tuple[str, str], list[int]]:
-    out: dict[tuple[str, str], list[int]] = {}
+    """Deterministically assign 2 disjoint variants per (scenario, condition):
+    exactly 1 concordant (v0/v2/v4) + 1 conflicting (v1/v3/v5) per cell,
+    ordered across each condition's 2 blocks so every 3-round block mixes
+    concordant and conflicting items (2+1 and 1+2, never 3-0).
+    """
+    per_cond_pairs: dict[tuple[str, str], tuple[int, int]] = {}
     for j, scen in enumerate(SCENARIOS):
-        order = list(range(len(VARIANTS)))
         rng = random.Random(1009 * (number + 1) + 37 * (j + 1))
-        rng.shuffle(order)
-        first, second = order[:3], order[3:]
+        conc = list(CONCORDANT_VARIANTS)
+        conf = list(CONFLICTING_VARIANTS)
+        rng.shuffle(conc)
+        rng.shuffle(conf)
         if number % 2 == 0:
-            out[(scen, "C1")], out[(scen, "C2")] = first, second
+            per_cond_pairs[(scen, "C1")] = (conc[0], conf[0])
+            per_cond_pairs[(scen, "C2")] = (conc[1], conf[1])
         else:
-            out[(scen, "C1")], out[(scen, "C2")] = second, first
+            per_cond_pairs[(scen, "C1")] = (conc[1], conf[1])
+            per_cond_pairs[(scen, "C2")] = (conc[0], conf[0])
+
+    out: dict[tuple[str, str], list[int]] = {}
+    for c_idx, cond in enumerate(CONDITIONS):
+        order_rng = random.Random(4999 * (number + 1) + 97 * (c_idx + 1))
+        first_is_conc = [True, False, bool(order_rng.randint(0, 1))]
+        order_rng.shuffle(first_is_conc)
+        for j, scen in enumerate(SCENARIOS):
+            conc_v, conf_v = per_cond_pairs[(scen, cond)]
+            out[(scen, cond)] = [conc_v, conf_v] if first_is_conc[j] else [conf_v, conc_v]
     return out
 
 
@@ -220,6 +321,7 @@ def assignment(participant: str) -> list[dict[str, Any]]:
             "condition": cond,
             "scenario": scen,
             "vignette_id": vignette_id,
+            "delta_concordance": "concordant",
             "stimulus_url": f"/stimuli/{vignette_id}.png",
             "practice": True,
             "scored": False,
@@ -242,6 +344,7 @@ def assignment(participant: str) -> list[dict[str, Any]]:
                 "condition": cond,
                 "scenario": scen,
                 "vignette_id": vignette_id,
+                "delta_concordance": variant_delta_concordance(vignette_id, practice=False),
                 "stimulus_url": f"/stimuli/{vignette_id}.png",
                 "practice": False,
                 "scored": True,
@@ -255,7 +358,7 @@ def assignment(participant: str) -> list[dict[str, Any]]:
 
 
 def public_round(spec: dict[str, Any]) -> dict[str, Any]:
-    """Strip the answer key and the oracle from the client-facing payload."""
+    """Strip the answer key, oracle, and delta_concordance from the client-facing payload."""
     if spec["practice"]:
         idx = (int(spec["vignette_id"][1:]) - 1) % len(VARIANTS)
     else:
@@ -263,6 +366,9 @@ def public_round(spec: dict[str, Any]) -> dict[str, Any]:
     source = VARIANTS[idx]
     scene_spec = SCENARIO_SPECS[spec["scenario"]]
     stimulus_url = spec.get("stimulus_url") or f"/stimuli/{spec['vignette_id']}.png"
+    concordance = spec.get("delta_concordance") or variant_delta_concordance(
+        spec["vignette_id"], practice=bool(spec.get("practice"))
+    )
     out: dict[str, Any] = {
         "round": spec["round"],
         "condition": spec["condition"],
@@ -292,13 +398,15 @@ def public_round(spec: dict[str, Any]) -> dict[str, Any]:
     }
     if spec["condition"] == "C2":
         panel = scene_spec["panel"]
+        cf = dict(panel["cf_by_concordance"][concordance])
         out["panel"] = {
             "stage_pof": dict(panel["stage_pof"]),
             "stage_uncertainty": dict(panel["stage_uncertainty"]),
             "height_mm": panel["height_mm"],
             "band_mm": list(panel["band_mm"]),
-            "realign_delta": panel["realign_delta"],
-            "repick_delta": panel["repick_delta"],
+            "realign_delta": cf["REALIGN"],
+            "repick_delta": cf["REPICK"],
+            "cf": cf,
             "notes": panel["notes"],
             "notes_zh": panel["notes_zh"],
         }
@@ -462,6 +570,7 @@ class StudySession:
             "n_blocks": N_BLOCKS,
             "n_blocks_rated": len(rated_blocks),
             "remaining_sec": remaining,
+            "time_limit_sec": self.time_limit,
             "block_rating": None,
             "last_round_summary": last_round_summary,
             "last_block_rating_summary": last_block_rating_summary,
@@ -566,6 +675,7 @@ class StudySession:
                     "condition": spec["condition"],
                     "scenario": spec["scenario"],
                     "vignette_id": spec["vignette_id"],
+                    "delta_concordance": spec["delta_concordance"],
                     "practice": spec["practice"],
                     "scored": spec["scored"],
                     "block": spec["block"],
@@ -583,80 +693,153 @@ class StudySession:
             if started is None:
                 raise ValueError("Start the round first.")
 
+            def _timeout_row() -> dict[str, Any]:
+                return {
+                    "participant": participant,
+                    "round": spec["round"],
+                    "condition": spec["condition"],
+                    "scenario": spec["scenario"],
+                    "vignette_id": spec["vignette_id"],
+                    "delta_concordance": spec["delta_concordance"],
+                    "practice": spec["practice"],
+                    "scored": spec["scored"],
+                    "block": spec["block"],
+                    "block_index": spec["block"],
+                    "correct_action": spec["correct_action"],
+                    "event": "timeout",
+                    "initial_choice": None,
+                    "initial_correct": False,
+                    "final_choice": None,
+                    "final_correct": False,
+                    "first_choice": None,
+                    "correct": False,
+                    "choice_correct": False,
+                    "final_success": False,
+                    "initial_decision_time_s": self.time_limit,
+                    "submit_time_s": self.time_limit,
+                    "decision_time_s": self.time_limit,
+                    "server_elapsed_s": self.time_limit,
+                    "latency_sec": self.time_limit,
+                    "choice_changes": 0,
+                    "choice_history": [],
+                    "ui_lang": ui_lang,
+                    "timestamp": now,
+                    "request_id": request_id,
+                }
+
             if action == "timeout":
                 if "timeout" not in events and "choice" not in events:
-                    self._append({
-                        "participant": participant,
-                        "round": spec["round"],
-                        "condition": spec["condition"],
-                        "scenario": spec["scenario"],
-                        "vignette_id": spec["vignette_id"],
-                        "practice": spec["practice"],
-                        "scored": spec["scored"],
-                        "block": spec["block"],
-                        "block_index": spec["block"],
-                        "correct_action": spec["correct_action"],
-                        "event": "timeout",
-                        "first_choice": None,
-                        "choice_correct": False,
-                        "final_success": False,
-                        "latency_sec": self.time_limit,
-                        "ui_lang": ui_lang,
-                        "timestamp": now,
-                        "request_id": request_id,
-                    })
+                    self._append(_timeout_row())
                 return self._status(participant)
 
             if action == "choose":
                 if "choice" in events or "timeout" in events:
                     return self._status(participant)
                 if now > started["deadline"]:
-                    self._append({
-                        "participant": participant,
-                        "round": spec["round"],
-                        "condition": spec["condition"],
-                        "scenario": spec["scenario"],
-                        "vignette_id": spec["vignette_id"],
-                        "practice": spec["practice"],
-                        "scored": spec["scored"],
-                        "block": spec["block"],
-                        "block_index": spec["block"],
-                        "correct_action": spec["correct_action"],
-                        "event": "timeout",
-                        "first_choice": None,
-                        "choice_correct": False,
-                        "final_success": False,
-                        "latency_sec": self.time_limit,
-                        "ui_lang": ui_lang,
-                        "timestamp": now,
-                        "request_id": request_id,
-                    })
+                    self._append(_timeout_row())
                     return self._status(participant)
-                choice = req.get("choice")
-                if choice not in ACTIONS:
+
+                raw_choice = req.get("choice")
+                raw_final = req.get("final_choice")
+                if raw_choice is not None and raw_final is not None and raw_choice != raw_final:
+                    raise ValueError("final_choice and choice mismatch.")
+                final_choice = raw_final if raw_final is not None else raw_choice
+                if final_choice not in ACTIONS:
                     raise ValueError("Unknown recovery action.")
+
+                raw_initial = req.get("initial_choice")
+                raw_first = req.get("first_choice")
+                if raw_initial is not None and raw_first is not None and raw_initial != raw_first:
+                    raise ValueError("initial_choice and first_choice mismatch.")
+                initial_choice = raw_initial if raw_initial is not None else raw_first
+                if initial_choice is None:
+                    initial_choice = final_choice
+                if initial_choice not in ACTIONS:
+                    raise ValueError("Unknown initial recovery action.")
+
                 confidence = req.get("confidence")
                 if type(confidence) is not int or not 0 <= confidence <= 100:
                     raise ValueError("Confidence must be an integer 0-100.")
-                ok, _ = SCENARIO_SPECS[spec["scenario"]]["oracle"][choice]
-                latency = max(0.0, min(now - started["timestamp"], self.time_limit))
+
+                server_elapsed_s = max(0.0, min(now - started["timestamp"], self.time_limit))
+                if req.get("submit_time_s") is not None:
+                    submit_time_s = _check_elapsed_s(req.get("submit_time_s"), "submit_time_s", self.time_limit)
+                else:
+                    submit_time_s = server_elapsed_s
+
+                if req.get("initial_decision_time_s") is not None:
+                    raw_init_t = req.get("initial_decision_time_s")
+                    if (
+                        isinstance(raw_init_t, bool)
+                        or not isinstance(raw_init_t, (int, float))
+                        or not math.isfinite(float(raw_init_t))
+                    ):
+                        raise ValueError("initial_decision_time_s must be a finite number.")
+                    init_t_f = float(raw_init_t)
+                    if init_t_f < -0.25 or init_t_f > self.time_limit + 2.0:
+                        raise ValueError(f"initial_decision_time_s out of valid range [0, {self.time_limit}].")
+                    if init_t_f > submit_time_s + 0.25:
+                        raise ValueError("initial_decision_time_s cannot exceed submit_time_s.")
+                    initial_decision_time_s = max(0.0, min(init_t_f, submit_time_s, self.time_limit))
+                else:
+                    initial_decision_time_s = submit_time_s
+
+                choice_history = _check_choice_history(
+                    req.get("choice_history"),
+                    initial_choice=initial_choice,
+                    final_choice=final_choice,
+                    initial_decision_time_s=initial_decision_time_s,
+                    submit_time_s=submit_time_s,
+                    time_limit=self.time_limit,
+                )
+
+                raw_changes = req.get("choice_changes")
+                if raw_changes is None:
+                    choice_changes = max(0, len(choice_history) - 1)
+                else:
+                    if type(raw_changes) is not int or raw_changes < 0:
+                        raise ValueError("choice_changes must be a non-negative integer.")
+                    if initial_choice != final_choice and raw_changes < 1:
+                        raise ValueError("choice_changes must be >= 1 when initial_choice differs from final_choice.")
+                    if req.get("choice_history") is not None and raw_changes != max(0, len(choice_history) - 1):
+                        raise ValueError("choice_changes must match len(choice_history) - 1.")
+                    choice_changes = raw_changes
+
+                oracle = SCENARIO_SPECS[spec["scenario"]]["oracle"]
+                initial_ok, _ = oracle[initial_choice]
+                final_ok, _ = oracle[final_choice]
+                init_t_logged = round(initial_decision_time_s, 4)
+                submit_t_logged = round(submit_time_s, 4)
+                server_t_logged = round(server_elapsed_s, 4)
                 self._append({
                     "participant": participant,
                     "round": spec["round"],
                     "condition": spec["condition"],
                     "scenario": spec["scenario"],
                     "vignette_id": spec["vignette_id"],
+                    "delta_concordance": spec["delta_concordance"],
                     "practice": spec["practice"],
                     "scored": spec["scored"],
                     "block": spec["block"],
                     "block_index": spec["block"],
                     "correct_action": spec["correct_action"],
                     "event": "choice",
-                    "first_choice": choice,
-                    "choice_correct": bool(ok),
-                    "final_success": bool(ok),
+                    "initial_choice": initial_choice,
+                    "initial_correct": bool(initial_ok),
+                    "final_choice": final_choice,
+                    "final_correct": bool(final_ok),
+                    "first_choice": initial_choice,
+                    "correct": bool(initial_ok),
+                    "choice_correct": bool(initial_ok),
+                    "final_success": bool(final_ok),
+                    "initial_decision_time_s": init_t_logged,
+                    "submit_time_s": submit_t_logged,
+                    "decision_time_s": init_t_logged,
+                    "server_elapsed_s": server_t_logged,
+                    "latency_sec": server_t_logged,
+                    "choice_changes": choice_changes,
+                    "choice_history": choice_history,
                     "confidence": confidence,
-                    "latency_sec": latency,
                     "ui_lang": ui_lang,
                     "timestamp": now,
                     "request_id": request_id,

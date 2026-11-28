@@ -176,6 +176,153 @@ Pipeline variant & \shortstack{Planar (mm)\\Bias / MAE / RMSE} & \shortstack{Cyl
 }
 \end{scaledtable}
 
+Table~\ref{tab:supp_cal_stations} reports the camera-station cluster analysis grouping the 10 clicks sharing each $(\text{session}, \text{elevation\_band}, \text{distance\_band})$ placement into $n=12$ independent stations, together with the exact two-sided $2^{12}=4{,}096$ sign-flip permutation $p$ values across all five camera-model pipeline variants. Under the deployed browser pinhole workflow, mean $d_{\text{station}}=+1.05\text{ mm}$ ($95\%$ station bootstrap CI $[-0.19,+2.47]$, exact sign-flip $p=0.1714$, station $t=+1.47, p=0.1686$, station Wilcoxon $p=0.2036$; Session~1 $+0.07\text{ mm}$ vs.\ Session~2 $+2.02\text{ mm}$). Under full five-parameter OpenCV undistortion, the 12-station mean reverses to $-0.99\text{ mm}$ (CI $[-1.81,+0.06]$, exact sign-flip $p=0.0771$; Session~1 $-1.83$ vs.\ Session~2 $-0.14\text{ mm}$).
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Twelve-station camera-placement cluster analysis ($N=120$ balanced clicks grouped into $12$ stations $\times 10$ clicks per station). Top: per-station means under the deployed browser pinhole pipeline. Bottom: 12-station cluster summary and exact two-sided $2^{12}$ sign-flip permutation $p$ across all five projection pipelines.}\label{tab:supp_cal_stations}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{Panel A: Per-station summary (deployed browser pinhole, $n=10$ clicks/station)}} \\
+\midrule
+Station & Clicks & Mean elev ($^\circ$) & Mean dist (cm) & Planar MAE (mm) & Cyl MAE (mm) & Mean $d_c$ (mm) \\
+\midrule
+\texttt{s1\_low\_near} & 10 & 27.5 & 30.5 & 0.63 & 2.43 & $-1.80$ \\
+\texttt{s1\_low\_far} & 10 & 26.5 & 53.8 & 3.31 & 3.03 & $+0.29$ \\
+\texttt{s1\_mid\_near} & 10 & 30.6 & 34.4 & 1.56 & 2.35 & $-0.79$ \\
+\texttt{s1\_mid\_far} & 10 & 31.9 & 55.7 & 4.13 & 1.94 & $+2.18$ \\
+\texttt{s1\_high\_near} & 10 & 46.9 & 35.2 & 3.99 & 5.74 & $-1.75$ \\
+\texttt{s1\_high\_far} & 10 & 48.9 & 53.7 & 7.45 & 5.18 & $+2.28$ \\
+\texttt{s2\_low\_near} & 10 & 22.6 & 33.9 & 0.73 & 1.18 & $-0.45$ \\
+\texttt{s2\_low\_far} & 10 & 22.9 & 61.0 & 1.05 & 2.55 & $-1.50$ \\
+\texttt{s2\_mid\_near} & 10 & 37.8 & 38.2 & 4.12 & 2.57 & $+1.55$ \\
+\texttt{s2\_mid\_far} & 10 & 34.8 & 55.8 & 5.12 & 1.91 & $+3.21$ \\
+\texttt{s2\_high\_near} & 10 & 53.5 & 37.8 & 9.87 & 3.81 & $+6.06$ \\
+\texttt{s2\_high\_far} & 10 & 53.8 & 55.7 & 9.38 & 6.11 & $+3.26$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Panel B: 12-station cluster inference across projection pipelines (exact $2^{12}=4{,}096$ two-sided sign-flip)}} \\
+\midrule
+Pipeline variant & Stations & Mean $d_{\text{station}}$ (mm) & Station 95\% CI (mm) & Exact sign-flip $p$ & Cyl better & s1 / s2 mean (mm) \\
+\midrule
+\texttt{online\_browser\_pinhole} & 12 & $+1.05$ & $[-0.19, +2.47]$ & 0.1714 & 7/12 & $+0.07$ / $+2.02$ \\
+\texttt{opencv\_calibrated\_K\_0dist} & 12 & $+0.56$ & $[-0.57, +1.85]$ & 0.4116 & 6/12 & $-0.34$ / $+1.45$ \\
+\texttt{opencv\_2param\_truncated} & 12 & $+0.00$ & $[-0.87, +1.04]$ & 0.9937 & 4/12 & $-0.95$ / $+0.96$ \\
+\texttt{opencv\_2param\_refit} & 12 & $-0.79$ & $[-1.62, +0.20]$ & 0.1304 & 3/12 & $-1.63$ / $+0.04$ \\
+\texttt{opencv\_5param\_full} & 12 & $-0.99$ & $[-1.81, +0.06]$ & 0.0771 & 3/12 & $-1.83$ / $-0.14$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\FloatBarrier
+
+\section{Eight-arm attribution contrasts and unseen-layout recovery selection}\label{sec:supp_attribution}
+This section provides the exact paired attribution tests accompanying Table~\ref{tab:cumulative} of the main manuscript (24 unseen AutoBio layouts, seeds 200--223, $B=12$, $H=0$, $2{,}304$ MuJoCo~3.3.0 rollouts) and the complete four-arm breakdown and exact paired tests for the zero-overlap 12-layout recovery-action selection benchmark (seeds 300--311, $1{,}728$ rollouts, including $36/36$ live \texttt{Qwen3-8B} calls with $0$ fallbacks).
+
+Table~\ref{tab:supp_table7_contrasts} reports the 11 distinct paired contrasts across the eight arms for \emph{Standard Placement Success} (noting that \texttt{Planar 48/84} $\to$ \texttt{RGB+geom + WM} is numerically identical to \texttt{Planar 512} $\to$ \texttt{RGB+geom + WM} at $0 \to 13$, $p=0.000244$) and the corresponding 9 non-degenerate contrasts for \emph{Body-Zone Compliant Placement Success} ($\texttt{grasp\_height} < 107.25\text{ mm}$), using two-sided exact McNemar tests at the layout level ($n=24$) and exact $2^k$ dynamic-programming sign-flip enumeration over non-zero layout differences at the trial level ($288$ rollouts/arm), with Holm adjustment across the five primary sequential attribution steps (\texttt{pure\_grounding\_no\_wm}, \texttt{pure\_wm\_cylinder}, \texttt{handcrafted\_constraints\_no\_llm}, \texttt{llm\_vs\_handcrafted}, and \texttt{impact\_increment}). Across all $2{,}304$ executed rollouts, realized finger-pad contact modes confirm that the $37.5\text{ mm}$ Robotiq~2F-85 pad height ($\pm 18.75\text{ mm}$) causes \texttt{body\_zone} grasps near the $112\text{ mm}$ click to realize \texttt{mixed} barrel+cap contact ($58/60$ of \texttt{Compiled + Impact}, $41/45$ of \texttt{Compiled, no Impact}, and $29/30$ of \texttt{Hand-crafted} \texttt{body\_zone} successes are \texttt{mixed}; $0/288$ isolated pure \texttt{body} contacts in every arm).
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Full eight-arm paired exact attribution contrasts on 24 held-out layouts (seeds 200--223, $288$ rollouts/arm) for Standard Placement Success (Panel~A) and Body-Zone Compliant Placement Success (Panel~B). Trial-rate differences are in percentage points (pp) with 95\% layout-cluster bootstrap CIs; DP $p$ is the exact $2^k$ dynamic-programming sign-flip $p$ value over non-zero layout clusters; Attr.\ Holm $p$ adjusts across the five primary attribution steps.}\label{tab:supp_table7_contrasts}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c r c r r@{}}
+\toprule
+Contrast & Comparator $\to$ Treatment & \shortstack{Solved\\($\text{C}\to\text{T}$)} & \shortstack{Gains /\\Losses} & \shortstack{Exact\\McNemar $p$} & \shortstack{Trial diff [95\% CI]\\(pp)} & \shortstack{Exact $2^k$\\DP $p$} & \shortstack{Attr.\\Holm $p$} \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{Panel A: Standard Placement Success}} \\
+\midrule
+\texttt{pool\_control} & Planar 48/84 $\to$ Planar 512 & $0 \to 0$ & 0/0 & 1.0000 & $+0.0\,[+0.0,+0.0]$ & 1.0000 & --- \\
+\texttt{pure\_grounding\_no\_wm} & Planar 512 $\to$ Cylinder (no WM) & $0 \to 2$ & 2/0 & 0.5000 & $+1.0\,[+0.0,+2.8]$ & 0.5000 & 1.0000 \\
+\texttt{pure\_wm\_cylinder} & Cylinder (no WM) $\to$ Cylinder + WM & $2 \to 11$ & 10/1 & 0.0117 & $+13.9\,[+6.9,+21.5]$ & 0.0015 & 0.0059 \\
+\texttt{grounding\_under\_wm} & Cylinder + WM $\to$ RGB+geom + WM & $11 \to 13$ & 4/2 & 0.6875 & $-0.0\,[-9.4,+8.3]$ & 1.0000 & --- \\
+\texttt{handcrafted\_no\_llm} & Cylinder + WM $\to$ Hand-crafted (0 LLM) & $11 \to 22$ & 11/0 & 0.000977 & $+23.3\,[+13.2,+33.3]$ & 0.00036 & 0.0018 \\
+\texttt{llm\_vs\_handcrafted} & Hand-crafted $\to$ Compiled, no Impact & $22 \to 21$ & 1/2 & 1.0000 & $+0.7\,[-8.3,+10.4]$ & 0.9447 & 1.0000 \\
+\texttt{semlang\_vs\_rgb\_wm} & RGB+geom + WM $\to$ Compiled, no Impact & $13 \to 21$ & 9/1 & 0.0215 & $+24.0\,[+14.6,+33.3]$ & 0.000143 & --- \\
+\texttt{impact\_increment} & Compiled, no Impact $\to$ Compiled + Impact & $21 \to 23$ & 3/1 & 0.6250 & $+5.6\,[-1.7,+13.5]$ & 0.2227 & 0.6680 \\
+\texttt{full\_vs\_rgb\_wm} & RGB+geom + WM $\to$ Compiled + Impact & $13 \to 23$ & 10/0 & 0.0020 & $+29.5\,[+20.1,+38.9]$ & $1.05\times 10^{-5}$ & --- \\
+\texttt{rgb\_wm\_vs\_planar512} & Planar 512 $\to$ RGB+geom + WM & $0 \to 13$ & 13/0 & 0.000244 & $+14.9\,[+8.3,+21.9]$ & 0.000244 & --- \\
+\texttt{full\_vs\_handcrafted} & Hand-crafted $\to$ Compiled + Impact & $22 \to 23$ & 2/1 & 1.0000 & $+6.2\,[-2.4,+15.3]$ & 0.2115 & --- \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{Panel B: Body-Zone Compliant Placement Success ($\texttt{grasp\_height} < 107.25\text{ mm}$)}} \\
+\midrule
+\texttt{pure\_grounding\_no\_wm} & Planar 512 $\to$ Cylinder (no WM) & $0 \to 0$ & 0/0 & 1.0000 & $+0.0\,[+0.0,+0.0]$ & 1.0000 & 1.0000 \\
+\texttt{pure\_wm\_cylinder} & Cylinder (no WM) $\to$ Cylinder + WM & $0 \to 3$ & 3/0 & 0.2500 & $+3.1\,[+0.0,+8.0]$ & 0.2500 & 0.6562 \\
+\texttt{grounding\_under\_wm} & Cylinder + WM $\to$ RGB+geom + WM & $3 \to 4$ & 3/2 & 1.0000 & $-1.4\,[-6.6,+2.4]$ & 0.8125 & --- \\
+\texttt{handcrafted\_no\_llm} & Cylinder + WM $\to$ Hand-crafted (0 LLM) & $3 \to 11$ & 9/1 & 0.0215 & $+7.3\,[-0.7,+16.0]$ & 0.1187 & 0.5367 \\
+\texttt{llm\_vs\_handcrafted} & Hand-crafted $\to$ Compiled, no Impact & $11 \to 13$ & 5/3 & 0.7266 & $+5.2\,[-0.0,+10.8]$ & 0.1073 & 0.5367 \\
+\texttt{semlang\_vs\_rgb\_wm} & RGB+geom + WM $\to$ Compiled, no Impact & $4 \to 13$ & 9/0 & 0.0039 & $+13.9\,[+6.6,+21.5]$ & 0.000977 & --- \\
+\texttt{impact\_increment} & Compiled, no Impact $\to$ Compiled + Impact & $13 \to 15$ & 3/1 & 0.6250 & $+5.2\,[-1.0,+12.8]$ & 0.2188 & 0.6562 \\
+\texttt{full\_vs\_rgb\_wm} & RGB+geom + WM $\to$ Compiled + Impact & $4 \to 15$ & 11/0 & 0.000977 & $+19.1\,[+10.8,+27.8]$ & 0.000366 & --- \\
+\texttt{full\_vs\_handcrafted} & Hand-crafted $\to$ Compiled + Impact & $11 \to 15$ & 6/2 & 0.2891 & $+10.4\,[+3.5,+18.1]$ & 0.0125 & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+Table~\ref{tab:supp_recovery_unseen12} provides the complete four-arm overall, per-regime, token-accounting, and exact paired statistical test results accompanying Table~\ref{tab:recovery_unseen12} and Figure~\ref{fig:recovery_action_selection} of the main manuscript (zero-overlap unseen AutoBio seeds 300--311 $\times$ 3 fault regimes $=36$ episodes/arm, $144$ episodes, $1{,}728$ MuJoCo~3.3.0 rollouts, $B=12$, $H=1$, $0$ runtime errors). All $36/36$ live \texttt{Qwen3-8B} calls in \texttt{full\_policy} returned valid structured responses with $0$ fallbacks, $0$ API errors, and $0$ schema downgrades ($85{,}417$ prompt tokens and $9{,}566$ completion tokens total: $28{,}612/2{,}761$ in \texttt{true\_drift}, $26{,}577/3{,}795$ in \texttt{wrong\_click}, and $30{,}228/3{,}010$ in \texttt{false\_alarm}).
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Complete four-arm frozen-policy recovery-action selection results on 12 strictly unseen AutoBio layouts (seeds 300--311, zero seed overlap with all prior corpora and benchmarks; $3$ fault regimes $\times 12 = 36$ paired episodes/arm, $1{,}728$ MuJoCo~3.3.0 rollouts, $B=12$, $H=1$, $0$ runtime errors). Panel~A summarizes overall metrics and live \texttt{Qwen3-8B} call/token accounting; Panel~B reports per-regime accuracy, first-action histograms (\texttt{REALIGN}/\texttt{REPICK}/\texttt{REFINE}), false realignments, completion, and body-zone compliance; Panel~C lists exact two-sided McNemar and $2^{12}$ layout-clustered sign-flip permutation $p$ values across all four primary metrics.}\label{tab:supp_recovery_unseen12}
+\footnotesize
+\renewcommand{\arraystretch}{0.92}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c c c@{}}
+\toprule
+\multicolumn{9}{@{}l}{\textbf{Panel A: Overall Summary ($n=36$ paired episodes/arm, $432$ trials/arm; non-drift $n=24$)}} \\
+\midrule
+Arm & \multicolumn{1}{c}{\shortstack{1st-Action Acc.\\(/36)}} & \shortstack{False Realigns\\(Non-drift /24)} & \shortstack{Completion\\($B=12$)} & \shortstack{Body-Zone\\($B=12$)} & \shortstack{Trial Succ.\\(/432)} & \shortstack{1st Succ.\\(Capped)} & \shortstack{LLM Calls (FB)\\Prompt / Compl.\ Tok.} & \shortstack{Wall\\(s)} \\
+\midrule
+\texttt{fixed\_realign} & \multicolumn{1}{c}{12/36 (33.3\%)} & 24/24 (100.0\%) & 28/36 (77.8\%) & 13/36 (36.1\%) & 153 (35.4\%) & 5.75 (7.36) & 0 (0) / 0 / 0 & 3350.5 \\
+\texttt{fixed\_repick} & \multicolumn{1}{c}{12/36 (33.3\%)} & 0/24 (0.0\%) & 22/36 (61.1\%) & 7/36 (19.4\%) & 96 (22.2\%) & 5.86 (8.64) & 0 (0) / 0 / 0 & 2536.2 \\
+\texttt{simple\_rule} & \multicolumn{1}{c}{23/36 (63.9\%)} & 12/24 (50.0\%) & 30/36 (83.3\%) & 17/36 (47.2\%) & 158 (36.6\%) & 5.00 (6.33) & 0 (0) / 0 / 0 & 2932.8 \\
+\textbf{\texttt{full\_policy} (\texttt{Qwen3-8B})} & \multicolumn{1}{c}{\textbf{30/36 (83.3\%)}} & \textbf{5/24 (20.8\%)} & \textbf{30/36 (83.3\%)} & \textbf{20/36 (55.6\%)} & \textbf{167 (38.7\%)} & \textbf{4.90 (6.25)} & \textbf{36 (0)} / 85,417 / 9,566 & 3247.4 \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Panel B: Per-Regime Breakdown ($n=12$ layouts/regime, $144$ trials/regime; Action Hist = \texttt{REALIGN}/\texttt{REPICK}/\texttt{REFINE})}} \\
+\midrule
+Regime (Oracle) & Arm & \shortstack{1st-Action Acc.\\(/12)} & \shortstack{Action Hist\\(\texttt{RA}/\texttt{RP}/\texttt{RF})} & \shortstack{False Realigns\\(/12)} & \shortstack{Completion\\($B=12$)} & \shortstack{Body-Zone\\($B=12$)} & \shortstack{1st Succ.\\(Capped)} & \shortstack{Trial Succ.\\(/144)} \\
+\midrule
+\texttt{true\_drift} & \texttt{fixed\_realign} & 12/12 (100.0\%) & 12/0/0 & 0 (drift) & 12/12 (100.0\%) & 9/12 (75.0\%) & 4.42 (4.42) & 72 (50.0\%) \\
+(\texttt{REALIGN}) & \texttt{fixed\_repick} & 0/12 (0.0\%) & 0/12/0 & 0 (drift) & 2/12 (16.7\%) & 0/12 (0.0\%) & 6.00 (11.83) & 7 (4.9\%) \\
+ & \texttt{simple\_rule} & 11/12 (91.7\%) & 11/1/0 & 0 (drift) & 11/12 (91.7\%) & 9/12 (75.0\%) & 4.09 (4.83) & 68 (47.2\%) \\
+ & \texttt{full\_policy} & 11/12 (91.7\%) & 11/1/0 & 0 (drift) & 11/12 (91.7\%) & 8/12 (66.7\%) & 4.55 (5.25) & 65 (45.1\%) \\
+\midrule
+\texttt{wrong\_click} & \texttt{fixed\_realign} & 0/12 (0.0\%) & 12/0/0 & 12 (100.0\%) & 9/12 (75.0\%) & 2/12 (16.7\%) & 5.89 (7.67) & 52 (36.1\%) \\
+(\texttt{REPICK}) & \texttt{fixed\_repick} & 12/12 (100.0\%) & 0/12/0 & 0 (0.0\%) & 12/12 (100.0\%) & 6/12 (50.0\%) & 4.17 (4.17) & 61 (42.4\%) \\
+ & \texttt{simple\_rule} & 12/12 (100.0\%) & 0/12/0 & 0 (0.0\%) & 12/12 (100.0\%) & 6/12 (50.0\%) & 4.17 (4.17) & 61 (42.4\%) \\
+ & \texttt{full\_policy} & 12/12 (100.0\%) & 0/12/0 & 0 (0.0\%) & 12/12 (100.0\%) & \textbf{12/12 (100.0\%)} & \textbf{3.67 (3.67)} & \textbf{83 (57.6\%)} \\
+\midrule
+\texttt{false\_alarm} & \texttt{fixed\_realign} & 0/12 (0.0\%) & 12/0/0 & 12 (100.0\%) & 7/12 (58.3\%) & 2/12 (16.7\%) & 7.86 (10.00) & 29 (20.1\%) \\
+(\texttt{PHYSICAL\_REFINE}) & \texttt{fixed\_repick} & 0/12 (0.0\%) & 0/12/0 & 0 (0.0\%) & 8/12 (66.7\%) & 1/12 (8.3\%) & 8.38 (9.92) & 28 (19.4\%) \\
+ & \texttt{simple\_rule} & 0/12 (0.0\%) & 12/0/0 & 12 (100.0\%) & 7/12 (58.3\%) & 2/12 (16.7\%) & 7.86 (10.00) & 29 (20.1\%) \\
+ & \texttt{full\_policy} & \textbf{7/12 (58.3\%)} & 5/0/7 & 5 (41.7\%) & 7/12 (58.3\%) & 0/12 (0.0\%) & 7.57 (9.83) & 19 (13.2\%) \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Panel C: Exact Paired Statistical Contrasts (two-sided exact McNemar $p$ and exact $2^{12}$ layout-clustered permutation $p$)}} \\
+\midrule
+Treatment vs.\ Comparator & Metric & Pairs & \multicolumn{2}{c}{Gains / Losses} & Net & \multicolumn{2}{c}{Exact McNemar $p$} & \shortstack{Exact $2^{12}$\\Layout Perm $p$} \\
+\midrule
+\texttt{full\_policy} vs.\ \texttt{simple\_rule} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+8 / $-1$} & $+7$ & \multicolumn{2}{c}{\textbf{0.0391}} & \textbf{0.0391} \\
+\texttt{full\_policy} vs.\ \texttt{simple\_rule} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+7 / $-0$} & $+7$ & \multicolumn{2}{c}{\textbf{0.0156}} & \textbf{0.0156} \\
+\texttt{full\_policy} vs.\ \texttt{simple\_rule} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+1 / $-1$} & $+0$ & \multicolumn{2}{c}{1.0000} & 1.0000 \\
+\texttt{full\_policy} vs.\ \texttt{simple\_rule} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+6 / $-3$} & $+3$ & \multicolumn{2}{c}{0.5078} & 0.3750 \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_realign} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+19 / $-1$} & $+18$ & \multicolumn{2}{c}{\textbf{$4.01\times 10^{-5}$}} & \textbf{0.000977} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_realign} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+19 / $-0$} & $+19$ & \multicolumn{2}{c}{\textbf{$3.81\times 10^{-6}$}} & \textbf{0.000488} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_realign} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+3 / $-1$} & $+2$ & \multicolumn{2}{c}{0.6250} & 0.6250 \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_realign} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+10 / $-3$} & $+7$ & \multicolumn{2}{c}{0.0923} & \textbf{0.0156} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_repick} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+18 / $-0$} & $+18$ & \multicolumn{2}{c}{\textbf{$7.63\times 10^{-6}$}} & \textbf{0.000977} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_repick} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+0 / $-5$} & $-5$ & \multicolumn{2}{c}{0.0625} & 0.0625 \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_repick} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+9 / $-1$} & $+8$ & \multicolumn{2}{c}{\textbf{0.0215}} & \textbf{0.0215} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_repick} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+14 / $-1$} & $+13$ & \multicolumn{2}{c}{\textbf{0.000977}} & \textbf{0.00195} \\
+\texttt{simple\_rule} vs.\ \texttt{fixed\_realign} & 1st-Action Acc.\ / False RA & 36 / 24 & \multicolumn{2}{c}{+12/$-1$ \;|\; +12/$-0$} & +11 / +12 & \multicolumn{2}{c}{0.00342 \;|\; 0.000488} & 0.000977 \;|\; 0.000488 \\
+\texttt{simple\_rule} vs.\ \texttt{fixed\_repick} & 1st-Action Acc.\ / Compl. & 36 / 36 & \multicolumn{2}{c}{+11/$-0$ \;|\; +9/$-1$} & +11 / +8 & \multicolumn{2}{c}{0.000977 \;|\; 0.0215} & 0.000977 \;|\; 0.00781 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
 \FloatBarrier
 
 \backmatter

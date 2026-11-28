@@ -1,10 +1,10 @@
 # Physical Tabletop Calibration Analysis Summary (Section 5)
 
-- **Generated (UTC)**: `2026-11-28T09:22:07Z`
+- **Generated (UTC)**: `2026-11-28T12:56:23Z`
 - **Camera calibration**: `camcal_800x600_432b8d88911f` (`800x600`, `fovy_deg_equiv = 45.1571°`, chessboard RMS `0.3386 px` across 15 views)
 - **Acquisition success rate**: `139 / (139 + 0) = 100.0%` (0 failed attempts; 5 pre-collection smoke rows excluded)
 - **Primary balanced design (`N = 120`)**: 2 sessions (`s1`, `s2`) × 3 elevation bands (`low`, `mid`, `high`) × 2 distances (`near`, `far`) × 2 offsets (`0 mm`, `+9 mm`) × 5 target rings (`70, 82, 95, 107, 115 mm`), retaining the last (corrected) click per `(view_tag, h_true_mm)` cell (19 superseded Session 1 retakes logged explicitly below).
-- **Bootstrap settings**: `n_boot = 10,000`, fixed seed `20261128`, cliff threshold `2.5 mm`, low-PnP threshold `<= 2.0 px`.
+- **Bootstrap settings**: `n_boot = 10,000`, fixed seed `20261128`, single-layout margin scale `2.5 mm` (Table S6), low-PnP threshold `<= 2.0 px`.
 
 ## 1. Headline Results (Matches `tab:calibration_results`)
 
@@ -16,6 +16,34 @@
 | Sensitivity (N=139) | Planar raycast | 139 | -4.24 | 4.38 [3.83, 4.94] | 5.54 | 3.68 | 10.48 | 17.30 | 92/139 | 92/139 | 70/80 |
 | Sensitivity (N=139) | Cylinder-aware | 139 | +3.16 | 3.40 [3.06, 3.75] | 3.99 | 2.65 | 6.73 | 13.93 | 75/139 | 75/139 | 55/80 |
 | Sensitivity (N=139) | **Paired diff `d_c`** | 139 | --- | **+0.98 [+0.47, +1.48]** | --- | +0.40 | --- | --- | cyl>78, pl>61, tie=0 | W=3356.0, p=0.0015 | t=+3.75, p=0.0003 |
+
+## 1b. Camera-Station Cluster Analysis (`d_c` aggregated per `(session, elevation_band, distance_band)`)
+
+- **Primary balanced**: `n = 12` stations × [10] clicks; mean `d_station = +1.05 mm` (station bootstrap 95% CI [-0.19, +2.47], median +0.92, SD 2.46); exact two-sided sign-flip `p = 0.1714` (702/4096 flips); station t = +1.47 (p = 0.1686); station Wilcoxon p = 0.2036; cylinder better at 7/12 stations.
+- **s1**: 6 stations, mean `d_station = +0.07 mm`, cylinder better at 3/6 (exact sign-flip p = 0.9375).
+- **s2**: 6 stations, mean `d_station = +2.02 mm`, cylinder better at 4/6 (exact sign-flip p = 0.1562).
+- **Raw sensitivity (`N = 139`)**: 12 stations ([10, 13, 15, 21] clicks), mean `d_station = +1.11 mm`, exact sign-flip `p = 0.1260`.
+- **`online_browser_pinhole`**: mean `d_station = +1.05 mm` [-0.19, +2.47], exact sign-flip `p = 0.1714`, cyl better 7/12 (session means: s1 +0.07, s2 +2.02).
+- **`opencv_calibrated_K_0dist`**: mean `d_station = +0.56 mm` [-0.57, +1.85], exact sign-flip `p = 0.4116`, cyl better 6/12 (session means: s1 -0.34, s2 +1.45).
+- **`opencv_2param_refit`**: mean `d_station = -0.79 mm` [-1.62, +0.20], exact sign-flip `p = 0.1304`, cyl better 3/12 (session means: s1 -1.63, s2 +0.04).
+- **`opencv_2param_truncated`**: mean `d_station = +0.00 mm` [-0.87, +1.04], exact sign-flip `p = 0.9937`, cyl better 4/12 (session means: s1 -0.95, s2 +0.96).
+- **`opencv_5param_full`**: mean `d_station = -0.99 mm` [-1.81, +0.06], exact sign-flip `p = 0.0771`, cyl better 3/12 (session means: s1 -1.83, s2 -0.14).
+- **Interpretation**: the click-level Wilcoxon/t tests treat 120 clicks as independent; the 10 clicks per camera station share one camera placement, so the station-level test is the conservative inference unit.
+
+| Station | Clicks | Mean elev (°) | Mean dist (cm) | Planar MAE | Cyl MAE | Mean `d_c` (mm) |
+|---|---:|---:|---:|---:|---:|---:|
+| `s1_high_far` | 10 | 48.9 | 53.7 | 7.45 | 5.18 | +2.28 |
+| `s1_high_near` | 10 | 46.9 | 35.2 | 3.99 | 5.74 | -1.75 |
+| `s1_low_far` | 10 | 26.5 | 53.8 | 3.31 | 3.03 | +0.29 |
+| `s1_low_near` | 10 | 27.5 | 30.5 | 0.63 | 2.43 | -1.80 |
+| `s1_mid_far` | 10 | 31.9 | 55.7 | 4.13 | 1.94 | +2.18 |
+| `s1_mid_near` | 10 | 30.6 | 34.4 | 1.56 | 2.35 | -0.79 |
+| `s2_high_far` | 10 | 53.8 | 55.7 | 9.38 | 6.11 | +3.26 |
+| `s2_high_near` | 10 | 53.5 | 37.8 | 9.87 | 3.81 | +6.06 |
+| `s2_low_far` | 10 | 22.9 | 61.0 | 1.05 | 2.55 | -1.50 |
+| `s2_low_near` | 10 | 22.6 | 33.9 | 0.73 | 1.18 | -0.45 |
+| `s2_mid_far` | 10 | 34.8 | 55.8 | 5.12 | 1.91 | +3.21 |
+| `s2_mid_near` | 10 | 37.8 | 38.2 | 4.12 | 2.57 | +1.55 |
 
 ## 2. Stratified Breakdown — Primary Balanced (`N = 120`)
 

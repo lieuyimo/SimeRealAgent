@@ -3,12 +3,18 @@
 The loader joins start/choice/timeout events per (participant, round) and joins
 block-level NASA-TLX + Trust ratings (`block_rating` events) by
 `(participant, block_index, condition)` (with graceful fallback to legacy
-per-round `ratings` events).
+per-round `ratings` events and legacy logs lacking separated initial/final
+telemetry or `delta_concordance`).
 
-Primary analysis: participant-level paired C2-C1 accuracy with a sign-flip
-permutation (matching power_sim.py).  Secondary: per-scenario contrasts with
-Holm correction, latency, block-level NASA-TLX, block-level trust, timeout
-sensitivity, completion audit (12 scored rounds & 4 block ratings per
+Primary analysis: participant-level paired C2-C1 first-choice accuracy
+(`initial_correct`, locked on first action click) with a sign-flip permutation
+(matching power_sim.py), plus Scheme A stratification by `delta_concordance`
+(`concordant` vs `conflicting`).
+Secondary: final-choice accuracy (`final_correct`), per-scenario contrasts with
+Holm correction, primary decision time (`initial_decision_time_s`) vs submit
+time (`submit_time_s`) & server elapsed audit (`server_elapsed_s`),
+`choice_changes` revision rate, block-level NASA-TLX, block-level trust,
+timeout sensitivity, completion audit (12 scored rounds & 4 block ratings per
 participant), and ui_lang distribution if present.
 
 Usage:
@@ -28,9 +34,22 @@ import numpy as np
 
 SCENARIOS = ("S1", "S2", "S3")
 CONDITIONS = ("C1", "C2")
+DELTA_CONCORDANCE_VALUES = ("concordant", "conflicting")
 TLX_ITEMS = ("mental", "physical", "temporal", "performance", "effort", "frustration")
 EXPECTED_SCORED_ROUNDS = 12
 EXPECTED_BLOCK_RATINGS = 4
+
+
+def _infer_delta_concordance(vignette_id: Any, practice: bool) -> str | None:
+    if practice or (isinstance(vignette_id, str) and vignette_id.startswith("P")):
+        return "concordant"
+    if isinstance(vignette_id, str) and "v" in vignette_id:
+        try:
+            idx = int(vignette_id.rsplit("v", 1)[1])
+            return "concordant" if idx % 2 == 0 else "conflicting"
+        except ValueError:
+            return None
+    return None
 
 
 def load_study_log(
@@ -84,6 +103,7 @@ def build_records(
         cond = base.get("condition")
         raw_block = base.get("block_index", base.get("block"))
         block_index = int(raw_block) if raw_block is not None else None
+        is_practice = bool(base.get("practice"))
 
         blk_rating = (
             block_ratings.get((participant, block_index, str(cond)))
@@ -100,25 +120,88 @@ def build_records(
                 ui_lang = str(ev["ui_lang"])
                 break
 
+        delta_concordance = None
+        for ev in (choice, timeout, started, base):
+            if ev and ev.get("delta_concordance") in DELTA_CONCORDANCE_VALUES:
+                delta_concordance = str(ev["delta_concordance"])
+                break
+        if delta_concordance is None:
+            delta_concordance = _infer_delta_concordance(base.get("vignette_id"), is_practice)
+
+        initial_choice = None
+        final_choice = None
+        initial_correct = False
+        final_correct = False
+        choice_changes = 0
+        choice_history: list[dict[str, Any]] = []
+
+        if choice:
+            initial_choice = choice.get("initial_choice", choice.get("first_choice"))
+            final_choice = choice.get("final_choice", choice.get("first_choice"))
+            if "initial_correct" in choice:
+                initial_correct = bool(choice["initial_correct"])
+            elif "correct" in choice:
+                initial_correct = bool(choice["correct"])
+            else:
+                initial_correct = bool(choice.get("choice_correct"))
+            if "final_correct" in choice:
+                final_correct = bool(choice["final_correct"])
+            elif "final_success" in choice:
+                final_correct = bool(choice["final_success"])
+            else:
+                final_correct = initial_correct
+            if choice.get("choice_changes") is not None:
+                choice_changes = int(choice["choice_changes"])
+            elif initial_choice != final_choice:
+                choice_changes = 1
+            if isinstance(choice.get("choice_history"), list):
+                choice_history = list(choice["choice_history"])
+
+        ev_time = choice if choice else timeout
+        server_elapsed_s = None
+        initial_decision_time_s = None
+        submit_time_s = None
+        latency_sec = None
+        if ev_time:
+            raw_srv = ev_time.get("server_elapsed_s", ev_time.get("latency_sec"))
+            if raw_srv is not None:
+                server_elapsed_s = float(raw_srv)
+            raw_lat = ev_time.get("latency_sec", raw_srv)
+            if raw_lat is not None:
+                latency_sec = float(raw_lat)
+            raw_submit = ev_time.get("submit_time_s", server_elapsed_s)
+            if raw_submit is not None:
+                submit_time_s = float(raw_submit)
+            raw_init_t = ev_time.get("initial_decision_time_s", ev_time.get("decision_time_s", submit_time_s))
+            if raw_init_t is not None:
+                initial_decision_time_s = float(raw_init_t)
+
         records.append({
             "participant": participant,
             "round": rnd,
             "condition": cond,
             "scenario": base.get("scenario"),
             "vignette_id": base.get("vignette_id"),
+            "delta_concordance": delta_concordance,
             "block_index": block_index,
-            "practice": bool(base.get("practice")),
+            "practice": is_practice,
             "scored": bool(base.get("scored")),
             "correct_action": base.get("correct_action"),
-            "choice": choice.get("first_choice") if choice else None,
-            "correct": bool(choice.get("choice_correct")) if choice else False,
-            "final_success": bool(choice.get("final_success")) if choice else False,
+            "initial_choice": initial_choice,
+            "final_choice": final_choice,
+            "choice": initial_choice,
+            "initial_correct": initial_correct,
+            "final_correct": final_correct,
+            "correct": initial_correct,
+            "final_success": final_correct,
+            "choice_changes": choice_changes,
+            "changed_choice": choice_changes > 0,
+            "choice_history": choice_history,
             "timeout": timeout is not None,
-            "latency_sec": (
-                float(choice.get("latency_sec"))
-                if choice
-                else (float(timeout.get("latency_sec")) if timeout else None)
-            ),
+            "initial_decision_time_s": initial_decision_time_s,
+            "submit_time_s": submit_time_s,
+            "server_elapsed_s": server_elapsed_s,
+            "latency_sec": latency_sec,
             "confidence": int(choice.get("confidence")) if choice else None,
             "started": started is not None,
             "tlx": tlx,
@@ -137,13 +220,18 @@ def scored(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def participant_accuracy(
-    records: list[dict[str, Any]], scenario: str | None = None
+    records: list[dict[str, Any]],
+    scenario: str | None = None,
+    outcome_key: str = "initial_correct",
+    delta_concordance: str | None = None,
 ) -> dict[tuple[str, str], float]:
     bucket: dict[tuple[str, str], list[bool]] = defaultdict(list)
     for r in records:
         if scenario and r["scenario"] != scenario:
             continue
-        bucket[(r["participant"], r["condition"])].append(r["correct"])
+        if delta_concordance and r.get("delta_concordance") != delta_concordance:
+            continue
+        bucket[(r["participant"], r["condition"])].append(bool(r[outcome_key]))
     return {k: float(np.mean(v)) for k, v in bucket.items()}
 
 
@@ -183,15 +271,22 @@ def contrast(
     scenario: str | None,
     rng: np.random.Generator,
     exclude_timeout: bool = False,
+    outcome_key: str = "initial_correct",
+    delta_concordance: str | None = None,
 ) -> dict[str, Any]:
-    subset = [r for r in records if scenario is None or r["scenario"] == scenario]
+    subset = [
+        r for r in records
+        if (scenario is None or r["scenario"] == scenario)
+        and (delta_concordance is None or r.get("delta_concordance") == delta_concordance)
+    ]
     if exclude_timeout:
         subset = [r for r in subset if not r["timeout"]]
-    per = participant_accuracy(subset, scenario=None)
+    per = participant_accuracy(subset, scenario=None, outcome_key=outcome_key)
     parts = sorted({p for p, c in per if c == "C2"} & {p for p, c in per if c == "C1"})
     diffs = np.array([per[(p, "C2")] - per[(p, "C1")] for p in parts], dtype=float)
     return {
         "n_participants": len(parts),
+        "n_trials": len(subset),
         "mean_acc_C1": float(np.mean([per[(p, "C1")] for p in parts])) if parts else None,
         "mean_acc_C2": float(np.mean([per[(p, "C2")] for p in parts])) if parts else None,
         "mean_diff": float(diffs.mean()) if len(diffs) else None,
@@ -214,17 +309,83 @@ def _paired_summary(vals: dict[tuple[str, str], list[float]], rng: np.random.Gen
     }
 
 
+def _revision_bucket(subset: list[dict[str, Any]]) -> dict[str, Any]:
+    n = len(subset)
+    n_changed = sum(1 for r in subset if r.get("choice_changes", 0) > 0)
+    n_diff_final = sum(1 for r in subset if not r["timeout"] and r["initial_choice"] != r["final_choice"])
+    total_changes = sum(int(r.get("choice_changes", 0)) for r in subset)
+    return {
+        "n_trials": n,
+        "n_trials_with_change": n_changed,
+        "change_trial_rate": float(n_changed / n) if n else None,
+        "mean_choice_changes": float(total_changes / n) if n else None,
+        "n_initial_ne_final": n_diff_final,
+        "initial_ne_final_rate": float(n_diff_final / n) if n else None,
+    }
+
+
+def choice_revision_summary(records: list[dict[str, Any]], rng: np.random.Generator) -> dict[str, Any]:
+    non_timeout = [r for r in records if not r["timeout"]]
+    wrong_to_right = sum(
+        1 for r in non_timeout
+        if r["initial_choice"] != r["final_choice"] and not r["initial_correct"] and r["final_correct"]
+    )
+    right_to_wrong = sum(
+        1 for r in non_timeout
+        if r["initial_choice"] != r["final_choice"] and r["initial_correct"] and not r["final_correct"]
+    )
+    wrong_to_wrong = sum(
+        1 for r in non_timeout
+        if r["initial_choice"] != r["final_choice"] and not r["initial_correct"] and not r["final_correct"]
+    )
+    returned_to_initial = sum(
+        1 for r in non_timeout
+        if r.get("choice_changes", 0) > 0 and r["initial_choice"] == r["final_choice"]
+    )
+    change_vals: dict[tuple[str, str], list[float]] = defaultdict(list)
+    for r in records:
+        change_vals[(r["participant"], r["condition"])].append(1.0 if r.get("choice_changes", 0) > 0 else 0.0)
+    return {
+        **_revision_bucket(records),
+        "transitions": {
+            "wrong_to_right": wrong_to_right,
+            "right_to_wrong": right_to_wrong,
+            "wrong_to_wrong": wrong_to_wrong,
+            "returned_to_initial": returned_to_initial,
+        },
+        "by_condition": {
+            cond: _revision_bucket([r for r in records if r["condition"] == cond])
+            for cond in CONDITIONS
+        },
+        "by_concordance": {
+            conc: {
+                "all": _revision_bucket([r for r in records if r.get("delta_concordance") == conc]),
+                "C1": _revision_bucket([r for r in records if r.get("delta_concordance") == conc and r["condition"] == "C1"]),
+                "C2": _revision_bucket([r for r in records if r.get("delta_concordance") == conc and r["condition"] == "C2"]),
+            }
+            for conc in DELTA_CONCORDANCE_VALUES
+        },
+        "paired_C2_vs_C1_change_rate": _paired_summary(change_vals, rng),
+    }
+
+
 def secondary(
     records: list[dict[str, Any]],
     rng: np.random.Generator,
     block_ratings: dict[tuple[str, int, str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    latency_vals: dict[tuple[str, str], list[float]] = defaultdict(list)
+    for metric in ("initial_decision_time_s", "submit_time_s", "server_elapsed_s", "latency_sec"):
+        vals: dict[tuple[str, str], list[float]] = defaultdict(list)
+        for r in records:
+            if r.get(metric) is not None:
+                vals[(r["participant"], r["condition"])].append(float(r[metric]))
+        out[metric] = _paired_summary(vals, rng)
+
+    change_vals: dict[tuple[str, str], list[float]] = defaultdict(list)
     for r in records:
-        if r.get("latency_sec") is not None:
-            latency_vals[(r["participant"], r["condition"])].append(float(r["latency_sec"]))
-    out["latency_sec"] = _paired_summary(latency_vals, rng)
+        change_vals[(r["participant"], r["condition"])].append(1.0 if r.get("choice_changes", 0) > 0 else 0.0)
+    out["choice_change_rate"] = _paired_summary(change_vals, rng)
 
     if block_ratings:
         tlx_vals: dict[tuple[str, str], list[float]] = defaultdict(list)
@@ -239,7 +400,7 @@ def secondary(
         out["trust"] = _paired_summary(trust_vals, rng)
     else:
         for metric in ("tlx_raw", "trust"):
-            vals: dict[tuple[str, str], list[float]] = defaultdict(list)
+            vals = defaultdict(list)
             for r in records:
                 if r.get(metric) is not None:
                     vals[(r["participant"], r["condition"])].append(float(r[metric]))
@@ -281,6 +442,23 @@ def _ui_lang_distribution(
     }
 
 
+def _by_scenario_with_holm(
+    recs: list[dict[str, Any]],
+    rng: np.random.Generator,
+    outcome_key: str = "initial_correct",
+    delta_concordance: str | None = None,
+) -> dict[str, dict[str, Any]]:
+    by_scen = {
+        s: contrast(recs, s, rng, outcome_key=outcome_key, delta_concordance=delta_concordance)
+        for s in SCENARIOS
+    }
+    raw_p = {s: by_scen[s]["sign_flip_p"] for s in SCENARIOS if by_scen[s]["sign_flip_p"] is not None}
+    adjusted = holm(raw_p) if raw_p else {}
+    for s in SCENARIOS:
+        by_scen[s]["holm_p"] = adjusted.get(s)
+    return by_scen
+
+
 def analyze(
     records: list[dict[str, Any]],
     rng: np.random.Generator,
@@ -297,14 +475,36 @@ def analyze(
             p: sum(1 for (bp, _, _) in block_ratings if bp == p) for p in participants
         }
 
-    pooled = contrast(recs, None, rng)
-    by_scenario = {s: contrast(recs, s, rng) for s in SCENARIOS}
-    raw_p = {s: by_scenario[s]["sign_flip_p"] for s in SCENARIOS if by_scenario[s]["sign_flip_p"] is not None}
-    adjusted = holm(raw_p) if raw_p else {}
-    for s in SCENARIOS:
-        by_scenario[s]["holm_p"] = adjusted.get(s)
+    # Primary outcome: initial_correct (first action click before any toggling)
+    pooled = contrast(recs, None, rng, outcome_key="initial_correct")
+    by_scenario = _by_scenario_with_holm(recs, rng, outcome_key="initial_correct")
+
+    # Scheme A stratification: C2 vs C1 on concordant vs conflicting Delta items
+    by_concordance: dict[str, dict[str, Any]] = {}
+    conc_raw_p: dict[str, float] = {}
+    for conc in DELTA_CONCORDANCE_VALUES:
+        conc_pooled = contrast(recs, None, rng, outcome_key="initial_correct", delta_concordance=conc)
+        if conc_pooled["sign_flip_p"] is not None:
+            conc_raw_p[conc] = conc_pooled["sign_flip_p"]
+        by_concordance[conc] = {
+            "pooled": conc_pooled,
+            "by_scenario": _by_scenario_with_holm(recs, rng, outcome_key="initial_correct", delta_concordance=conc),
+            "final_choice_pooled": contrast(recs, None, rng, outcome_key="final_correct", delta_concordance=conc),
+        }
+    conc_holm = holm(conc_raw_p) if conc_raw_p else {}
+    for conc in DELTA_CONCORDANCE_VALUES:
+        by_concordance[conc]["pooled"]["holm_p"] = conc_holm.get(conc)
+
+    # Secondary choice outcome: final_correct (committed action at Submit)
+    final_choice = {
+        "pooled": contrast(recs, None, rng, outcome_key="final_correct"),
+        "by_scenario": _by_scenario_with_holm(recs, rng, outcome_key="final_correct"),
+        "timeout_sensitivity_pooled": contrast(recs, None, rng, exclude_timeout=True, outcome_key="final_correct"),
+    }
 
     return {
+        "primary_outcome": "initial_correct",
+        "primary_timing_outcome": "initial_decision_time_s",
         "expected_scored_rounds_per_participant": EXPECTED_SCORED_ROUNDS,
         "expected_block_ratings_per_participant": EXPECTED_BLOCK_RATINGS,
         "n_records": len(recs),
@@ -318,7 +518,10 @@ def analyze(
         "ui_lang_distribution": _ui_lang_distribution(recs, block_ratings),
         "pooled": pooled,
         "by_scenario": by_scenario,
-        "timeout_sensitivity_pooled": contrast(recs, None, rng, exclude_timeout=True),
+        "by_concordance": by_concordance,
+        "final_choice": final_choice,
+        "choice_revision": choice_revision_summary(recs, rng),
+        "timeout_sensitivity_pooled": contrast(recs, None, rng, exclude_timeout=True, outcome_key="initial_correct"),
         "secondary": secondary(recs, rng, block_ratings=block_ratings),
         "reliance": None,
         "reliance_note": "No recommendation is shown in either condition; H3 is descriptive only.",
@@ -351,17 +554,47 @@ def self_test(out_json: Path, n_participants: int = 24, seed: int = 7) -> None:
                 "request_id": f"{pid}-{spec['round']}-s",
             })
             correct = spec["correct_action"]
-            p_correct = 0.85 if spec["condition"] == "C2" else 0.55
-            choice = (
+            if spec["condition"] == "C2":
+                p_correct = 0.88 if spec["delta_concordance"] == "concordant" else 0.78
+            else:
+                p_correct = 0.52
+            initial_choice = (
                 correct
                 if rng.random() < p_correct
                 else str(rng.choice([a for a in ACTIONS if a != correct]))
             )
+            init_t = float(rng.uniform(4.0, 22.0))
+            if rng.random() < 0.18:
+                final_choice = (
+                    correct
+                    if initial_choice != correct and rng.random() < 0.65
+                    else str(rng.choice([a for a in ACTIONS if a != initial_choice]))
+                )
+                second_t = float(init_t + rng.uniform(1.5, 6.0))
+                submit_t = float(second_t + rng.uniform(0.8, 3.0))
+                history = [
+                    {"action": initial_choice, "elapsed_s": round(init_t, 4)},
+                    {"action": final_choice, "elapsed_s": round(second_t, 4)},
+                ]
+                changes = 1
+            else:
+                final_choice = initial_choice
+                submit_t = float(init_t + rng.uniform(0.8, 3.0))
+                history = [{"action": initial_choice, "elapsed_s": round(init_t, 4)}]
+                changes = 0
+
             sess.advance({
                 "participant": pid,
                 "action": "choose",
                 "round": spec["round"],
-                "choice": choice,
+                "choice": final_choice,
+                "final_choice": final_choice,
+                "initial_choice": initial_choice,
+                "first_choice": initial_choice,
+                "initial_decision_time_s": round(init_t, 4),
+                "submit_time_s": round(submit_t, 4),
+                "choice_changes": changes,
+                "choice_history": history,
                 "confidence": int(rng.integers(40, 96)),
                 "ui_lang": lang,
                 "request_id": f"{pid}-{spec['round']}-c",
@@ -395,6 +628,13 @@ def self_test(out_json: Path, n_participants: int = 24, seed: int = 7) -> None:
     assert result["n_block_ratings"] == n_participants * EXPECTED_BLOCK_RATINGS
     assert result["secondary"]["tlx_raw"]["C1_mean"] is not None
     assert result["secondary"]["trust"]["C2_mean"] is not None
+    assert result["secondary"]["initial_decision_time_s"]["C2_mean"] is not None
+    assert result["secondary"]["submit_time_s"]["C2_mean"] is not None
+    assert result["secondary"]["initial_decision_time_s"]["C2_mean"] <= result["secondary"]["submit_time_s"]["C2_mean"]
+    assert result["final_choice"]["pooled"]["n_participants"] == n_participants
+    assert result["by_concordance"]["concordant"]["pooled"]["n_participants"] == n_participants
+    assert result["by_concordance"]["conflicting"]["pooled"]["n_participants"] == n_participants
+    assert result["choice_revision"]["n_trials_with_change"] > 0
     assert result["ui_lang_distribution"] is not None
 
     result["self_test"] = True

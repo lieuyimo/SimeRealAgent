@@ -187,6 +187,7 @@
       deltaRealign: "重新标定 REALIGN Δ",
       deltaRepick: "重选参数 REPICK Δ",
       deltaSub: "预期可行概率变化",
+      deltaCaution: "提示：反事实预测 Δ 可能受单通道噪声影响，请结合左侧实景放大镜、阶段可行概率与配准残差综合判断。",
       notesHeading: "客观证据说明",
 
       // Right column bottom: Decision Panel
@@ -449,6 +450,7 @@
       deltaRealign: "REALIGN Δ",
       deltaRepick: "REPICK Δ",
       deltaSub: "Expected PoF change",
+      deltaCaution: "Note: Counterfactual Δ estimates can be noisy; cross-check against the scene magnifier, stage PoFs, and registration residual.",
       notesHeading: "Objective evidence note",
 
       // Right column bottom: Decision Panel
@@ -582,6 +584,18 @@
     skipLink: document.getElementById("skip-link"),
   };
 
+  function emptyDecision(round) {
+    return {
+      round: round === undefined ? null : round,
+      choice: null,
+      confidence: 50,
+      initialChoice: null,
+      initialChoiceTimeS: null,
+      choiceHistory: [],
+      roundStartPerfMs: null,
+    };
+  }
+
   const app = {
     lang: "zh",
     participant: null,
@@ -589,7 +603,7 @@
     screen: "boot",
     busy: null,
     gateDraft: { code: "", consent: false, errorKey: null, errorText: "" },
-    decision: { round: null, choice: null, confidence: 50 },
+    decision: emptyDecision(null),
     timer: {
       handle: null,
       deadline: 0,
@@ -1043,6 +1057,7 @@
       block_size: toInt(raw.block_size),
       block_end: raw.block_end === true,
       remaining_sec: toNumber(raw.remaining_sec),
+      time_limit_sec: toNumber(raw.time_limit_sec),
       post_done: raw.post_done === true ? true : raw.post_done === false ? false : null,
       condition: null,
       stimulus_url: null,
@@ -1137,13 +1152,24 @@
     }
     let band = pair(raw.band_mm);
     if (band && band[0] > band[1]) band = [band[1], band[0]];
+    const rawCf = raw.cf && typeof raw.cf === "object" && !Array.isArray(raw.cf) ? raw.cf : null;
+    const realignDelta = rawCf && toNumber(rawCf.REALIGN) !== null
+      ? toNumber(rawCf.REALIGN)
+      : toNumber(raw.realign_delta);
+    const repickDelta = rawCf && toNumber(rawCf.REPICK) !== null
+      ? toNumber(rawCf.REPICK)
+      : toNumber(raw.repick_delta);
     return {
       stage_pof: stagePof,
       stage_uncertainty: stageUncertainty,
       height_mm: toNumber(raw.height_mm),
       band_mm: band,
-      realign_delta: toNumber(raw.realign_delta),
-      repick_delta: toNumber(raw.repick_delta),
+      realign_delta: realignDelta,
+      repick_delta: repickDelta,
+      cf: {
+        REALIGN: realignDelta,
+        REPICK: repickDelta,
+      },
       notes: textValue(raw.notes, 2000),
       notes_zh: textValue(raw.notes_zh, 2000),
     };
@@ -1268,6 +1294,20 @@
     return Math.max(0, (app.timer.deadline - performance.now()) / 1000);
   }
 
+  function currentTimeLimitSec() {
+    const raw = app.status && toNumber(app.status.time_limit_sec);
+    return raw !== null && raw > 0 ? raw : ROUND_SECONDS;
+  }
+
+  function roundElapsedSec() {
+    const limit = currentTimeLimitSec();
+    const startMs = app.decision.roundStartPerfMs;
+    if (typeof startMs === "number" && Number.isFinite(startMs)) {
+      return Math.max(0, Math.min(limit, (performance.now() - startMs) / 1000));
+    }
+    return Math.max(0, Math.min(limit, limit - currentRemaining()));
+  }
+
   function startTimer(remainingSec) {
     const status = app.status;
     if (!status || status.state !== "active") return;
@@ -1281,9 +1321,10 @@
     }
     stopTimerHandle();
 
+    const limit = currentTimeLimitSec();
     let remaining = toNumber(remainingSec);
-    if (remaining === null) remaining = ROUND_SECONDS;
-    remaining = Math.max(0, Math.min(ROUND_SECONDS, remaining));
+    if (remaining === null) remaining = limit;
+    remaining = Math.max(0, Math.min(limit, remaining));
 
     if (app.timer.fired && remaining > 0) {
       app.timer.fired = false;
@@ -1293,6 +1334,17 @@
 
     app.timer.deadline = performance.now() + remaining * 1000;
     app.timer.last = remaining;
+
+    if (app.decision.round !== status.round) {
+      app.decision = emptyDecision(status.round);
+    }
+    if (app.decision.roundStartPerfMs === null) {
+      app.decision.initialChoice = null;
+      app.decision.initialChoiceTimeS = null;
+      app.decision.choiceHistory = [];
+      app.decision.roundStartPerfMs = app.timer.deadline - limit * 1000;
+    }
+
     paintTimerForState();
     updateAllControls();
 
@@ -1599,7 +1651,7 @@
     app.justPosted = false;
     app.lastRoundKey = null;
     app.locks = { round: false, rating: false, post: false };
-    app.decision = { round: null, choice: null, confidence: 50 };
+    app.decision = emptyDecision(null);
     resetTimerForRound(null);
     closeModal({ restoreFocus: false });
     setPractice(false);
@@ -1789,7 +1841,7 @@
 
   function renderRoundScreen(status) {
     if (app.decision.round !== status.round) {
-      app.decision = { round: status.round, choice: null, confidence: 50 };
+      app.decision = emptyDecision(status.round);
     }
     clear(els.main);
 
@@ -2001,15 +2053,23 @@
         buildHeightGauge(panel, status.scene, lo, hi),
       ]));
 
+      const cfRealign = panel.cf && panel.cf.REALIGN !== undefined
+        ? panel.cf.REALIGN
+        : panel.realign_delta;
+      const cfRepick = panel.cf && panel.cf.REPICK !== undefined
+        ? panel.cf.REPICK
+        : panel.repick_delta;
+
       body.append(h("section", { class: "panel-section" }, [
         h("div", { class: "panel-heading" }, [
           h("h3", { text: t.deltaHeading }),
           h("span", { class: "panel-hint", text: t.deltaHint }),
         ]),
         h("div", { class: "deltas" }, [
-          buildDeltaTile(t.deltaRealign, panel.realign_delta, t.deltaSub),
-          buildDeltaTile(t.deltaRepick, panel.repick_delta, t.deltaSub),
+          buildDeltaTile(t.deltaRealign, cfRealign, t.deltaSub),
+          buildDeltaTile(t.deltaRepick, cfRepick, t.deltaSub),
         ]),
+        h("p", { class: "delta-caution", id: "delta-caution", text: t.deltaCaution }),
       ]));
 
       const noteText = (app.lang === "zh" ? panel.notes_zh : panel.notes)
@@ -2300,6 +2360,18 @@
     const status = app.status;
     if (!status || status.state !== "active" || app.busy || app.locks.round) return;
     if (!ACTION_CHOICES.includes(choice)) return;
+    const elapsedS = Number(roundElapsedSec().toFixed(4));
+    const history = Array.isArray(app.decision.choiceHistory)
+      ? app.decision.choiceHistory
+      : (app.decision.choiceHistory = []);
+    const prevAction = history.length ? history[history.length - 1].action : null;
+    if (prevAction !== choice) {
+      history.push({ action: choice, elapsed_s: elapsedS });
+    }
+    if (app.decision.initialChoice === null) {
+      app.decision.initialChoice = choice;
+      app.decision.initialChoiceTimeS = elapsedS;
+    }
     app.decision.choice = choice;
     document.querySelectorAll("[data-choice]").forEach((btn) => {
       const isSel = btn.getAttribute("data-choice") === choice;
@@ -2440,9 +2512,9 @@
 
   async function onSubmitChoice() {
     const status = app.status;
-    const choice = app.decision.choice;
+    const finalChoice = app.decision.choice;
     if (!status || status.state !== "active" || app.busy || app.locks.round) return;
-    if (!choice || !ACTION_CHOICES.includes(choice)) return;
+    if (!finalChoice || !ACTION_CHOICES.includes(finalChoice)) return;
 
     if (app.timer.fired || currentRemaining() <= 0) {
       if (!app.timer.fired) tickTimer();
@@ -2451,6 +2523,20 @@
 
     const confidence = clampInt(app.decision.confidence, 0, 100);
     const round = status.round;
+    const rawSubmitS = Number(roundElapsedSec().toFixed(4));
+    const initialChoice = app.decision.initialChoice || finalChoice;
+    const initialDecisionTimeS = app.decision.initialChoiceTimeS !== null
+      ? Number(app.decision.initialChoiceTimeS.toFixed(4))
+      : rawSubmitS;
+    const submitTimeS = Number(Math.max(rawSubmitS, initialDecisionTimeS).toFixed(4));
+    const choiceHistory = Array.isArray(app.decision.choiceHistory) && app.decision.choiceHistory.length
+      ? app.decision.choiceHistory.map((entry) => ({
+          action: entry.action,
+          elapsed_s: entry.elapsed_s,
+        }))
+      : [{ action: initialChoice, elapsed_s: initialDecisionTimeS }];
+    const choiceChanges = Math.max(0, choiceHistory.length - 1);
+
     stopTimerHandle();
     app.timer.last = currentRemaining();
     paintTimerForState();
@@ -2464,7 +2550,14 @@
           participant: app.participant,
           round,
           request_id: newRequestId("choose"),
-          choice,
+          choice: finalChoice,
+          final_choice: finalChoice,
+          initial_choice: initialChoice,
+          first_choice: initialChoice,
+          initial_decision_time_s: initialDecisionTimeS,
+          submit_time_s: submitTimeS,
+          choice_changes: choiceChanges,
+          choice_history: choiceHistory,
           confidence,
           ui_lang: app.lang,
         }),
@@ -3369,7 +3462,7 @@
     app.busy = null;
     app.postState = null;
     app.justPosted = false;
-    app.decision = { round: null, choice: null, confidence: 50 };
+    app.decision = emptyDecision(null);
     app.lastRoundKey = null;
     app.locks = { round: false, rating: false, post: false };
     setPractice(false);

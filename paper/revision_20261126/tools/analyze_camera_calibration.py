@@ -19,6 +19,7 @@ import argparse
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 import hashlib
+import itertools
 import json
 import math
 from pathlib import Path
@@ -331,6 +332,106 @@ def summarize_paired(
     }
 
 
+def station_key(row: dict[str, Any]) -> str:
+    """Camera-station identifier `(session, elevation_band, distance_band)`.
+
+    The camera is placed once per station; both fixture offsets and all five
+    target rings (10 clicks in the balanced design) share that camera pose
+    neighbourhood, so clicks within a station are not independent.
+    """
+    return f"{row['_session']}_{row['_elev_tag']}_{row['_dist_tag']}"
+
+
+def exact_sign_flip_p(values: np.ndarray, max_exact: int = 20) -> dict[str, Any]:
+    """Two-sided sign-flip permutation p for H0: mean = 0 (exact if k <= max_exact)."""
+    arr = np.asarray(values, dtype=np.float64)
+    k = int(arr.size)
+    if k == 0:
+        return {"k": 0, "n_flips": 0, "p_two_sided": float("nan"), "exact": True}
+    obs = abs(float(np.mean(arr)))
+    if k <= max_exact:
+        signs = np.array(list(itertools.product((1.0, -1.0), repeat=k)), dtype=np.float64)
+        exact = True
+    else:  # pragma: no cover - not reached for the 12-station design
+        rng = np.random.default_rng(DEFAULT_SEED)
+        signs = rng.choice((1.0, -1.0), size=(200_000, k))
+        exact = False
+    flip_means = np.abs(signs @ arr) / k
+    n_extreme = int(np.sum(flip_means >= obs - 1e-12))
+    return {
+        "k": k,
+        "n_flips": int(signs.shape[0]),
+        "n_as_or_more_extreme": n_extreme,
+        "p_two_sided": float(n_extreme / signs.shape[0]),
+        "exact": exact,
+    }
+
+
+def summarize_station_clusters(
+    rows: list[dict[str, Any]],
+    seed: int = DEFAULT_SEED,
+    n_boot: int = DEFAULT_N_BOOT,
+) -> dict[str, Any]:
+    """Cluster-level analysis of `d_c` with the camera station as the independent unit."""
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        groups[station_key(r)].append(r)
+
+    stations: list[dict[str, Any]] = []
+    for key in sorted(groups.keys()):
+        items = groups[key]
+        d = np.array([abs(r["_e_planar_mm"]) - abs(r["_e_cylinder_mm"]) for r in items], dtype=np.float64)
+        stations.append(
+            {
+                "station": key,
+                "session": items[0]["_session"],
+                "elev_tag": items[0]["_elev_tag"],
+                "dist_tag": items[0]["_dist_tag"],
+                "n_clicks": int(len(items)),
+                "mean_elev_deg": float(np.mean([r["_elev_deg"] for r in items])),
+                "mean_dist_cm": float(np.mean([r["_dist_cm"] for r in items])),
+                "planar_mae_mm": float(np.mean([abs(r["_e_planar_mm"]) for r in items])),
+                "cylinder_mae_mm": float(np.mean([abs(r["_e_cylinder_mm"]) for r in items])),
+                "mean_d_c_mm": float(np.mean(d)),
+            }
+        )
+
+    d_station = np.array([s["mean_d_c_mm"] for s in stations], dtype=np.float64)
+    k = int(d_station.size)
+    out: dict[str, Any] = {
+        "unit": "camera station (session x elevation_band x distance_band)",
+        "n_stations": k,
+        "clicks_per_station": sorted({s["n_clicks"] for s in stations}),
+        "mean_d_station_mm": float(np.mean(d_station)) if k else float("nan"),
+        "median_d_station_mm": float(np.median(d_station)) if k else float("nan"),
+        "sd_d_station_mm": float(np.std(d_station, ddof=1)) if k > 1 else 0.0,
+        "ci95_bootstrap_stations_mm": bootstrap_mean_ci95(d_station, seed=seed, n_boot=n_boot),
+        "sign_flip": exact_sign_flip_p(d_station),
+        "stations_cyl_better": int(np.sum(d_station > 1e-12)),
+        "stations_planar_better": int(np.sum(d_station < -1e-12)),
+        "stations": stations,
+    }
+    if k > 1 and float(np.std(d_station, ddof=1)) > 0.0:
+        t_res = stats.ttest_1samp(d_station, popmean=0.0, alternative="two-sided")
+        out["station_t"] = float(t_res.statistic)
+        out["station_t_p"] = float(t_res.pvalue)
+        w_res = stats.wilcoxon(d_station, zero_method="wilcox", alternative="two-sided")
+        out["station_wilcoxon_W"] = float(w_res.statistic)
+        out["station_wilcoxon_p"] = float(w_res.pvalue)
+    by_session: dict[str, Any] = {}
+    for sess in EXPECTED_SESSIONS:
+        vals = np.array([s["mean_d_c_mm"] for s in stations if s["session"] == sess], dtype=np.float64)
+        if vals.size:
+            by_session[sess] = {
+                "n_stations": int(vals.size),
+                "mean_d_station_mm": float(np.mean(vals)),
+                "stations_cyl_better": int(np.sum(vals > 1e-12)),
+                "sign_flip": exact_sign_flip_p(vals),
+            }
+    out["by_session"] = by_session
+    return out
+
+
 def fit_ols(y: np.ndarray, x_cols: list[tuple[str, np.ndarray]]) -> dict[str, Any]:
     """Ordinary least squares with classical SE, t, two-sided p, R^2, adj R^2."""
     n = int(y.size)
@@ -477,6 +578,7 @@ def run_battery(
     rows: list[dict[str, Any]],
     *,
     include_ols: bool = False,
+    include_station: bool = False,
     seed: int = DEFAULT_SEED,
     n_boot: int = DEFAULT_N_BOOT,
 ) -> dict[str, Any]:
@@ -494,6 +596,9 @@ def run_battery(
         "paired": summarize_paired(ep, ec, seed=seed, n_boot=n_boot),
         "rq2": summarize_rq2(ep, ec, pnp, hold, offset_9mm=off9),
     }
+
+    if include_station:
+        result["station_cluster"] = summarize_station_clusters(rows, seed=seed, n_boot=n_boot)
 
     if include_ols:
         d = np.abs(ep) - np.abs(ec)
@@ -776,7 +881,9 @@ def run_opencv_undistortion_sensitivity(
             "description": description,
             "K": K_mat.tolist(),
             "dist_coeffs": [float(v) for v in dist_vec],
-            "overall_n120": run_battery(recomputed, include_ols=False, seed=seed, n_boot=n_boot),
+            "overall_n120": run_battery(
+                recomputed, include_ols=False, include_station=True, seed=seed, n_boot=n_boot
+            ),
             "nominal_0mm_n60": run_battery(
                 [x for x in recomputed if x["_offset_tag"] == "off0"],
                 include_ols=False,
@@ -800,7 +907,9 @@ def run_opencv_undistortion_sensitivity(
     # Include the deployed browser pipeline in the same structure for direct table comparison.
     out["variants"]["online_browser_pinhole"] = {
         "description": "Deployed real-time WebAR browser pipeline (fovy=45.1571 deg, cx=400, cy=300, 0 distortion, pure-JS LM)",
-        "overall_n120": run_battery(balanced_rows, include_ols=False, seed=seed, n_boot=n_boot),
+        "overall_n120": run_battery(
+            balanced_rows, include_ols=False, include_station=True, seed=seed, n_boot=n_boot
+        ),
         "nominal_0mm_n60": run_battery(
             [x for x in balanced_rows if x["_offset_tag"] == "off0"],
             include_ols=False,
@@ -993,7 +1102,7 @@ def make_publication_figure(
     ax_a.text(
         55.1,
         -1.95,
-        "±2.5 mm cliff",
+        "±2.5 mm margin",
         fontsize=6.9,
         color="#475569",
         va="bottom",
@@ -1071,7 +1180,7 @@ def make_publication_figure(
     c_lo = np.array([g["cylinder"]["mae_mm"] - g["cylinder"]["mae_ci95_mm"][0] for _, g in group_specs])
     c_hi = np.array([g["cylinder"]["mae_ci95_mm"][1] - g["cylinder"]["mae_mm"] for _, g in group_specs])
 
-    ax_b.axhline(CLIFF_MM, color="#64748B", linestyle="--", linewidth=0.9, label="2.5 mm cliff", zorder=1)
+    ax_b.axhline(CLIFF_MM, color="#64748B", linestyle="--", linewidth=0.9, label="2.5 mm margin scale", zorder=1)
     ax_b.axvline(2.61, color="#CBD5E1", linestyle="--", linewidth=0.95, zorder=1)
 
     ax_b.bar(
@@ -1104,8 +1213,28 @@ def make_publication_figure(
         xc = x_pos[i] + bar_w / 2
         top_p = p_maes[i] + p_hi[i]
         top_c = c_maes[i] + c_hi[i]
-        ax_b.text(xp, top_p + 0.16, f"{p_maes[i]:.2f}", ha="center", va="bottom", fontsize=6.8, color="#7C2D12")
-        ax_b.text(xc, top_c + 0.16, f"{c_maes[i]:.2f}", ha="center", va="bottom", fontsize=6.8, color="#0C4A6E")
+        ax_b.text(
+            xp,
+            top_p + 0.16,
+            f"{p_maes[i]:.2f}",
+            ha="center",
+            va="bottom",
+            fontsize=6.8,
+            color="#7C2D12",
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.4, "alpha": 0.85},
+            zorder=5,
+        )
+        ax_b.text(
+            xc,
+            top_c + 0.16,
+            f"{c_maes[i]:.2f}",
+            ha="center",
+            va="bottom",
+            fontsize=6.8,
+            color="#0C4A6E",
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.4, "alpha": 0.85},
+            zorder=5,
+        )
 
         # Wilcoxon significance bracket above the taller bar label
         wp = float(grp["paired"]["wilcoxon_p"])
@@ -1135,7 +1264,7 @@ def make_publication_figure(
     handles_b = [
         mpatches.Patch(facecolor=col_planar, edgecolor="#7C2D12", linewidth=0.5, label="Planar raycast"),
         mpatches.Patch(facecolor=col_cyl, edgecolor="#0C4A6E", linewidth=0.5, label="Cylinder-aware"),
-        mlines.Line2D([], [], color="#64748B", linestyle="--", linewidth=0.95, label="2.5 mm cliff"),
+        mlines.Line2D([], [], color="#64748B", linestyle="--", linewidth=0.95, label="2.5 mm margin scale"),
     ]
     ax_b.legend(
         handles=handles_b,
@@ -1275,7 +1404,7 @@ def make_publication_figure(
     ax_c.text(
         5.6,
         CLIFF_MM + 0.30,
-        "2.5 mm cliff",
+        "2.5 mm margin",
         fontsize=6.9,
         color="#475569",
         ha="center",
@@ -1346,7 +1475,7 @@ def build_markdown_summary(report: dict[str, Any]) -> str:
     )
     lines.append(
         f"- **Bootstrap settings**: `n_boot = {report['config']['n_boot']:,}`, "
-        f"fixed seed `{report['config']['seed']}`, cliff threshold `{CLIFF_MM:.1f} mm`, "
+        f"fixed seed `{report['config']['seed']}`, single-layout margin scale `{CLIFF_MM:.1f} mm` (Table S6), "
         f"low-PnP threshold `<= {LOW_PNP_PX:.1f} px`."
     )
     lines.append("")
@@ -1377,6 +1506,57 @@ def build_markdown_summary(report: dict[str, Any]) -> str:
             f"cyl>{pd['cyl_better']}, pl>{pd['planar_better']}, tie={pd['ties']} | "
             f"W={pd['wilcoxon_W']:.1f}, p={_fmt_p(pd['wilcoxon_p'])} | "
             f"t={pd['paired_t']:+.2f}, p={_fmt_p(pd['paired_t_p'])} |"
+        )
+    lines.append("")
+
+    # Table 1b: Camera-station cluster analysis (12 independent camera placements)
+    sc = bal["station_cluster"]
+    sf = sc["sign_flip"]
+    lines.append("## 1b. Camera-Station Cluster Analysis (`d_c` aggregated per `(session, elevation_band, distance_band)`)")
+    lines.append("")
+    lines.append(
+        f"- **Primary balanced**: `n = {sc['n_stations']}` stations × {sc['clicks_per_station']} clicks; "
+        f"mean `d_station = {sc['mean_d_station_mm']:+.2f} mm` "
+        f"(station bootstrap 95% CI {_fmt_ci_signed(sc['ci95_bootstrap_stations_mm'])}, median {sc['median_d_station_mm']:+.2f}, "
+        f"SD {sc['sd_d_station_mm']:.2f}); exact two-sided sign-flip `p = {sf['p_two_sided']:.4f}` "
+        f"({sf['n_as_or_more_extreme']}/{sf['n_flips']} flips); station t = {sc.get('station_t', float('nan')):+.2f} "
+        f"(p = {_fmt_p(sc.get('station_t_p'))}); station Wilcoxon p = {_fmt_p(sc.get('station_wilcoxon_p'))}; "
+        f"cylinder better at {sc['stations_cyl_better']}/{sc['n_stations']} stations."
+    )
+    for sess, sv in sc["by_session"].items():
+        lines.append(
+            f"- **{sess}**: {sv['n_stations']} stations, mean `d_station = {sv['mean_d_station_mm']:+.2f} mm`, "
+            f"cylinder better at {sv['stations_cyl_better']}/{sv['n_stations']} (exact sign-flip p = {sv['sign_flip']['p_two_sided']:.4f})."
+        )
+    rsc = raw["station_cluster"]
+    lines.append(
+        f"- **Raw sensitivity (`N = {raw['n']}`)**: {rsc['n_stations']} stations ({rsc['clicks_per_station']} clicks), "
+        f"mean `d_station = {rsc['mean_d_station_mm']:+.2f} mm`, exact sign-flip `p = {rsc['sign_flip']['p_two_sided']:.4f}`."
+    )
+    sens_v = report.get("opencv_undistortion_sensitivity", {}).get("variants", {})
+    for vkey, vdata in sens_v.items():
+        vsc = vdata.get("overall_n120", {}).get("station_cluster")
+        if not vsc:
+            continue
+        sess_txt = ", ".join(
+            f"{s} {v['mean_d_station_mm']:+.2f}" for s, v in vsc["by_session"].items()
+        )
+        lines.append(
+            f"- **`{vkey}`**: mean `d_station = {vsc['mean_d_station_mm']:+.2f} mm` "
+            f"{_fmt_ci_signed(vsc['ci95_bootstrap_stations_mm'])}, exact sign-flip `p = {vsc['sign_flip']['p_two_sided']:.4f}`, "
+            f"cyl better {vsc['stations_cyl_better']}/{vsc['n_stations']} (session means: {sess_txt})."
+        )
+    lines.append(
+        "- **Interpretation**: the click-level Wilcoxon/t tests treat 120 clicks as independent; the 10 clicks per "
+        "camera station share one camera placement, so the station-level test is the conservative inference unit."
+    )
+    lines.append("")
+    lines.append("| Station | Clicks | Mean elev (°) | Mean dist (cm) | Planar MAE | Cyl MAE | Mean `d_c` (mm) |")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|")
+    for st in sc["stations"]:
+        lines.append(
+            f"| `{st['station']}` | {st['n_clicks']} | {st['mean_elev_deg']:.1f} | {st['mean_dist_cm']:.1f} | "
+            f"{st['planar_mae_mm']:.2f} | {st['cylinder_mae_mm']:.2f} | {st['mean_d_c_mm']:+.2f} |"
         )
     lines.append("")
 
@@ -1543,14 +1723,14 @@ def run_analysis(args: argparse.Namespace) -> dict[str, Any]:
     attempted = raw_n + fail_n
 
     primary_overall = run_battery(
-        balanced_rows, include_ols=True, seed=args.seed, n_boot=args.n_boot
+        balanced_rows, include_ols=True, include_station=True, seed=args.seed, n_boot=args.n_boot
     )
     primary_overall["subsets"] = run_all_subsets(
         balanced_rows, seed=args.seed, n_boot=args.n_boot
     )
 
     raw_overall = run_battery(
-        raw_enriched, include_ols=True, seed=args.seed, n_boot=args.n_boot
+        raw_enriched, include_ols=True, include_station=True, seed=args.seed, n_boot=args.n_boot
     )
     raw_overall["subsets"] = run_all_subsets(
         raw_enriched, seed=args.seed, n_boot=args.n_boot
@@ -1571,6 +1751,8 @@ def run_analysis(args: argparse.Namespace) -> dict[str, Any]:
             "seed": int(args.seed),
             "n_boot": int(args.n_boot),
             "cliff_mm": CLIFF_MM,
+            "margin_scale_mm": CLIFF_MM,
+            "margin_scale_note": "2.5 mm observed single-layout margin scale (nearest fail gap in the Table S6 grasp-height sweep); a reporting scale, not a validated decision threshold",
             "low_pnp_px": LOW_PNP_PX,
             "tube_radius_mm": TUBE_RADIUS_MM,
             "elevation_band_thresholds_deg": {"low_lt": 29.0, "mid_range": [29.0, 43.0], "high_gt": 43.0},
@@ -1663,6 +1845,13 @@ def main() -> None:
         f"Paired d={pr['mean_mm']:+.2f} (W={pr['wilcoxon_W']:.1f}, p={pr['wilcoxon_p']:.3e}) | "
         f"RQ2 holdout<=2px: {rq['danger_zone']['holdout_le_2px_cyl_gt_2p5mm']}/{rq['danger_zone']['holdout_le_2px_n']} cyl, "
         f"{rq['danger_zone']['holdout_le_2px_planar_gt_2p5mm']}/{rq['danger_zone']['holdout_le_2px_n']} planar >2.5mm"
+    )
+    sc = bal["station_cluster"]
+    print(
+        f"Station clusters: n={sc['n_stations']} mean d_station={sc['mean_d_station_mm']:+.4f} "
+        f"CI={sc['ci95_bootstrap_stations_mm']} exact sign-flip p={sc['sign_flip']['p_two_sided']:.4f} "
+        f"({sc['sign_flip']['n_as_or_more_extreme']}/{sc['sign_flip']['n_flips']}) | "
+        + ", ".join(f"{s}={v['mean_d_station_mm']:+.4f}" for s, v in sc["by_session"].items())
     )
 
 

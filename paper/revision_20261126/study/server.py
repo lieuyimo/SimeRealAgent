@@ -13,7 +13,7 @@ import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from hri_study import StudySession
+from hri_study import ACTIONS, StudySession
 
 ROUTES = {
     "/api/status": "status",
@@ -64,8 +64,15 @@ class Handler(SimpleHTTPRequestHandler):
             req = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(req, dict):
                 raise ValueError("JSON object required.")
-            action = ROUTES[path]
-            req = {**req, "action": action}
+            route_action = ROUTES[path]
+            if (
+                route_action == "choose"
+                and "final_choice" not in req
+                and "choice" not in req
+                and req.get("action") in ACTIONS
+            ):
+                req = {**req, "final_choice": req["action"]}
+            req = {**req, "action": route_action}
             payload = self.session.advance(req)
             self._json(200, payload)
         except ValueError as exc:
