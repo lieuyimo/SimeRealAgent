@@ -112,10 +112,12 @@ Frozen Policy Arm & \shortstack{1st-Action Acc.\\(Pooled /36)} & \shortstack{\te
 \texttt{simple\_rule} (Stage~II/III) & 23/36 (63.9\%) & 11/12 & \textbf{12/12} & 0/12 & 12/24 (50.0\%) & \textbf{30/36} (83.3\%) & 17/36 (47.2\%) & 0 (0) \\
 \textbf{\texttt{full\_policy} (live \texttt{Qwen3-8B})} & \textbf{30/36 (83.3\%)} & 11/12 & \textbf{12/12} & \textbf{7/12} & 5/24 (20.8\%) & \textbf{30/36} (83.3\%) & \textbf{20/36 (55.6\%)} & 36 (0) \\
 \bottomrule
-\multicolumn{9}{@{}l}{\scriptsize $^\dagger$\texttt{fixed\_repick} incurs $0/24$ false realignments trivially because it never realigns, causing $10/12$ failures on \texttt{true\_drift} ($2/12$ completion).} \\
-\multicolumn{9}{@{}l}{\scriptsize $^\ddagger$In \texttt{false\_alarm}, $7/12$ layouts (300, 303, 305, 306, 307, 310, 311) grasped the tube and hit the $192\text{ mm}$ barrier (\texttt{full\_policy}: $7/7$ \texttt{PHYSICAL\_REFINE}, $7/7$ completion); the other $5/12$ (301, 302, 304, 308, 309) failed at \texttt{grasp} ($0.0\text{ N}$ air-grasp, $21.6$--$87.3\text{ mm}$ \texttt{APPROACH\_Z\_ERR\_HIGH}), never reaching the barrier.}
 \end{tabular}%
 }
+\vspace{3pt}
+\parbox{\textwidth}{\scriptsize
+$^\dagger$\texttt{fixed\_repick} incurs $0/24$ false realignments trivially because it never realigns, causing $10/12$ failures on \texttt{true\_drift} ($2/12$ completion).\\
+$^\ddagger$In \texttt{false\_alarm}, $7/12$ layouts (300, 303, 305, 306, 307, 310, 311) grasped the tube and hit the $192\text{ mm}$ barrier (\texttt{full\_policy}: $7/7$ \texttt{PHYSICAL\_REFINE}, $7/7$ completion); the other $5/12$ (301, 302, 304, 308, 309) failed at \texttt{grasp} ($0.0\text{ N}$ air-grasp, $21.6$--$87.3\text{ mm}$ \texttt{APPROACH\_Z\_ERR\_HIGH}), never reaching the barrier.}
 \end{scaledtable}
 
 \begin{figure}[t]
