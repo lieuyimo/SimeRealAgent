@@ -39,12 +39,17 @@ os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib_cfg")
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SRC_DIR = REPO_ROOT / "src"
 AUTOBIO_DIR = REPO_ROOT / "third_party" / "AutoBio" / "autobio"
-DEFAULT_OUT_DIR = Path(__file__).resolve().parent / "web" / "stimuli"
+STUDY_DIR = Path(__file__).resolve().parent
+DEFAULT_OUT_DIR = STUDY_DIR / "web" / "stimuli"
 
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 if str(AUTOBIO_DIR) not in sys.path:
     sys.path.insert(0, str(AUTOBIO_DIR))
+if str(STUDY_DIR) not in sys.path:
+    sys.path.insert(0, str(STUDY_DIR))
+
+from hri_study import variant_spec_for  # noqa: E402
 
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 from webar_bbo.autobio_evaluator import (  # noqa: E402
@@ -171,6 +176,8 @@ class StimulusSpec:
     practice: bool
     true_height_mm: float
     displayed_height_mm: float
+    drift_mm: float
+    grip_cue: str
     source_slot: tuple[int, int]
     target_slot: tuple[int, int]
     cam_azim_deg: float
@@ -187,29 +194,32 @@ def build_stimulus_specs(
     p1_scenario: str = "S1",
     p2_scenario: str = "S3",
 ) -> list[StimulusSpec]:
-    """Build deterministic specs for all 20 study stimuli (18 scored + 2 practice)."""
-    heights = {
-        "S1": (76.0, 102.0),
-        "S2": (60.0, 60.0),
-        "S3": (76.0, 76.0),
-    }
+    """Build deterministic specs for all 20 study stimuli (18 scored + 2 practice).
+
+    Pulls per-variant ``true_height_mm``, ``displayed_height_mm``, ``drift_mm``, and
+    ``grip_cue`` directly from ``hri_study.variant_spec_for`` so rendered visuals match
+    the matched displayed-height counter-pairs 1:1.
+    """
     specs: list[StimulusSpec] = []
 
     for scen in ("S1", "S2", "S3"):
-        true_mm, disp_mm = heights[scen]
         jit = SCENARIO_JITTER[scen]
         for lay in VARIANT_LAYOUTS:
             vidx = int(lay["variant_idx"])
+            vid = f"{scen}_v{vidx}"
+            vspec = variant_spec_for(scen, vid, practice=False)
             ad = lay["arm_delta"]
             specs.append(
                 StimulusSpec(
-                    stimulus_id=f"{scen}_v{vidx}",
-                    filename=f"{scen}_v{vidx}.png",
+                    stimulus_id=vid,
+                    filename=f"{vid}.png",
                     scenario=scen,
                     variant_idx=vidx,
                     practice=False,
-                    true_height_mm=true_mm,
-                    displayed_height_mm=disp_mm,
+                    true_height_mm=float(vspec["true_height_mm"]),
+                    displayed_height_mm=float(vspec["displayed_height_mm"]),
+                    drift_mm=float(vspec["drift_mm"]),
+                    grip_cue=str(vspec.get("grip_cue", "normal")),
                     source_slot=tuple(lay["source_slot"]),
                     target_slot=tuple(lay["target_slot"]),
                     cam_azim_deg=float(lay["cam_azim_deg"]) + jit["azim"],
@@ -224,8 +234,8 @@ def build_stimulus_specs(
             )
 
     # Practice scenes P1 and P2 use dedicated rack slots and camera angles distinct from S1..S3.
-    p1_true, p1_disp = heights[p1_scenario]
-    p2_true, p2_disp = heights[p2_scenario]
+    p1_vspec = variant_spec_for(p1_scenario, "P1", practice=True)
+    p2_vspec = variant_spec_for(p2_scenario, "P2", practice=True)
     specs.append(
         StimulusSpec(
             stimulus_id="P1",
@@ -233,8 +243,10 @@ def build_stimulus_specs(
             scenario=p1_scenario,
             variant_idx=None,
             practice=True,
-            true_height_mm=p1_true,
-            displayed_height_mm=p1_disp,
+            true_height_mm=float(p1_vspec["true_height_mm"]),
+            displayed_height_mm=float(p1_vspec["displayed_height_mm"]),
+            drift_mm=float(p1_vspec["drift_mm"]),
+            grip_cue=str(p1_vspec.get("grip_cue", "normal")),
             source_slot=(0, 3),  # (0.318, -0.236)
             target_slot=(0, 1),  # (0.318,  0.236)
             cam_azim_deg=-18.5,
@@ -254,8 +266,10 @@ def build_stimulus_specs(
             scenario=p2_scenario,
             variant_idx=None,
             practice=True,
-            true_height_mm=p2_true,
-            displayed_height_mm=p2_disp,
+            true_height_mm=float(p2_vspec["true_height_mm"]),
+            displayed_height_mm=float(p2_vspec["displayed_height_mm"]),
+            drift_mm=float(p2_vspec["drift_mm"]),
+            grip_cue=str(p2_vspec.get("grip_cue", "normal")),
             source_slot=(1, 3),  # (0.282, -0.236)
             target_slot=(1, 1),  # (0.282,  0.236)
             cam_azim_deg=-16.0,
@@ -367,6 +381,34 @@ def _draw_ar_crosshair(
         (0, arm_in, 0, arm_out),
     ):
         draw.line((u + dx0, v + dy0, u + dx1, v + dy1), fill=cyan, width=w_fg)
+
+
+def _draw_narrow_grip_brackets(
+    draw: ImageDraw.ImageDraw,
+    u: float,
+    v: float,
+    *,
+    scale: float = 1.0,
+) -> None:
+    """Draw purely geometric pinched gripper-jaw span brackets (no text/labels)."""
+    half_gap = 8.5 * scale   # Deliberately narrower than the 50 mL tube outer diameter (~28 px in inset)
+    half_h = 16.0 * scale
+    chev = 5.5 * scale
+    halo = (10, 18, 30, 235)
+    amber = (251, 191, 36, 255)
+    w_halo = max(4, int(round(4.4 * scale)))
+    w_fg = max(2, int(round(2.4 * scale)))
+
+    for side in (-1.0, 1.0):
+        x_bar = u + side * half_gap
+        # Vertical jaw-pad bar
+        draw.line((x_bar, v - half_h, x_bar, v + half_h), fill=halo, width=w_halo)
+        draw.line((x_bar, v - half_h, x_bar, v + half_h), fill=amber, width=w_fg)
+        # Inward pinch chevron pointing toward barrel center
+        tip_x = x_bar - side * 2.0 * scale
+        tail_x = x_bar + side * chev
+        draw.line((tail_x, v - 5.0 * scale, tip_x, v, tail_x, v + 5.0 * scale), fill=halo, width=w_halo)
+        draw.line((tail_x, v - 5.0 * scale, tip_x, v, tail_x, v + 5.0 * scale), fill=amber, width=w_fg)
 
 
 def _draw_height_pill(
@@ -666,6 +708,8 @@ def compose_stimulus_image(
 
     if in_disp_px is not None:
         _draw_ar_crosshair(idraw, in_disp_px[0], in_disp_px[1], scale=1.08)
+        if spec.grip_cue == "narrow":
+            _draw_narrow_grip_brackets(idraw, in_disp_px[0], in_disp_px[1], scale=1.05)
         _draw_height_pill(
             idraw,
             in_disp_px[0] + 24.0,
@@ -938,6 +982,9 @@ def render_all_stimuli(
                         "variant_idx": spec.variant_idx,
                         "practice": spec.practice,
                         "displayed_height_mm": spec.displayed_height_mm,
+                        "true_height_mm": spec.true_height_mm,
+                        "drift_mm": spec.drift_mm,
+                        "grip_cue": spec.grip_cue,
                         "source_slot": list(spec.source_slot),
                         "target_slot": list(spec.target_slot),
                         "source_pos_m": [round(v, 5) for v in tube_base],

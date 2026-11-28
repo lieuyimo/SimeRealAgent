@@ -77,17 +77,37 @@ try:
     pid = "P000"
     status = post("/api/status", {"participant": pid})
     assert_no_leakage(status)
+    assert status["state"] == "ready" and status["started"] is False
     assert status["n_rounds"] == 14 and status["n_scored"] == 12 and status["n_practice"] == 2
-    assert status["stimulus_url"] == stimulus_url_for_vignette("P1")
-    assert status["scene"]["feedback"] and status["scene"]["feedback_zh"]
+    for hidden_key in ("stimulus_url", "scene", "feedback", "feedback_zh", "displayed_height_mm", "failure_stage", "pnp_px", "panel"):
+        assert hidden_key not in status, f"Pre-start /api/status leaked {hidden_key!r}: {status}"
 
-    # Direct /stimuli/* access must be blocked with HTTP 404.
-    try:
-        urllib.request.urlopen(f"http://127.0.0.1:{port}/stimuli/S1_v1.png")
-        raise AssertionError("Expected HTTP 404 for direct /stimuli/S1_v1.png")
-    except urllib.error.HTTPError as err:
-        assert err.code == 404, err.code
-        err.close()
+    # Direct, URL-encoded, and dot-segment /stimuli/* access must ALL return HTTP 404.
+    for blocked in (
+        "/stimuli/S1_v1.png",
+        "/stimuli/manifest.json",
+        "/%73timuli/S1_v1.png",
+        "/%73timuli/manifest.json",
+        "/./stimuli/S1_v1.png",
+        "/stimuli%2fS1_v1.png",
+    ):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}{blocked}")
+            raise AssertionError(f"Expected HTTP 404 for {blocked}")
+        except urllib.error.HTTPError as err:
+            assert err.code == 404, (blocked, err.code)
+            err.close()
+
+    # Verify matched displayed-height counter-pairs & height-only ceiling <= 8/12 across all 4 sequences.
+    for seq_idx in range(4):
+        seq_scored = [r for r in assignment(f"P{seq_idx:03d}") if r["scored"]]
+        by_h = {}
+        for r in seq_scored:
+            by_h.setdefault(float(r["displayed_height_mm"]), []).append(r["correct_action"])
+        assert set(by_h.keys()) == {60.0, 76.0, 102.0}, (seq_idx, by_h)
+        assert all(len(set(acts)) == 2 for acts in by_h.values()), (seq_idx, by_h)
+        max_h_acc = sum(max(acts.count(a) for a in set(acts)) for acts in by_h.values())
+        assert max_h_acc <= 8, (seq_idx, max_h_acc)
 
     # Reject invalid ui_lang with HTTP 400.
     bad_req = urllib.request.Request(

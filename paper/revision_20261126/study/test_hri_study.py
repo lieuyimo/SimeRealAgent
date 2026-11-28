@@ -27,12 +27,25 @@ from hri_study import (
     SEQUENCES,
     STIMULUS_TOKEN_MAP,
     TLX_ITEMS,
+    VARIANT_SPECS,
     StudySession,
     assignment,
     public_round,
     resolve_stimulus_token,
     stimulus_url_for_vignette,
+    variant_spec_for,
 )
+
+PRE_START_WITHHELD_KEYS = {
+    "stimulus_url",
+    "scene",
+    "feedback",
+    "feedback_zh",
+    "displayed_height_mm",
+    "failure_stage",
+    "pnp_px",
+    "panel",
+}
 
 FORBIDDEN_PAYLOAD_KEYS = {
     "scenario",
@@ -188,6 +201,49 @@ class AssignmentTest(unittest.TestCase):
                 n_conc = sum(r["delta_concordance"] == "concordant" for r in blk)
                 self.assertIn(n_conc, (1, 2), msg=(pid, b))
 
+    def test_matched_height_counter_pairs_and_height_only_ceiling(self):
+        # 1. Across the 18-variant scored pool, every displayed height {60, 76, 102} maps to 2 opposite Oracle actions.
+        pool_height_actions: dict[float, set[str]] = {}
+        for scen in SCENARIOS:
+            for v_idx in range(6):
+                vspec = variant_spec_for(scen, f"{scen}_v{v_idx}", practice=False)
+                h = float(vspec["displayed_height_mm"])
+                pool_height_actions.setdefault(h, set()).add(CORRECT[scen])
+        self.assertEqual(set(pool_height_actions.keys()), {60.0, 76.0, 102.0})
+        for h, acts in pool_height_actions.items():
+            self.assertEqual(len(acts), 2, msg=f"Height {h} mm must map to 2 opposite Oracle actions, got {acts}")
+        self.assertEqual(pool_height_actions[60.0], {"REALIGN", "REPICK"})
+        self.assertEqual(pool_height_actions[76.0], {"REPICK", "CONTINUE"})
+        self.assertEqual(pool_height_actions[102.0], {"REALIGN", "REPICK"})
+
+        # 2. Across all 4 counterbalancing sequences (16 participants), verify:
+        #    - Every participant gets BOTH 102 mm and 60 mm S1 rounds in BOTH C1 and C2;
+        #    - Every displayed height {60, 76, 102} maps to 2 opposite Oracle actions per participant;
+        #    - Best possible omniscient height-only classifier scores strictly <= 8/12 (< 100%).
+        for num in range(16):
+            pid = f"P{num:03d}"
+            scored = [r for r in assignment(pid) if r["scored"]]
+            for cond in CONDITIONS:
+                s1_heights = {
+                    float(r["displayed_height_mm"])
+                    for r in scored
+                    if r["scenario"] == "S1" and r["condition"] == cond
+                }
+                self.assertEqual(s1_heights, {60.0, 102.0}, msg=(pid, cond))
+
+            by_h: dict[float, list[str]] = {}
+            for r in scored:
+                h = float(r["displayed_height_mm"])
+                by_h.setdefault(h, []).append(r["correct_action"])
+            self.assertEqual(set(by_h.keys()), {60.0, 76.0, 102.0}, msg=pid)
+            for h, acts in by_h.items():
+                self.assertEqual(len(set(acts)), 2, msg=(pid, h, acts))
+
+            # Omniscient height-only classifier picks the majority action for each displayed height.
+            best_height_only = sum(max(acts.count(a) for a in set(acts)) for acts in by_h.values())
+            self.assertLessEqual(best_height_only, 8, msg=f"{pid} height-only accuracy {best_height_only}/12 > 8/12")
+            self.assertLess(best_height_only, 12, msg=pid)
+
     def test_bad_code(self):
         with self.assertRaises(ValueError):
             assignment("X1")
@@ -227,8 +283,11 @@ class OracleTest(unittest.TestCase):
             "正确答案",
         )
         for scen, spec in SCENARIO_SPECS.items():
-            en_texts = (spec["feedback"], spec["panel"]["notes"])
-            zh_texts = (spec["feedback_zh"], spec["panel"]["notes_zh"])
+            en_texts = [spec["feedback"], spec["panel"]["notes"]]
+            zh_texts = [spec["feedback_zh"], spec["panel"]["notes_zh"]]
+            for vspec in VARIANT_SPECS[scen].values():
+                en_texts.extend([vspec["feedback"], vspec["notes"]])
+                zh_texts.extend([vspec["feedback_zh"], vspec["notes_zh"]])
             for text in en_texts:
                 self.assertTrue(text.strip(), msg=f"empty EN text for {scen}")
                 upper = text.upper()
@@ -291,13 +350,29 @@ class OracleTest(unittest.TestCase):
             {"REALIGN": 0.18, "REPICK": -0.05},
         )
 
-    def test_public_payload_no_key(self):
+    def test_public_payload_no_key_and_pre_start_blinding(self):
         rounds = assignment("P000")
         for spec in rounds:
-            payload = public_round(spec)
+            # Pre-start (ready) payload must withhold all stimulus/feedback/height/panel content.
+            ready_payload = public_round(spec, started=False)
+            _assert_no_leakage(self, ready_payload)
+            self.assertFalse(ready_payload["started"])
+            self.assertEqual(ready_payload["round_index"], spec["round"])
+            self.assertEqual(ready_payload["total_rounds"], 14)
+            self.assertEqual(ready_payload["is_practice"], spec["practice"])
+            self.assertEqual(ready_payload["condition"], spec["condition"])
+            self.assertIn("time_limit_s", ready_payload)
+            self.assertIn("awaiting_block_rating", ready_payload)
+            for key in PRE_START_WITHHELD_KEYS:
+                self.assertNotIn(key, ready_payload, msg=f"Pre-start leaked {key!r}")
+
+            # Started (active) payload reveals opaque stimulus URL, variant-accurate height/feedback, and C2 panel.
+            payload = public_round(spec, started=True)
             _assert_no_leakage(self, payload)
+            self.assertTrue(payload["started"])
             self.assertEqual(payload["stimulus_url"], spec["stimulus_url"])
             self.assertEqual(payload["scene"]["stimulus_url"], spec["stimulus_url"])
+            self.assertEqual(payload["scene"]["displayed_height_mm"], spec["displayed_height_mm"])
             self.assertRegex(payload["stimulus_url"], r"^/api/stimulus/[0-9a-f]{12}\.png$")
             self.assertIn("feedback", payload["scene"])
             self.assertIn("feedback_zh", payload["scene"])
@@ -305,6 +380,7 @@ class OracleTest(unittest.TestCase):
                 self.assertIsNone(payload["panel"])
             else:
                 self.assertIsNotNone(payload["panel"])
+                self.assertEqual(payload["panel"]["height_mm"], spec["displayed_height_mm"])
                 self.assertIn("cf", payload["panel"])
                 self.assertEqual(
                     payload["panel"]["cf"],
@@ -354,9 +430,11 @@ class SessionTest(unittest.TestCase):
             "request_id": "req-choose-1",
         })
         self.assertEqual(st["state"], "ready")
+        self.assertFalse(st["started"])
         self.assertEqual(st["round"], 2)
         self.assertEqual(st["n_completed"], 1)
-        self.assertEqual(st["stimulus_url"], stimulus_url_for_vignette("P2"))
+        for key in PRE_START_WITHHELD_KEYS:
+            self.assertNotIn(key, st, msg=f"Ready status leaked {key!r}")
         _assert_no_leakage(self, st)
         self.assertIsNotNone(st["last_round_summary"])
         self.assertTrue(st["last_round_summary"]["recorded"])
@@ -857,29 +935,58 @@ class ServerStaticTest(unittest.TestCase):
                 self.assertEqual(ctx_unknown.exception.code, 404)
                 ctx_unknown.exception.close()
 
-                # 3. Direct /stimuli/* paths and directory listing are strictly blocked (404).
-                for blocked in ("/stimuli/S1_v1.png", "/stimuli/S1_v0.png", "/stimuli/P1.png", "/stimuli/", "/stimuli"):
+                # 3. Direct, URL-encoded, and dot-segment /stimuli/* paths are strictly blocked (404).
+                blocked_paths = (
+                    "/stimuli/S1_v1.png",
+                    "/stimuli/S1_v0.png",
+                    "/stimuli/P1.png",
+                    "/stimuli/manifest.json",
+                    "/stimuli/",
+                    "/stimuli",
+                    "/%73timuli/S1_v1.png",
+                    "/%73timuli/manifest.json",
+                    "/%53timuli/S1_v1.png",
+                    "/./stimuli/S1_v1.png",
+                    "/stimuli%2fS1_v1.png",
+                    "/foo/../stimuli/S1_v1.png",
+                )
+                for blocked in blocked_paths:
                     with self.assertRaises(urllib.error.HTTPError, msg=blocked) as ctx_blk:
                         urllib.request.urlopen(f"http://127.0.0.1:{port}{blocked}")
                     self.assertEqual(ctx_blk.exception.code, 404, msg=blocked)
                     ctx_blk.exception.close()
 
-                # 4. /api/status and /api/start JSON responses contain zero leaked keys or tokens.
-                for path, body in (
-                    ("/api/status", {"participant": "P000"}),
-                    ("/api/start", {"participant": "P000", "round": 1, "ui_lang": "zh", "request_id": "req-leak-1"}),
-                ):
-                    req_ok = urllib.request.Request(
-                        f"http://127.0.0.1:{port}{path}",
-                        data=json.dumps(body).encode("utf-8"),
-                        headers={"Content-Type": "application/json"},
-                        method="POST",
-                    )
-                    with urllib.request.urlopen(req_ok) as resp:
-                        self.assertEqual(resp.status, 200)
-                        payload = json.loads(resp.read().decode("utf-8"))
-                    _assert_no_leakage(self, payload)
-                    self.assertRegex(payload["stimulus_url"], r"^/api/stimulus/[0-9a-f]{12}\.png$")
+                # 4. Pre-start /api/status hides stimulus/feedback/height/panel; /api/start reveals them cleanly.
+                req_status = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/status",
+                    data=json.dumps({"participant": "P000"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_status) as resp:
+                    self.assertEqual(resp.status, 200)
+                    st_ready = json.loads(resp.read().decode("utf-8"))
+                _assert_no_leakage(self, st_ready)
+                self.assertEqual(st_ready["state"], "ready")
+                self.assertFalse(st_ready["started"])
+                for key in PRE_START_WITHHELD_KEYS:
+                    self.assertNotIn(key, st_ready, msg=f"Pre-start /api/status leaked {key!r}")
+
+                req_start = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/start",
+                    data=json.dumps(
+                        {"participant": "P000", "round": 1, "ui_lang": "zh", "request_id": "req-leak-1"}
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_start) as resp:
+                    self.assertEqual(resp.status, 200)
+                    st_active = json.loads(resp.read().decode("utf-8"))
+                _assert_no_leakage(self, st_active)
+                self.assertEqual(st_active["state"], "active")
+                self.assertTrue(st_active["started"])
+                self.assertRegex(st_active["stimulus_url"], r"^/api/stimulus/[0-9a-f]{12}\.png$")
 
                 # 5. Invalid ui_lang still returns HTTP 400.
                 req = urllib.request.Request(

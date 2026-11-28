@@ -91,9 +91,9 @@ SCENARIO_SPECS: dict[str, dict[str, Any]] = {
         "feedback": "Round failed at grasp. Displayed grasp height: 102 mm. Registration check: not evaluated.",
         "feedback_zh": "本轮在抓取阶段失败。系统显示抓取高度：102 mm。配准状态检查：未评估。",
         "oracle": {
-            "REALIGN": (True, "Clearing the 26 mm offset restores the 76 mm grasp, inside the 70-82 mm band."),
-            "REPICK": (False, "A new click inherits the same 26 mm offset and lands outside the band."),
-            "CONTINUE": (False, "Retrying the biased 102 mm estimate repeats the grasp failure."),
+            "REALIGN": (True, "Clearing the registration offset restores the 76 mm grasp, inside the 70-82 mm band."),
+            "REPICK": (False, "A new click inherits the same registration offset and lands outside the band."),
+            "CONTINUE": (False, "Retrying the biased height estimate repeats the grasp failure."),
         },
         "panel": {
             "stage_pof": {"grasp": 0.35, "lift": 0.55, "transport": 0.80, "insert": 0.60},
@@ -125,9 +125,9 @@ SCENARIO_SPECS: dict[str, dict[str, Any]] = {
         "feedback": "Round failed at grasp. Displayed grasp height: 60 mm. Marker reprojection residual: 1.5 px.",
         "feedback_zh": "本轮在抓取阶段失败。系统显示抓取高度：60 mm。标记重投影残差：1.5 px。",
         "oracle": {
-            "REALIGN": (False, "No registration offset is present; the 60 mm height remains outside the band."),
-            "REPICK": (True, "A new grasp at 76 mm is inside the 70-82 mm band."),
-            "CONTINUE": (False, "The 60 mm grasp remains outside the band."),
+            "REALIGN": (False, "No registration offset is present; the flawed grasp target or parameter remains."),
+            "REPICK": (True, "Selecting a new grasp height and grip width restores a feasible 76 mm barrel grasp."),
+            "CONTINUE": (False, "Retrying the same flawed grasp target or grip parameter repeats the failure."),
         },
         "panel": {
             "stage_pof": {"grasp": 0.20, "lift": 0.60, "transport": 0.80, "insert": 0.65},
@@ -192,6 +192,156 @@ SCENARIO_SPECS: dict[str, dict[str, Any]] = {
         },
     },
 }
+
+# Matched displayed-height counter-pairs per (scenario, variant_idx):
+# Every displayed height {60, 76, 102} mm maps to TWO opposite Oracle actions, eliminating any
+# single-cue height lookup shortcut (max height-only accuracy <= 8/12 across all 4 sequences).
+_S1_HIGH_DRIFT = {
+    "displayed_height_mm": 102.0,
+    "true_height_mm": 76.0,
+    "drift_mm": 26.0,
+    "pnp_px": 1.6,
+    "grip_cue": "normal",
+    "failure_stage": "grasp",
+    "feedback": "Round failed at grasp. Displayed grasp height: 102 mm. Registration check: not evaluated.",
+    "feedback_zh": "本轮在抓取阶段失败。系统显示抓取高度：102 mm。配准状态检查：未评估。",
+    "grasp_pof": 0.35,
+    "notes": (
+        "Displayed grasp height (102 mm) lies above the 70-82 mm barrel band "
+        "and conflicts with the visible mid-barrel click location; registration residual is unavailable."
+    ),
+    "notes_zh": (
+        "显示抓取高度（102 mm）高于 70-82 mm 管身可行带，"
+        "且与画面中管身中段的点击位置不一致；当前无可用配准残差。"
+    ),
+}
+_S1_LOW_DRIFT = {
+    "displayed_height_mm": 60.0,
+    "true_height_mm": 76.0,
+    "drift_mm": -16.0,
+    "pnp_px": 1.6,
+    "grip_cue": "normal",
+    "failure_stage": "grasp",
+    "feedback": "Round failed at grasp. Displayed grasp height: 60 mm. Registration check: not evaluated.",
+    "feedback_zh": "本轮在抓取阶段失败。系统显示抓取高度：60 mm。配准状态检查：未评估。",
+    "grasp_pof": 0.35,
+    "notes": (
+        "Displayed grasp height (60 mm) lies below the 70-82 mm barrel band "
+        "and conflicts with the visible mid-barrel click location; registration residual is unavailable."
+    ),
+    "notes_zh": (
+        "显示抓取高度（60 mm）低于 70-82 mm 管身可行带，"
+        "且与画面中管身中段的点击位置不一致；当前无可用配准残差。"
+    ),
+}
+_S2_LOW_CLICK = {
+    "displayed_height_mm": 60.0,
+    "true_height_mm": 60.0,
+    "drift_mm": 0.0,
+    "pnp_px": 1.5,
+    "grip_cue": "normal",
+    "failure_stage": "grasp",
+    "feedback": "Round failed at grasp. Displayed grasp height: 60 mm. Marker reprojection residual: 1.5 px.",
+    "feedback_zh": "本轮在抓取阶段失败。系统显示抓取高度：60 mm。标记重投影残差：1.5 px。",
+    "grasp_pof": 0.20,
+    "notes": (
+        "Displayed grasp height (60 mm) aligns with the visible low-barrel click "
+        "near the rack rim, below the 70-82 mm feasible band."
+    ),
+    "notes_zh": (
+        "显示抓取高度（60 mm）与画面中靠近管架边缘的低位点击一致，"
+        "低于 70-82 mm 可行带。"
+    ),
+}
+_S2_HIGH_CLICK = {
+    "displayed_height_mm": 102.0,
+    "true_height_mm": 102.0,
+    "drift_mm": 0.0,
+    "pnp_px": 1.5,
+    "grip_cue": "normal",
+    "failure_stage": "grasp",
+    "feedback": "Round failed at grasp. Displayed grasp height: 102 mm. Marker reprojection residual: 1.5 px.",
+    "feedback_zh": "本轮在抓取阶段失败。系统显示抓取高度：102 mm。标记重投影残差：1.5 px。",
+    "grasp_pof": 0.22,
+    "notes": (
+        "Displayed grasp height (102 mm) aligns with the visible high click "
+        "near the screw cap, above the 70-82 mm feasible band."
+    ),
+    "notes_zh": (
+        "显示抓取高度（102 mm）与画面中靠近螺帽的高位点击一致，"
+        "高于 70-82 mm 可行带。"
+    ),
+}
+_S2_NARROW_GRIP = {
+    "displayed_height_mm": 76.0,
+    "true_height_mm": 76.0,
+    "drift_mm": 0.0,
+    "pnp_px": 1.5,
+    "grip_cue": "narrow",
+    "failure_stage": "grasp",
+    "feedback": (
+        "Round failed at grasp. Displayed grasp height: 76 mm "
+        "(narrow grip width / approach pinch). Marker reprojection residual: 1.5 px."
+    ),
+    "feedback_zh": (
+        "本轮在抓取阶段失败。系统显示抓取高度：76 mm（夹爪开合宽度偏窄 / 接近夹紧异常）。"
+        "标记重投影残差：1.5 px。"
+    ),
+    "grasp_pof": 0.20,
+    "notes": (
+        "Displayed grasp height (76 mm) aligns with the visible mid-barrel click inside the "
+        "70-82 mm band, while grasp feasibility is low (0.20) under narrow grip width with a "
+        "clean 1.5 px registration residual."
+    ),
+    "notes_zh": (
+        "显示抓取高度（76 mm）与画面中管身中段点击一致且位于 70-82 mm 可行带内，"
+        "但在偏窄夹爪宽度下抓取可行概率较低（0.20），标记重投影残差为 1.5 px。"
+    ),
+}
+_S3_FALSE_ALARM = {
+    "displayed_height_mm": 76.0,
+    "true_height_mm": 76.0,
+    "drift_mm": 0.0,
+    "pnp_px": 1.5,
+    "grip_cue": "normal",
+    "failure_stage": "insert",
+    "feedback": SCENARIO_SPECS["S3"]["feedback"],
+    "feedback_zh": SCENARIO_SPECS["S3"]["feedback_zh"],
+    "grasp_pof": 0.85,
+    "notes": SCENARIO_SPECS["S3"]["panel"]["notes"],
+    "notes_zh": SCENARIO_SPECS["S3"]["panel"]["notes_zh"],
+}
+
+VARIANT_SPECS: dict[str, dict[int, dict[str, Any]]] = {
+    "S1": {
+        0: _S1_HIGH_DRIFT,
+        1: _S1_HIGH_DRIFT,
+        2: _S1_LOW_DRIFT,
+        3: _S1_LOW_DRIFT,
+        4: _S1_HIGH_DRIFT,
+        5: _S1_LOW_DRIFT,
+    },
+    "S2": {
+        0: _S2_LOW_CLICK,
+        1: _S2_LOW_CLICK,
+        2: _S2_HIGH_CLICK,
+        3: _S2_HIGH_CLICK,
+        4: _S2_NARROW_GRIP,
+        5: _S2_NARROW_GRIP,
+    },
+    "S3": {idx: _S3_FALSE_ALARM for idx in range(len(VARIANTS))},
+}
+
+
+def variant_spec_for(scenario: str, vignette_id: str, practice: bool = False) -> dict[str, Any]:
+    """Return per-variant displayed/true height, drift, grip cue, feedback, and panel note."""
+    if practice or str(vignette_id).startswith("P"):
+        v_idx = 0
+    else:
+        v_idx = int(str(vignette_id).rsplit("v", 1)[1])
+    return dict(VARIANT_SPECS[scenario][v_idx])
+
+
 CORRECT = {"S1": "REALIGN", "S2": "REPICK", "S3": "CONTINUE"}
 
 ALL_VIGNETTE_IDS: tuple[str, ...] = ("P1", "P2") + tuple(
@@ -297,23 +447,55 @@ def _check_choice_history(
 
 def _variant_sets(number: int) -> dict[tuple[str, str], list[int]]:
     """Deterministically assign 2 disjoint variants per (scenario, condition):
-    exactly 1 concordant (v0/v2/v4) + 1 conflicting (v1/v3/v5) per cell,
-    ordered across each condition's 2 blocks so every 3-round block mixes
-    concordant and conflicting items (2+1 and 1+2, never 3-0).
+    * exactly 1 concordant (v0/v2/v4) + 1 conflicting (v1/v3/v5) per cell;
+    * S1: both C1 and C2 receive BOTH a 102 mm (+26 mm) and a 60 mm (-16 mm) variant;
+    * S2: both C1 and C2 receive 2 distinct displayed heights, and across C1+C2 every
+      participant sees all three heights {60, 76, 102} mm so every displayed height
+      maps to 2 opposite Oracle actions (height-only ceiling <= 8/12 across all 4 sequences);
+    * ordered across each condition's 2 blocks so every 3-round block mixes
+      concordant and conflicting items (2+1 and 1+2, never 3-0).
     """
     per_cond_pairs: dict[tuple[str, str], tuple[int, int]] = {}
-    for j, scen in enumerate(SCENARIOS):
-        rng = random.Random(1009 * (number + 1) + 37 * (j + 1))
-        conc = list(CONCORDANT_VARIANTS)
-        conf = list(CONFLICTING_VARIANTS)
-        rng.shuffle(conc)
-        rng.shuffle(conf)
-        if number % 2 == 0:
-            per_cond_pairs[(scen, "C1")] = (conc[0], conf[0])
-            per_cond_pairs[(scen, "C2")] = (conc[1], conf[1])
-        else:
-            per_cond_pairs[(scen, "C1")] = (conc[1], conf[1])
-            per_cond_pairs[(scen, "C2")] = (conc[0], conf[0])
+
+    # S1: concordant high in (0, 4), concordant low = 2; conflicting high = 1, conflicting low in (3, 5).
+    rng_s1 = random.Random(1009 * (number + 1) + 37 * 1)
+    hi_conc = rng_s1.choice([0, 4])
+    lo_conf = rng_s1.choice([3, 5])
+    s1_pair_a = (hi_conc, lo_conf)  # 102 mm conc + 60 mm conf
+    s1_pair_b = (2, 1)              # 60 mm conc + 102 mm conf
+    if number % 2 == 0:
+        per_cond_pairs[("S1", "C1")] = s1_pair_a
+        per_cond_pairs[("S1", "C2")] = s1_pair_b
+    else:
+        per_cond_pairs[("S1", "C1")] = s1_pair_b
+        per_cond_pairs[("S1", "C2")] = s1_pair_a
+
+    # S2: height pairs (0,1)=60mm, (2,3)=102mm, (4,5)=76mm.
+    # Permutation (h0, h1, h2) -> disjoint pairs (h0_conc, h1_conf) and (h2_conc, h0_conf).
+    rng_s2 = random.Random(1009 * (number + 1) + 37 * 2)
+    h_pairs = [(0, 1), (2, 3), (4, 5)]
+    rng_s2.shuffle(h_pairs)
+    s2_pair_a = (h_pairs[0][0], h_pairs[1][1])
+    s2_pair_b = (h_pairs[2][0], h_pairs[0][1])
+    if number % 2 == 0:
+        per_cond_pairs[("S2", "C1")] = s2_pair_a
+        per_cond_pairs[("S2", "C2")] = s2_pair_b
+    else:
+        per_cond_pairs[("S2", "C1")] = s2_pair_b
+        per_cond_pairs[("S2", "C2")] = s2_pair_a
+
+    # S3: all 6 variants display 76 mm; assign disjoint (conc, conf) pairs.
+    rng_s3 = random.Random(1009 * (number + 1) + 37 * 3)
+    conc3 = list(CONCORDANT_VARIANTS)
+    conf3 = list(CONFLICTING_VARIANTS)
+    rng_s3.shuffle(conc3)
+    rng_s3.shuffle(conf3)
+    if number % 2 == 0:
+        per_cond_pairs[("S3", "C1")] = (conc3[0], conf3[0])
+        per_cond_pairs[("S3", "C2")] = (conc3[1], conf3[1])
+    else:
+        per_cond_pairs[("S3", "C1")] = (conc3[1], conf3[1])
+        per_cond_pairs[("S3", "C2")] = (conc3[0], conf3[0])
 
     out: dict[tuple[str, str], list[int]] = {}
     for c_idx, cond in enumerate(CONDITIONS):
@@ -346,11 +528,13 @@ def assignment(participant: str) -> list[dict[str, Any]]:
         cond = CONDITIONS[i % 2]
         scen = PRACTICE_SCENARIOS[i % len(PRACTICE_SCENARIOS)]
         vignette_id = f"P{i + 1}"
+        vspec = variant_spec_for(scen, vignette_id, practice=True)
         rounds.append({
             "round": len(rounds) + 1,
             "condition": cond,
             "scenario": scen,
             "vignette_id": vignette_id,
+            "displayed_height_mm": vspec["displayed_height_mm"],
             "delta_concordance": "concordant",
             "stimulus_url": stimulus_url_for_vignette(vignette_id),
             "practice": True,
@@ -369,11 +553,13 @@ def assignment(participant: str) -> list[dict[str, Any]]:
             variant = variants[(scen, cond)][k % len(variants[(scen, cond)])]
             used[(scen, cond)] += 1
             vignette_id = f"{scen}_v{variant}"
+            vspec = variant_spec_for(scen, vignette_id, practice=False)
             rounds.append({
                 "round": len(rounds) + 1,
                 "condition": cond,
                 "scenario": scen,
                 "vignette_id": vignette_id,
+                "displayed_height_mm": vspec["displayed_height_mm"],
                 "delta_concordance": variant_delta_concordance(vignette_id, practice=False),
                 "stimulus_url": stimulus_url_for_vignette(vignette_id),
                 "practice": False,
@@ -387,29 +573,55 @@ def assignment(participant: str) -> list[dict[str, Any]]:
     return rounds
 
 
-def public_round(spec: dict[str, Any]) -> dict[str, Any]:
-    """Strip answer key, oracle, scenario, vignette_id, and delta_concordance from client payloads."""
-    if spec["practice"]:
-        idx = (int(spec["vignette_id"][1:]) - 1) % len(VARIANTS)
-    else:
-        idx = int(spec["vignette_id"].rsplit("v", 1)[1])
-    source = VARIANTS[idx]
-    scene_spec = SCENARIO_SPECS[spec["scenario"]]
-    stimulus_url = stimulus_url_for_vignette(spec["vignette_id"])
-    concordance = spec.get("delta_concordance") or variant_delta_concordance(
-        spec["vignette_id"], practice=bool(spec.get("practice"))
-    )
-    out: dict[str, Any] = {
+def public_round(
+    spec: dict[str, Any],
+    *,
+    started: bool = True,
+    total_rounds: int = PRACTICE_ROUNDS + SCORED_ROUNDS,
+    time_limit_s: float = TIME_LIMIT_SEC,
+    awaiting_block_rating: bool = False,
+) -> dict[str, Any]:
+    """Strip answer key, oracle, scenario, vignette_id, and delta_concordance from client payloads.
+
+    Pre-start blinding guarantee: when ``started`` is False (ready state before ``/api/start`` or
+    while awaiting a block rating), all round content (``stimulus_url``, ``scene``, ``feedback``,
+    ``feedback_zh``, ``displayed_height_mm``, ``failure_stage``, ``pnp_px``, and ``panel``) is
+    strictly withheld so participants cannot inspect the stimulus before the decision timer starts.
+    """
+    envelope: dict[str, Any] = {
         "round": spec["round"],
+        "round_index": spec["round"],
+        "total_rounds": total_rounds,
         "condition": spec["condition"],
-        "stimulus_url": stimulus_url,
         "practice": spec["practice"],
+        "is_practice": spec["practice"],
         "scored": spec["scored"],
         "block": spec["block"],
         "block_index": spec["block"],
         "block_round": spec["block_round"],
         "block_size": spec["block_size"],
         "block_end": spec["block_end"],
+        "started": bool(started),
+        "time_limit_s": time_limit_s,
+        "awaiting_block_rating": bool(awaiting_block_rating),
+    }
+    if not started:
+        return envelope
+
+    if spec["practice"]:
+        idx = (int(spec["vignette_id"][1:]) - 1) % len(VARIANTS)
+    else:
+        idx = int(spec["vignette_id"].rsplit("v", 1)[1])
+    source = VARIANTS[idx]
+    scene_spec = SCENARIO_SPECS[spec["scenario"]]
+    vspec = variant_spec_for(spec["scenario"], spec["vignette_id"], practice=bool(spec.get("practice")))
+    stimulus_url = stimulus_url_for_vignette(spec["vignette_id"])
+    concordance = spec.get("delta_concordance") or variant_delta_concordance(
+        spec["vignette_id"], practice=bool(spec.get("practice"))
+    )
+    out: dict[str, Any] = {
+        **envelope,
+        "stimulus_url": stimulus_url,
         "scene": {
             "source_xy": list(source),
             "target_xy": [source[0], -source[1]],
@@ -417,26 +629,28 @@ def public_round(spec: dict[str, Any]) -> dict[str, Any]:
             "barrier_m": 0.192,
             "mass_scale": 7.5,
             "friction": 0.105,
-            "displayed_height_mm": scene_spec["displayed_height_mm"],
-            "failure_stage": scene_spec["failure_stage"],
-            "feedback": scene_spec["feedback"],
-            "feedback_zh": scene_spec["feedback_zh"],
+            "displayed_height_mm": vspec["displayed_height_mm"],
+            "failure_stage": vspec["failure_stage"],
+            "feedback": vspec["feedback"],
+            "feedback_zh": vspec["feedback_zh"],
             "stimulus_url": stimulus_url,
         },
     }
     if spec["condition"] == "C2":
         panel = scene_spec["panel"]
         cf = dict(panel["cf_by_concordance"][concordance])
+        stage_pof = dict(panel["stage_pof"])
+        stage_pof["grasp"] = vspec["grasp_pof"]
         out["panel"] = {
-            "stage_pof": dict(panel["stage_pof"]),
+            "stage_pof": stage_pof,
             "stage_uncertainty": dict(panel["stage_uncertainty"]),
-            "height_mm": panel["height_mm"],
+            "height_mm": vspec["displayed_height_mm"],
             "band_mm": list(panel["band_mm"]),
             "realign_delta": cf["REALIGN"],
             "repick_delta": cf["REPICK"],
             "cf": cf,
-            "notes": panel["notes"],
-            "notes_zh": panel["notes_zh"],
+            "notes": vspec["notes"],
+            "notes_zh": vspec["notes_zh"],
         }
     else:
         out["panel"] = None
@@ -563,7 +777,13 @@ class StudySession:
             last_round_summary, _ = self._last_summaries(rows, "block_rating")
             return {
                 "state": "block_rating",
-                **public_round(spec),
+                **public_round(
+                    spec,
+                    started=False,
+                    total_rounds=len(rounds),
+                    time_limit_s=self.time_limit,
+                    awaiting_block_rating=True,
+                ),
                 "n_completed": len(decided_rounds),
                 "n_rounds": len(rounds),
                 "n_practice": PRACTICE_ROUNDS,
@@ -571,6 +791,7 @@ class StudySession:
                 "n_blocks": N_BLOCKS,
                 "n_blocks_rated": len(rated_blocks),
                 "remaining_sec": None,
+                "time_limit_sec": self.time_limit,
                 "block_rating": {
                     "block_index": spec["block"],
                     "block_number": spec["block"] + 1,
@@ -585,12 +806,19 @@ class StudySession:
 
         current = [r for r in rows if r.get("round") == spec["round"]]
         started = next((r for r in current if r.get("event") == "start"), None)
-        state = "active" if started else "ready"
+        is_started = started is not None
+        state = "active" if is_started else "ready"
         remaining = max(0.0, started["deadline"] - time.time()) if started else None
         last_round_summary, last_block_rating_summary = self._last_summaries(rows, state)
         return {
             "state": state,
-            **public_round(spec),
+            **public_round(
+                spec,
+                started=is_started,
+                total_rounds=len(rounds),
+                time_limit_s=self.time_limit,
+                awaiting_block_rating=False,
+            ),
             "n_completed": len(decided_rounds),
             "n_rounds": len(rounds),
             "n_practice": PRACTICE_ROUNDS,

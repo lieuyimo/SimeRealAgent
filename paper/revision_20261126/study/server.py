@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import sys
+import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -27,6 +29,36 @@ ROUTES = {
     "/api/post": "post",
 }
 STIMULUS_ROUTE_RE = re.compile(r"^/api/stimulus/([0-9a-f]{12})\.png$")
+
+
+def _normalize_request_path(raw_path: str) -> str:
+    """Decode percent-encoding and normalize dot-segments into a clean POSIX path."""
+    path_no_q = raw_path.split("?", 1)[0].split("#", 1)[0]
+    decoded = urllib.parse.unquote(path_no_q).replace("\\", "/")
+    norm = posixpath.normpath(decoded)
+    return norm if norm.startswith("/") else f"/{norm}"
+
+
+def _is_blocked_stimuli_path(raw_path: str) -> bool:
+    """Return True if raw_path targets /stimuli/* under any URL-encoding or dot-segment form."""
+    path_no_q = raw_path.split("?", 1)[0].split("#", 1)[0]
+    candidates = [path_no_q]
+    cur = path_no_q
+    for _ in range(3):
+        nxt = urllib.parse.unquote(cur)
+        if nxt == cur:
+            break
+        candidates.append(nxt)
+        cur = nxt
+    for cand in candidates:
+        norm = posixpath.normpath(cand.replace("\\", "/"))
+        lower_norm = norm.lower()
+        if lower_norm == "/stimuli" or lower_norm.startswith("/stimuli/"):
+            return True
+        segments = [seg.lower() for seg in norm.split("/") if seg]
+        if "stimuli" in segments:
+            return True
+    return False
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -80,7 +112,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(data)
 
     def _handle_get_or_head(self, *, send_body: bool) -> bool:
-        path = self.path.split("?", 1)[0]
+        if _is_blocked_stimuli_path(self.path):
+            self.send_error(404, "Not found")
+            return True
+        path = _normalize_request_path(self.path)
         if path == "/stimuli" or path.startswith("/stimuli/"):
             self.send_error(404, "Not found")
             return True

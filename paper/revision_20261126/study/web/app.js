@@ -190,15 +190,24 @@
       deltaCaution: "提示：反事实预测 Δ 可能受单通道噪声影响，请结合左侧实景放大镜、阶段可行概率与配准残差综合判断。",
       notesHeading: "客观证据说明",
 
-      // Right column bottom: Decision Panel
+      // Right column bottom: Decision Panel & Ready Card (pre-start blinding)
       decisionTitle: "恢复决策",
-      hintReady: "请先观察当前场景，准备好后点击“开始本轮计时”（90 秒倒计时将立即启动）。",
+      hintReady: "点击“开始本轮”后将呈现本轮桌面场景与界面信息，并立即启动 90 秒决策计时。",
       hintActive: "请选择一项恢复动作，调整信心滑块，然后点击“提交决策”。",
       hintSubmitting: "正在提交本轮决策…",
       hintTimeUp: "时间已到，正在记录本轮超时…",
       hintBlockRating: "本组 3 轮已完成，请完成弹窗中的本组评分。",
-      btnStartRound: "开始本轮计时",
+      btnStartRound: "▶ 开始本轮（显示题目并开始计时）",
       btnStarting: "正在开始…",
+      readyCondC1: "基础界面模式",
+      readyCondC2: "信念视图模式",
+      readyEyebrowPractice: "练习轮（不计分）",
+      readyEyebrowScored: (bNum, nBlocks, bRound, bSize) => `第 ${bNum} / ${nBlocks} 计分组 · 本组第 ${bRound} / ${bSize} 轮`,
+      readyTitle: (r, total, condLabel) => `准备开始第 ${r} / ${total} 轮 · ${condLabel}`,
+      readyLead: (sec) => `点击下方按钮后将立即显示本轮桌面场景与界面信息，并同步启动 ${sec} 秒决策计时。请仔细观察后再点击恢复动作。`,
+      readyTimeChip: (sec) => `本轮限时 ${sec} 秒`,
+      readyBlockRatingTitle: "本组任务已完成",
+      readyBlockRatingDesc: "请在弹出的评分窗口中完成本组负荷与信任度评分。",
       timerLimit: "本轮时限",
       timerLeft: "剩余时间",
       timerUp: "时间已到",
@@ -453,15 +462,24 @@
       deltaCaution: "Note: Counterfactual Δ estimates can be noisy; cross-check against the scene magnifier, stage PoFs, and registration residual.",
       notesHeading: "Objective evidence note",
 
-      // Right column bottom: Decision Panel
+      // Right column bottom: Decision Panel & Ready Card (pre-start blinding)
       decisionTitle: "Recovery Decision",
-      hintReady: "Review the scene, then press Start Timed Round (the 90-second timer begins immediately).",
+      hintReady: "Press Start Round to reveal this round's scene and start the 90-second timer immediately.",
       hintActive: "Select one recovery action, adjust your confidence slider, and click Submit Decision.",
       hintSubmitting: "Submitting your decision…",
       hintTimeUp: "Time is up. Recording timeout…",
       hintBlockRating: "Block complete. Please submit the block rating dialog.",
-      btnStartRound: "Start Timed Round",
+      btnStartRound: "▶ Start Round (Reveal Task & Start Timer)",
       btnStarting: "Starting…",
+      readyCondC1: "Baseline Interface",
+      readyCondC2: "Belief View",
+      readyEyebrowPractice: "Practice Round (Not Scored)",
+      readyEyebrowScored: (bNum, nBlocks, bRound, bSize) => `Block ${bNum} of ${nBlocks} · Round ${bRound} of ${bSize}`,
+      readyTitle: (r, total, condLabel) => `Ready for Round ${r} of ${total} · ${condLabel}`,
+      readyLead: (sec) => `Press the button below to reveal this round's tabletop scene and interface information and start the ${sec}-second decision timer immediately.`,
+      readyTimeChip: (sec) => `Time limit: ${sec} s`,
+      readyBlockRatingTitle: "Block Complete",
+      readyBlockRatingDesc: "Please complete the workload and trust ratings in the dialog.",
       timerLimit: "Time limit",
       timerLeft: "Time left",
       timerUp: "Time up",
@@ -1128,7 +1146,10 @@
       block_size: toInt(raw.block_size),
       block_end: raw.block_end === true,
       remaining_sec: toNumber(raw.remaining_sec),
-      time_limit_sec: toNumber(raw.time_limit_sec),
+      time_limit_sec: toNumber(raw.time_limit_sec) !== null
+        ? toNumber(raw.time_limit_sec)
+        : toNumber(raw.time_limit_s),
+      started: raw.started === true || state === "active",
       post_done: raw.post_done === true ? true : raw.post_done === false ? false : null,
       condition: null,
       stimulus_url: null,
@@ -1143,6 +1164,10 @@
     if (status.round === null) throw unexpectedStatus();
 
     status.condition = raw.condition === "C1" || raw.condition === "C2" ? raw.condition : null;
+    if (state !== "active" || !status.started) {
+      // Pre-start blinding: never populate scene, stimulus_url, or panel before /api/start.
+      return status;
+    }
     status.scene = sanitizeScene(raw.scene);
     status.stimulus_url = sanitizeStimulusUrl(raw.stimulus_url)
       || (status.scene ? status.scene.stimulus_url : null);
@@ -1379,7 +1404,8 @@
     return Math.max(0, Math.min(limit, limit - currentRemaining()));
   }
 
-  function startTimer(remainingSec) {
+  function startTimer(remainingSec, options) {
+    const opts = options || {};
     const status = app.status;
     if (!status || status.state !== "active") return;
 
@@ -1403,14 +1429,21 @@
       app.timer.milestones = new Set();
     }
 
-    app.timer.deadline = performance.now() + remaining * 1000;
+    const nowPerf = performance.now();
+    app.timer.deadline = nowPerf + remaining * 1000;
     app.timer.last = remaining;
 
     if (app.decision.round !== status.round) {
       app.decision = emptyDecision(status.round);
     }
+    if (opts.justStarted) {
+      // Unified decision clock: starts at the exact instant /api/start returns and renders stimulus + panel.
+      app.decision.roundStartPerfMs = nowPerf;
+    }
     if (app.decision.roundStartPerfMs === null) {
       app.decision.roundStartPerfMs = app.timer.deadline - limit * 1000;
+    }
+    if (app.decision.initialChoice === null) {
       const savedInit = loadInitialDecision(app.participant, status.round);
       if (savedInit) {
         app.decision.initialChoice = savedInit.initialChoice;
@@ -1927,11 +1960,79 @@
    * Balanced 2-Column Round Screen (identical geometry across C1 & C2)
    * ------------------------------------------------------------------ */
 
+  function renderReadyCard(status) {
+    const t = L();
+    const nRounds = status.n_rounds || 14;
+    const limitSec = Math.round(currentTimeLimitSec());
+    const isBelief = status.condition === "C2";
+    const condLabel = isBelief ? t.readyCondC2 : t.readyCondC1;
+
+    if (status.state === "block_rating") {
+      els.main.append(h("div", { class: "ready-wrap" }, [
+        h("section", { class: "center-card ready-card", id: "ready-card" }, [
+          h("h2", { text: t.readyBlockRatingTitle }),
+          h("p", { text: t.readyBlockRatingDesc }),
+        ]),
+      ]));
+      return;
+    }
+
+    const eyebrowText = status.practice
+      ? t.readyEyebrowPractice
+      : t.readyEyebrowScored(
+          (status.block_index !== null && status.block_index >= 0 ? status.block_index : 0) + 1,
+          status.n_blocks || 4,
+          status.block_round || 1,
+          status.block_size || 3
+        );
+
+    const toastNode = buildTransitionToast(status);
+    const startBtn = h("button", {
+      type: "button",
+      id: "start-round",
+      class: "btn-primary btn-start-prominent",
+      text: t.btnStartRound,
+    });
+    startBtn.addEventListener("click", onStartRound);
+
+    const cardChildren = [];
+    if (toastNode) {
+      cardChildren.push(h("div", { class: "ready-toast" }, [toastNode]));
+    }
+    cardChildren.push(
+      h("p", { class: "eyebrow", text: eyebrowText }),
+      h("h2", { id: "ready-title", text: t.readyTitle(status.round, nRounds, condLabel) }),
+      h("div", { class: "ready-meta" }, [
+        h("span", {
+          class: `tag ${isBelief ? "tag--belief" : "tag--muted"}`,
+          text: condLabel,
+        }),
+        h("span", { class: "tag", text: t.readyTimeChip(limitSec) }),
+      ]),
+      h("p", { class: "ready-lead", text: t.readyLead(limitSec) }),
+      h("div", { class: "ready-actions" }, [startBtn])
+    );
+
+    els.main.append(h("div", { class: "ready-wrap" }, [
+      h("section", {
+        class: "center-card ready-card",
+        id: "ready-card",
+        "aria-labelledby": "ready-title",
+      }, cardChildren),
+    ]));
+  }
+
   function renderRoundScreen(status) {
     if (app.decision.round !== status.round) {
       app.decision = emptyDecision(status.round);
     }
     clear(els.main);
+
+    if (status.state !== "active" || !status.started) {
+      // Pre-start blinding: render ONLY the Ready Card (zero stimulus <img>, height, feedback, or panel).
+      renderReadyCard(status);
+      return;
+    }
 
     const leftCol = h("div", { class: "col-left" }, [
       buildVisualSceneCard(status),
@@ -2487,7 +2588,8 @@
    * Status routing
    * ------------------------------------------------------------------ */
 
-  function applyStatus(raw) {
+  function applyStatus(raw, options) {
+    const opts = options || {};
     const status = sanitizeStatus(raw);
     const previousScreen = app.screen;
     app.status = status;
@@ -2538,7 +2640,7 @@
     paintTimerForState();
 
     if (status.state === "active") {
-      startTimer(status.remaining_sec);
+      startTimer(status.remaining_sec, { justStarted: !!opts.justStarted });
     } else {
       stopTimerHandle();
       if (status.state === "ready" && app.timer.round !== status.round) {
@@ -2592,7 +2694,7 @@
         ], { blocking: true });
         return;
       }
-      applyStatus(raw);
+      applyStatus(raw, { justStarted: true });
     } catch (err) {
       endBusy();
       showAlert(errorMessage(err), [

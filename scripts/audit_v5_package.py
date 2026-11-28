@@ -210,6 +210,65 @@ def check_a_pdf_and_xrefs(
                     detail=matches[:5],
                 )
 
+    # Guard (a): ZERO past-tense 'preregistered'/'pre-registered' while OSF ID is [PENDING]
+    osf_pending = bool(re.search(r"OSF[^\n]{0,80}\[PENDING|\[PENDING[^\]]*OSF", main_txt, flags=re.IGNORECASE))
+    past_prereg_hits: list[str] = []
+    past_prereg_re = re.compile(r"(?<!will be )(?<!to be )\bpre-?registered\b", flags=re.IGNORECASE)
+    if osf_pending or "[PENDING" in main_txt:
+        prereg_sources: list[tuple[str, str]] = [("main_pdf", main_txt), ("supplement_pdf", supp_txt)]
+        tex_root_p = repo_root / "paper/revision_20261126"
+        for tp in [
+            tex_root_p / "main_revised.tex",
+            tex_root_p / "supplement_revised.tex",
+            *sorted((tex_root_p / "sections").glob("rev_*.tex")),
+            brief_md,
+        ]:
+            if tp.is_file():
+                prereg_sources.append((tp.name, tp.read_text(encoding="utf-8")))
+        for src_label, raw_txt in prereg_sources:
+            if not raw_txt:
+                continue
+            norm_txt = re.sub(r"\s+", " ", raw_txt)
+            for m in past_prereg_re.finditer(norm_txt):
+                ctx = norm_txt[max(0, m.start() - 30) : min(len(norm_txt), m.end() + 30)]
+                past_prereg_hits.append(f"{src_label}: ...{ctx}...")
+    if past_prereg_hits:
+        _finding(
+            findings,
+            fid="A_PAST_TENSE_PREREGISTERED",
+            severity="P0",
+            check="A",
+            message=f"Found {len(past_prereg_hits)} past-tense 'preregistered' occurrence(s) while OSF ID is [PENDING]",
+            detail=past_prereg_hits[:8],
+        )
+
+    # Guard (e): Main PDF Abstract explicitly discloses post-hoc 30/36 stage-gated rule replay
+    abstract_rule_ok = False
+    if main_txt:
+        abs_m = re.search(r"(?s)\bAbstract\b(.*?)(?:\bKeywords\b|\n\s*1\s+Introduction\b)", main_txt)
+        abs_norm = re.sub(r"\s+", " ", abs_m.group(1)) if abs_m else ""
+        has_posthoc = bool(re.search(r"\bpost-?hoc\b", abs_norm, flags=re.IGNORECASE))
+        has_stage_gated = bool(re.search(r"stage-?gated\s+rule", abs_norm, flags=re.IGNORECASE))
+        has_30_36 = "30/36" in abs_norm
+        has_5_24 = "5/24" in abs_norm
+        has_zero_llm = bool(re.search(r"\b0\s+LLM\s+calls\b", abs_norm, flags=re.IGNORECASE))
+        abstract_rule_ok = has_posthoc and has_stage_gated and has_30_36 and has_5_24 and has_zero_llm
+        if not abstract_rule_ok:
+            _finding(
+                findings,
+                fid="A_ABSTRACT_MISSING_POSTHOC_RULE",
+                severity="P0",
+                check="A",
+                message="Main PDF Abstract must explicitly disclose the post-hoc 30/36 (5/24 false realigns, 0 LLM calls) stage-gated rule replay",
+                detail={
+                    "posthoc": has_posthoc,
+                    "stage_gated": has_stage_gated,
+                    "30_36": has_30_36,
+                    "5_24": has_5_24,
+                    "0_llm_calls": has_zero_llm,
+                },
+            )
+
     # Supplement must have 0 [PENDING
     supp_pending_count = len(re.findall(r"\[PENDING", supp_txt)) if supp_txt else 0
     if supp_pending_count > 0:
@@ -321,6 +380,8 @@ def check_a_pdf_and_xrefs(
         "main_pages": max(0, len(main_txt.split("\x0c")) - 1) if main_txt else 0,
         "supp_pages": max(0, len(supp_txt.split("\x0c")) - 1) if supp_txt else 0,
         "forbidden_hits": forbidden_hits,
+        "past_tense_preregistered_count": len(past_prereg_hits),
+        "abstract_posthoc_rule_ok": abstract_rule_ok,
         "supp_pending_count": supp_pending_count,
         "main_sec5_to_8_pending_count": sec5_to_decl_pending,
         "float_citations": float_citations,
@@ -731,23 +792,54 @@ def check_c_hri_anti_leakage(
     app_js = study_dir / "web/app.js"
 
     forbidden_tokens = ("scenario", "vignette_id", "delta_concordance", "correct_action", "oracle")
+    pre_start_withheld = (
+        "stimulus_url",
+        "scene",
+        "feedback",
+        "feedback_zh",
+        "displayed_height_mm",
+        "failure_stage",
+        "pnp_px",
+        "panel",
+    )
     leak_re = re.compile(r"\bS[123]\b|_v[0-5]\b")
     opaque_url_re = re.compile(r"^/api/stimulus/([0-9a-f]{12})\.png$")
 
-    pids = [f"P{i:03d}" for i in range(1, 11)]
+    pids = [f"P{i:03d}" for i in range(0, 12)]
     checked_rounds = 0
     sample_opaque_url = ""
+    max_height_only_acc = 0
+    pre_start_blinding_ok = True
 
     with _study_module_import(study_dir) as (hri_mod, srv_mod):
         for pid in pids:
             specs = hri_mod.assignment(pid)
             cond_conc_counts: dict[str, Counter[str]] = {"C1": Counter(), "C2": Counter()}
+            height_to_actions: dict[float, list[str]] = defaultdict(list)
+            s1_heights_by_cond: dict[str, set[float]] = {"C1": set(), "C2": set()}
             for spec in specs:
                 checked_rounds += 1
                 if spec["scored"]:
                     cond_conc_counts[spec["condition"]][spec["delta_concordance"]] += 1
+                    h_val = float(spec["displayed_height_mm"])
+                    height_to_actions[h_val].append(str(spec["correct_action"]))
+                    if spec["scenario"] == "S1":
+                        s1_heights_by_cond[spec["condition"]].add(h_val)
 
-                pub = hri_mod.public_round(spec)
+                # Guard (b): pre-start public_round(started=False) MUST hide stimulus/feedback/height/panel.
+                pub_ready = hri_mod.public_round(spec, started=False)
+                leaked_pre = [k for k in pre_start_withheld if k in pub_ready]
+                if leaked_pre or pub_ready.get("started") is not False:
+                    pre_start_blinding_ok = False
+                    _finding(
+                        findings,
+                        fid="C_HRI_PRESTART_LEAK",
+                        severity="P0",
+                        check="C",
+                        message=f"public_round({pid} r={spec['round']}, started=False) leaked pre-start content: {leaked_pre}",
+                    )
+
+                pub = hri_mod.public_round(spec, started=True)
                 pub_json = json.dumps(pub, ensure_ascii=False)
 
                 for tok in forbidden_tokens:
@@ -805,6 +897,38 @@ def check_c_hri_anti_leakage(
                         message=f"{pid} condition {cond} concordance balance != 3+3",
                         detail=dict(cond_conc_counts[cond]),
                     )
+                if s1_heights_by_cond[cond] != {60.0, 102.0}:
+                    _finding(
+                        findings,
+                        fid="C_HRI_S1_HEIGHT_PAIR_MISSING",
+                        severity="P0",
+                        check="C",
+                        message=f"{pid} condition {cond} missing matched S1 {{60, 102}} mm pair",
+                        detail=sorted(s1_heights_by_cond[cond]),
+                    )
+
+            # Guard (d): height-only classifier strictly < 100% (<= 8/12) and each height maps to 2 opposite Oracle actions.
+            if set(height_to_actions.keys()) != {60.0, 76.0, 102.0} or any(
+                len(set(acts)) < 2 for acts in height_to_actions.values()
+            ):
+                _finding(
+                    findings,
+                    fid="C_HRI_HEIGHT_COUNTERPAIR_BROKEN",
+                    severity="P0",
+                    check="C",
+                    message=f"{pid} does not map every height {{60, 76, 102}} mm to 2 opposite Oracle actions",
+                    detail={str(k): sorted(set(v)) for k, v in height_to_actions.items()},
+                )
+            h_acc = sum(max(acts.count(a) for a in set(acts)) for acts in height_to_actions.values())
+            max_height_only_acc = max(max_height_only_acc, h_acc)
+            if h_acc > 8 or h_acc >= 12:
+                _finding(
+                    findings,
+                    fid="C_HRI_HEIGHT_SHORTCUT_CEILING",
+                    severity="P0",
+                    check="C",
+                    message=f"{pid} height-only classifier scored {h_acc}/12 (must be <= 8/12 and < 100%)",
+                )
 
         # Verify web/app.js sessionStorage persistence for initialChoice
         app_js_ok = False
@@ -815,26 +939,40 @@ def check_c_hri_anti_leakage(
             has_set = "sessionStorage.setItem" in js_txt
             has_get = "sessionStorage.getItem" in js_txt
             has_init = "initialChoice" in js_txt and "initialChoiceTimeS" in js_txt
-            app_js_ok = has_set and has_get and has_init
+            has_ready_card = "renderReadyCard" in js_txt
+            app_js_ok = has_set and has_get and has_init and has_ready_card
             if not app_js_ok:
                 _finding(
                     findings,
                     fid="C_HRI_SESSIONSTORAGE_MISSING",
                     severity="P0",
                     check="C",
-                    message="web/app.js missing sessionStorage persistence for initialChoice/initialChoiceTimeS",
+                    message="web/app.js missing sessionStorage persistence or pre-start renderReadyCard",
                 )
 
-        # Verify server.py returns HTTP 404 on /stimuli/ and 200 on opaque stimulus route
-        stimuli_404_status: int | None = None
-        stimuli_file_404_status: int | None = None
+        # Guard (c): verify server.py returns HTTP 404 on direct, URL-encoded, and dot-segment /stimuli/*
+        # and verify live /api/status hides stimulus/feedback/panel before /api/start.
+        blocked_probe_statuses: dict[str, int] = {}
         opaque_200_status: int | None = None
         with tempfile.TemporaryDirectory() as tmpdir:
             class _QuietHandler(srv_mod.Handler):
                 def log_message(self, fmt: str, *args: Any) -> None:  # noqa: D401
                     return
 
-            _QuietHandler.session = hri_mod.StudySession(Path(tmpdir))
+            sess = hri_mod.StudySession(Path(tmpdir))
+            st_pre = sess.status("P000")
+            leaked_status_pre = [k for k in pre_start_withheld if k in st_pre]
+            if leaked_status_pre or st_pre.get("state") != "ready" or st_pre.get("started") is not False:
+                pre_start_blinding_ok = False
+                _finding(
+                    findings,
+                    fid="C_HRI_STATUS_PRESTART_LEAK",
+                    severity="P0",
+                    check="C",
+                    message=f"StudySession.status('P000') in ready state leaked pre-start content: {leaked_status_pre}",
+                )
+
+            _QuietHandler.session = sess
             httpd = ThreadingHTTPServer(
                 ("127.0.0.1", 0),
                 lambda *a, **k: _QuietHandler(*a, directory=str(study_dir / "web"), **k),
@@ -843,21 +981,26 @@ def check_c_hri_anti_leakage(
             thread = threading.Thread(target=httpd.serve_forever, daemon=True)
             thread.start()
             try:
-                for path, target in (("/stimuli/", "dir"), ("/stimuli/S1_v0.png", "file")):
+                blocked_probes = (
+                    "/stimuli/",
+                    "/stimuli/S1_v0.png",
+                    "/%73timuli/S1_v1.png",
+                    "/%73timuli/manifest.json",
+                    "/./stimuli/S1_v1.png",
+                    "/stimuli%2fS1_v1.png",
+                )
+                for path in blocked_probes:
                     try:
                         with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as resp:
                             code = resp.status
                     except urllib.error.HTTPError as err:
                         code = err.code
                         err.close()
-                    if target == "dir":
-                        stimuli_404_status = code
-                    else:
-                        stimuli_file_404_status = code
+                    blocked_probe_statuses[path] = code
                     if code != 404:
                         _finding(
                             findings,
-                            fid=f"C_HRI_STIMULI_NOT_404_{target.upper()}",
+                            fid="C_HRI_STIMULI_BYPASS_NOT_404",
                             severity="P0",
                             check="C",
                             message=f"server.py returned HTTP {code} on {path} (expected 404)",
@@ -892,9 +1035,10 @@ def check_c_hri_anti_leakage(
     return {
         "participants_tested": len(pids),
         "rounds_checked": checked_rounds,
+        "pre_start_blinding_ok": pre_start_blinding_ok,
+        "max_height_only_accuracy": f"{max_height_only_acc}/12",
         "app_js_session_storage_ok": app_js_ok,
-        "http_stimuli_dir_status": stimuli_404_status,
-        "http_stimuli_file_status": stimuli_file_404_status,
+        "http_blocked_stimuli_probes": blocked_probe_statuses,
         "http_opaque_stimulus_status": opaque_200_status,
     }
 
