@@ -9,13 +9,13 @@ and no response data in browser storage.
 | File | Purpose |
 | --- | --- |
 | `index.html` | Static shell and landmarks. |
-| `styles.css` | Fixed 1280 × 800 stage, cards, forms, focus and status styles. |
+| `styles.css` | Fixed 1360 × 840 stage, cards, forms, focus and status styles. |
 | `app.js` | API client, state routing, timer, ratings, post questionnaire. |
 | `README.md` | This document. |
 
 ## Design and behavior
 
-- The stage is a fixed **1280 × 800** layout scaled down to fit the window
+- The stage is a fixed **1360 × 840** layout scaled down to fit the window
   (never scaled above 1). The two decision cards are always side by side and
   share the same grid cell height.
 - The left card is the **Failure panel**: failure stage, displayed height,
@@ -237,7 +237,7 @@ Use a mock or the real Python study server; keep this short and repeatable.
 10. **Accessibility/layout:** keyboard/focus works through gate, card scroll
     regions, actions, rating dialog, post form, and footer; dialog focus is
     trapped and backgrounds are inert; status is text + color; the stage scales
-    without reflow and both cards remain equal at 1280 × 800.
+    without reflow and both cards remain equal at 1360 × 840.
 11. **Static checks:** `node --check app.js` and
     `xmllint --html --noout index.html` pass; CSS braces balance.
 

@@ -1,6 +1,6 @@
 # Physical Tabletop Calibration Analysis Summary (Section 5)
 
-- **Generated (UTC)**: `2026-11-28T12:56:23Z`
+- **Generated (UTC)**: `2026-11-28T14:33:27Z`
 - **Camera calibration**: `camcal_800x600_432b8d88911f` (`800x600`, `fovy_deg_equiv = 45.1571°`, chessboard RMS `0.3386 px` across 15 views)
 - **Acquisition success rate**: `139 / (139 + 0) = 100.0%` (0 failed attempts; 5 pre-collection smoke rows excluded)
 - **Primary balanced design (`N = 120`)**: 2 sessions (`s1`, `s2`) × 3 elevation bands (`low`, `mid`, `high`) × 2 distances (`near`, `far`) × 2 offsets (`0 mm`, `+9 mm`) × 5 target rings (`70, 82, 95, 107, 115 mm`), retaining the last (corrected) click per `(view_tag, h_true_mm)` cell (19 superseded Session 1 retakes logged explicitly below).

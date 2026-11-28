@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import threading
 import unittest
@@ -10,6 +11,7 @@ from pathlib import Path
 import server
 from hri_study import (
     ACTIONS,
+    ALL_VIGNETTE_IDS,
     BLOCK_SIZES,
     CONCORDANT_VARIANTS,
     CONDITIONS,
@@ -23,11 +25,43 @@ from hri_study import (
     SCENARIO_SPECS,
     SCORED_ROUNDS,
     SEQUENCES,
+    STIMULUS_TOKEN_MAP,
     TLX_ITEMS,
     StudySession,
     assignment,
     public_round,
+    resolve_stimulus_token,
+    stimulus_url_for_vignette,
 )
+
+FORBIDDEN_PAYLOAD_KEYS = {
+    "scenario",
+    "vignette_id",
+    "delta_concordance",
+    "correct_action",
+    "oracle",
+    "true_height_mm",
+    "drift_mm",
+}
+LEAK_TOKEN_RE = re.compile(r"\bS[123]\b|S[123]_v[0-5]|_v[0-5]|/stimuli/")
+
+
+def _assert_no_leakage(tc: unittest.TestCase, payload: dict) -> None:
+    def _walk(obj):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                tc.assertNotIn(k, FORBIDDEN_PAYLOAD_KEYS, msg=f"Leaked key {k!r}")
+                _walk(v)
+        elif isinstance(obj, list):
+            for item in obj:
+                _walk(item)
+
+    _walk(payload)
+    serialized = json.dumps(payload, ensure_ascii=False)
+    tc.assertIsNone(
+        LEAK_TOKEN_RE.search(serialized),
+        msg=f"Leaked scenario/variant token in payload: {serialized}",
+    )
 
 TLX_SAMPLE = {k: 30 for k in TLX_ITEMS}
 MINIMAL_PNG = (
@@ -96,11 +130,20 @@ class AssignmentTest(unittest.TestCase):
 
     def test_stimulus_urls_deterministic(self):
         rounds = assignment("P005")
-        self.assertEqual(rounds[0]["stimulus_url"], "/stimuli/P1.png")
-        self.assertEqual(rounds[1]["stimulus_url"], "/stimuli/P2.png")
-        for r in rounds[2:]:
-            self.assertEqual(r["stimulus_url"], f"/stimuli/{r['vignette_id']}.png")
-            self.assertRegex(r["stimulus_url"], r"^/stimuli/S[123]_v[0-5]\.png$")
+        self.assertEqual(rounds[0]["stimulus_url"], stimulus_url_for_vignette("P1"))
+        self.assertEqual(rounds[1]["stimulus_url"], stimulus_url_for_vignette("P2"))
+        seen_tokens = set()
+        for vid in ALL_VIGNETTE_IDS:
+            tok = STIMULUS_TOKEN_MAP[vid]
+            self.assertRegex(tok, r"^[0-9a-f]{12}$")
+            self.assertEqual(resolve_stimulus_token(tok), f"{vid}.png")
+            seen_tokens.add(tok)
+        self.assertEqual(len(seen_tokens), len(ALL_VIGNETTE_IDS))
+        self.assertIsNone(resolve_stimulus_token("000000000000"))
+        self.assertIsNone(resolve_stimulus_token("S1_v1"))
+        for r in rounds:
+            self.assertEqual(r["stimulus_url"], stimulus_url_for_vignette(r["vignette_id"]))
+            self.assertRegex(r["stimulus_url"], r"^/api/stimulus/[0-9a-f]{12}\.png$")
 
     def test_seeded_reproducible(self):
         self.assertEqual(
@@ -252,13 +295,10 @@ class OracleTest(unittest.TestCase):
         rounds = assignment("P000")
         for spec in rounds:
             payload = public_round(spec)
-            self.assertNotIn("correct_action", payload)
-            self.assertNotIn("oracle", payload)
-            self.assertNotIn("delta_concordance", payload)
-            self.assertNotIn("true_height_mm", payload["scene"])
-            self.assertNotIn("drift_mm", payload["scene"])
+            _assert_no_leakage(self, payload)
             self.assertEqual(payload["stimulus_url"], spec["stimulus_url"])
             self.assertEqual(payload["scene"]["stimulus_url"], spec["stimulus_url"])
+            self.assertRegex(payload["stimulus_url"], r"^/api/stimulus/[0-9a-f]{12}\.png$")
             self.assertIn("feedback", payload["scene"])
             self.assertIn("feedback_zh", payload["scene"])
             if spec["condition"] == "C1":
@@ -302,7 +342,8 @@ class SessionTest(unittest.TestCase):
     def test_practice_advances_without_rating(self):
         st = self._start(0)
         self.assertEqual(st["state"], "active")
-        self.assertEqual(st["stimulus_url"], "/stimuli/P1.png")
+        self.assertEqual(st["stimulus_url"], stimulus_url_for_vignette("P1"))
+        _assert_no_leakage(self, st)
         spec = self.specs[0]
         st = self.sess.advance({
             "participant": "P000",
@@ -315,7 +356,8 @@ class SessionTest(unittest.TestCase):
         self.assertEqual(st["state"], "ready")
         self.assertEqual(st["round"], 2)
         self.assertEqual(st["n_completed"], 1)
-        self.assertEqual(st["stimulus_url"], "/stimuli/P2.png")
+        self.assertEqual(st["stimulus_url"], stimulus_url_for_vignette("P2"))
+        _assert_no_leakage(self, st)
         self.assertIsNotNone(st["last_round_summary"])
         self.assertTrue(st["last_round_summary"]["recorded"])
         self.assertEqual(st["last_round_summary"]["round"], 1)
@@ -585,9 +627,7 @@ class SessionTest(unittest.TestCase):
 
     def test_status_never_leaks_key(self):
         st = self.sess.status("P000")
-        self.assertNotIn("correct_action", st)
-        self.assertNotIn("oracle", st)
-        self.assertNotIn("delta_concordance", st)
+        _assert_no_leakage(self, st)
         self.assertEqual(st["n_rounds"], 14)
         self.assertEqual(st["n_scored"], 12)
         self.assertEqual(st["n_practice"], 2)
@@ -784,14 +824,15 @@ class SessionTest(unittest.TestCase):
 
 
 class ServerStaticTest(unittest.TestCase):
-    def test_stimuli_png_and_invalid_lang_http_400(self):
+    def test_opaque_stimulus_route_blocks_direct_stimuli_and_validates_payload(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
             log_dir = root / "logs"
             web_dir = root / "web"
             stim_dir = web_dir / "stimuli"
             stim_dir.mkdir(parents=True)
-            (stim_dir / "S1_v0.png").write_bytes(MINIMAL_PNG)
+            for vid in ("P1", "S1_v0", "S1_v1"):
+                (stim_dir / f"{vid}.png").write_bytes(MINIMAL_PNG)
 
             server.Handler.session = StudySession(log_dir)
             httpd = ThreadingHTTPServer(
@@ -802,11 +843,45 @@ class ServerStaticTest(unittest.TestCase):
             thread = threading.Thread(target=httpd.serve_forever, daemon=True)
             thread.start()
             try:
-                with urllib.request.urlopen(f"http://127.0.0.1:{port}/stimuli/S1_v0.png") as resp:
+                # 1. Valid opaque route returns 200 PNG with private caching.
+                opaque_url = stimulus_url_for_vignette("S1_v1")
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}{opaque_url}") as resp:
                     self.assertEqual(resp.status, 200)
                     self.assertEqual(resp.headers.get_content_type(), "image/png")
+                    self.assertIn("private", resp.headers.get("Cache-Control", ""))
                     self.assertEqual(resp.read(), MINIMAL_PNG)
 
+                # 2. Unknown opaque token returns 404.
+                with self.assertRaises(urllib.error.HTTPError) as ctx_unknown:
+                    urllib.request.urlopen(f"http://127.0.0.1:{port}/api/stimulus/000000000000.png")
+                self.assertEqual(ctx_unknown.exception.code, 404)
+                ctx_unknown.exception.close()
+
+                # 3. Direct /stimuli/* paths and directory listing are strictly blocked (404).
+                for blocked in ("/stimuli/S1_v1.png", "/stimuli/S1_v0.png", "/stimuli/P1.png", "/stimuli/", "/stimuli"):
+                    with self.assertRaises(urllib.error.HTTPError, msg=blocked) as ctx_blk:
+                        urllib.request.urlopen(f"http://127.0.0.1:{port}{blocked}")
+                    self.assertEqual(ctx_blk.exception.code, 404, msg=blocked)
+                    ctx_blk.exception.close()
+
+                # 4. /api/status and /api/start JSON responses contain zero leaked keys or tokens.
+                for path, body in (
+                    ("/api/status", {"participant": "P000"}),
+                    ("/api/start", {"participant": "P000", "round": 1, "ui_lang": "zh", "request_id": "req-leak-1"}),
+                ):
+                    req_ok = urllib.request.Request(
+                        f"http://127.0.0.1:{port}{path}",
+                        data=json.dumps(body).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req_ok) as resp:
+                        self.assertEqual(resp.status, 200)
+                        payload = json.loads(resp.read().decode("utf-8"))
+                    _assert_no_leakage(self, payload)
+                    self.assertRegex(payload["stimulus_url"], r"^/api/stimulus/[0-9a-f]{12}\.png$")
+
+                # 5. Invalid ui_lang still returns HTTP 400.
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/start",
                     data=json.dumps({

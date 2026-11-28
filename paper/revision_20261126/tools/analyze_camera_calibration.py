@@ -1213,37 +1213,39 @@ def make_publication_figure(
         xc = x_pos[i] + bar_w / 2
         top_p = p_maes[i] + p_hi[i]
         top_c = c_maes[i] + c_hi[i]
+        # Nudge the low-elevation pair slightly outward so 1.43 never crowds the 2.30 bar/CI
+        dx = 0.045 if i == 0 else 0.0
         ax_b.text(
-            xp,
-            top_p + 0.16,
+            xp - dx,
+            top_p + 0.24,
             f"{p_maes[i]:.2f}",
             ha="center",
             va="bottom",
             fontsize=6.8,
             color="#7C2D12",
-            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.4, "alpha": 0.85},
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.12, "alpha": 0.88},
             zorder=5,
         )
         ax_b.text(
-            xc,
-            top_c + 0.16,
+            xc + dx,
+            top_c + 0.24,
             f"{c_maes[i]:.2f}",
             ha="center",
             va="bottom",
             fontsize=6.8,
             color="#0C4A6E",
-            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.4, "alpha": 0.85},
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.12, "alpha": 0.88},
             zorder=5,
         )
 
-        # Wilcoxon significance bracket above the taller bar label
+        # Wilcoxon significance bracket strictly above the taller bar label
         wp = float(grp["paired"]["wilcoxon_p"])
         sig = _sig_stars(wp)
-        y_brk = max(top_p, top_c) + 0.85
-        ax_b.plot([xp, xp, xc, xc], [y_brk - 0.16, y_brk, y_brk, y_brk - 0.16], color="#334155", linewidth=0.75, zorder=5)
+        y_brk = max(top_p, top_c) + 1.08
+        ax_b.plot([xp, xp, xc, xc], [y_brk - 0.18, y_brk, y_brk, y_brk - 0.18], color="#334155", linewidth=0.75, zorder=5)
         ax_b.text(
             x_pos[i],
-            y_brk + (0.04 if sig != "n.s." else 0.08),
+            y_brk + (0.05 if sig != "n.s." else 0.09),
             sig,
             ha="center",
             va="bottom",
@@ -1252,11 +1254,11 @@ def make_publication_figure(
             color="#1E293B",
         )
 
-    ax_b.text(1.0, 11.05, "Elevation band", ha="center", va="top", fontsize=7.3, color="#475569", fontweight="bold")
-    ax_b.text(3.72, 11.05, "Fixture offset", ha="center", va="top", fontsize=7.3, color="#475569", fontweight="bold")
+    ax_b.text(1.0, 11.75, "Elevation band", ha="center", va="top", fontsize=7.3, color="#475569", fontweight="bold")
+    ax_b.text(3.72, 11.75, "Fixture offset", ha="center", va="top", fontsize=7.3, color="#475569", fontweight="bold")
 
-    ax_b.set_xlim(-0.55, 4.78)
-    ax_b.set_ylim(0.0, 11.35)
+    ax_b.set_xlim(-0.58, 4.78)
+    ax_b.set_ylim(0.0, 12.10)
     ax_b.set_xticks(x_pos)
     ax_b.set_xticklabels([lbl for lbl, _ in group_specs], fontsize=7.3)
     ax_b.set_ylabel("MAE with 95% bootstrap CI (mm)")
@@ -1286,7 +1288,7 @@ def make_publication_figure(
     # Panel (c): RQ2 — Held-out marker RMS vs. absolute height error (N = 120)
     # =========================================================================
     x_min_c, x_max_c = 0.78, 32.0
-    y_max_c = 17.8
+    y_max_c = 19.0
 
     danger_rect = mpatches.Rectangle(
         (x_min_c, CLIFF_MM),
@@ -1356,10 +1358,10 @@ def make_publication_figure(
     ax_c.xaxis.set_major_formatter(FixedFormatter(["1", "2", "5", "10", "20"]))
     ax_c.xaxis.set_minor_formatter(NullFormatter())
 
-    # Danger-zone header kept strictly inside x < 2.0 px above the highest data point (14.20 mm)
+    # Danger-zone header kept strictly inside x < 2.0 px with generous headroom above 14.4 mm markers
     ax_c.text(
-        0.84,
-        17.35,
+        0.86,
+        18.55,
         "Low-PnP /\nHigh-Error\ndanger zone",
         color="#991B1B",
         fontsize=6.7,

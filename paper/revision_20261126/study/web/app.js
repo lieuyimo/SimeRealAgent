@@ -835,8 +835,79 @@
   function sanitizeStimulusUrl(value) {
     if (typeof value !== "string") return null;
     const trimmed = value.trim();
-    if (/^\/stimuli\/[A-Za-z0-9_.-]+\.png$/.test(trimmed)) return trimmed;
+    if (/^\/api\/stimulus\/[0-9a-f]{12}\.png$/.test(trimmed)) return trimmed;
     return null;
+  }
+
+  function initialDecisionKey(pid, round) {
+    return `webar_hri_init_${pid}_${round}`;
+  }
+
+  function saveInitialDecision(pid, decision) {
+    if (!pid || !decision || decision.round === null || decision.round === undefined) return;
+    if (!decision.initialChoice || !ACTION_CHOICES.includes(decision.initialChoice)) return;
+    try {
+      const payload = {
+        round: decision.round,
+        initialChoice: decision.initialChoice,
+        initialChoiceTimeS: decision.initialChoiceTimeS,
+        choiceHistory: Array.isArray(decision.choiceHistory) ? decision.choiceHistory : [],
+      };
+      window.sessionStorage.setItem(initialDecisionKey(pid, decision.round), JSON.stringify(payload));
+    } catch (_) {
+      // Optional reload persistence.
+    }
+  }
+
+  function loadInitialDecision(pid, round) {
+    if (!pid || round === null || round === undefined) return null;
+    try {
+      const raw = window.sessionStorage.getItem(initialDecisionKey(pid, round));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.round !== round) return null;
+      if (!ACTION_CHOICES.includes(parsed.initialChoice)) return null;
+      const initT = toNumber(parsed.initialChoiceTimeS);
+      if (initT === null || initT < 0) return null;
+      const history = Array.isArray(parsed.choiceHistory)
+        ? parsed.choiceHistory
+            .filter((e) => e && ACTION_CHOICES.includes(e.action) && toNumber(e.elapsed_s) !== null)
+            .map((e) => ({ action: e.action, elapsed_s: Number(toNumber(e.elapsed_s).toFixed(4)) }))
+        : [];
+      return {
+        round,
+        initialChoice: parsed.initialChoice,
+        initialChoiceTimeS: Number(initT.toFixed(4)),
+        choiceHistory: history.length
+          ? history
+          : [{ action: parsed.initialChoice, elapsed_s: Number(initT.toFixed(4)) }],
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearInitialDecision(pid, round) {
+    if (!pid || round === null || round === undefined) return;
+    try {
+      window.sessionStorage.removeItem(initialDecisionKey(pid, round));
+    } catch (_) {
+      // Ignore storage errors.
+    }
+  }
+
+  function clearAllInitialDecisions(pid) {
+    try {
+      const prefix = pid ? `webar_hri_init_${pid}_` : "webar_hri_init_";
+      const toRemove = [];
+      for (let i = 0; i < window.sessionStorage.length; i += 1) {
+        const key = window.sessionStorage.key(i);
+        if (key && key.startsWith(prefix)) toRemove.push(key);
+      }
+      for (const key of toRemove) window.sessionStorage.removeItem(key);
+    } catch (_) {
+      // Ignore storage errors.
+    }
   }
 
   function newRequestId(prefix) {
@@ -1339,10 +1410,27 @@
       app.decision = emptyDecision(status.round);
     }
     if (app.decision.roundStartPerfMs === null) {
-      app.decision.initialChoice = null;
-      app.decision.initialChoiceTimeS = null;
-      app.decision.choiceHistory = [];
       app.decision.roundStartPerfMs = app.timer.deadline - limit * 1000;
+      const savedInit = loadInitialDecision(app.participant, status.round);
+      if (savedInit) {
+        app.decision.initialChoice = savedInit.initialChoice;
+        app.decision.initialChoiceTimeS = savedInit.initialChoiceTimeS;
+        app.decision.choiceHistory = savedInit.choiceHistory;
+        if (app.decision.choice === null) {
+          const lastEntry = savedInit.choiceHistory[savedInit.choiceHistory.length - 1];
+          app.decision.choice = lastEntry ? lastEntry.action : savedInit.initialChoice;
+        }
+        document.querySelectorAll("[data-choice]").forEach((btn) => {
+          const isSel = btn.getAttribute("data-choice") === app.decision.choice;
+          btn.classList.toggle("is-selected", isSel);
+          btn.setAttribute("aria-pressed", isSel ? "true" : "false");
+        });
+        updateSelectionSummary();
+      } else {
+        app.decision.initialChoice = null;
+        app.decision.initialChoiceTimeS = null;
+        app.decision.choiceHistory = [];
+      }
     }
 
     paintTimerForState();
@@ -2373,6 +2461,7 @@
       app.decision.initialChoiceTimeS = elapsedS;
     }
     app.decision.choice = choice;
+    saveInitialDecision(app.participant, app.decision);
     document.querySelectorAll("[data-choice]").forEach((btn) => {
       const isSel = btn.getAttribute("data-choice") === choice;
       btn.classList.toggle("is-selected", isSel);
@@ -2410,6 +2499,9 @@
     clearAlert();
     setPractice(!!status.practice && status.state !== "complete");
 
+    if (status.state !== "active" && status.last_round_summary && status.last_round_summary.round) {
+      clearInitialDecision(app.participant, status.last_round_summary.round);
+    }
     if (status.state === "complete") {
       stopTimerHandle();
       closeModal({ restoreFocus: false });
@@ -2566,6 +2658,9 @@
       const next = sanitizeStatus(raw);
       endBusy();
       clearAlert();
+      if (next.state !== "active" || next.round !== round) {
+        clearInitialDecision(app.participant, round);
+      }
       applyStatus(raw);
       if (next.state === "active" && next.round === round) {
         showAlert(L().errChoiceNotRecorded, [], { blocking: false });
@@ -2590,6 +2685,9 @@
       const raw = await fetchStatusRaw();
       const next = sanitizeStatus(raw);
       endBusy();
+      if (next.round !== round || next.state !== "active") {
+        clearInitialDecision(app.participant, round);
+      }
       applyStatus(raw);
       if (next.round === round && next.state === "active") {
         showAlert(`${errorMessage(originalError)} ${L().errChoiceNotRecorded}`, [], { blocking: false });
@@ -3453,6 +3551,7 @@
   }
 
   function resetToGate() {
+    clearAllInitialDecisions(app.participant);
     stopTimerHandle();
     closeModal({ restoreFocus: false });
     clearAlert();

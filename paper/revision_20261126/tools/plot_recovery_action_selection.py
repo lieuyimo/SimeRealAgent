@@ -40,7 +40,7 @@ DEFAULT_OUT_PDF = (
     / "figures"
     / "fig_recovery_action_selection.pdf"
 )
-DEFAULT_OUT_PNG = Path("/tmp/fig_recovery_qa.png")
+DEFAULT_OUT_PNG = Path("/tmp/fig_recovery_qa_v2.png")
 
 ARM_SPECS = [
     ("fixed_realign", "Fixed REALIGN", "#CBD5E1", "#475569"),
@@ -98,8 +98,8 @@ def _draw_bracket(
 
 def _fmt_pct(val: float) -> str:
     if abs(val - round(val)) < 0.05:
-        return f"{int(round(val))}%"
-    return f"{val:.1f}%"
+        return f"{int(round(val))}"
+    return f"{val:.1f}"
 
 
 def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
@@ -153,12 +153,12 @@ def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
     fig, (ax_a, ax_b) = plt.subplots(
         1,
         2,
-        figsize=(9.0, 3.65),
-        gridspec_kw={"width_ratios": [1.28, 1.0], "wspace": 0.22},
+        figsize=(12.4, 4.4),
+        gridspec_kw={"width_ratios": [1.34, 1.0], "wspace": 0.19},
     )
 
     n_arms = len(ARM_SPECS)
-    bar_w = 0.235
+    bar_w = 0.27
     offsets = (np.arange(n_arms) - (n_arms - 1) / 2.0) * bar_w
 
     # =========================================================================
@@ -170,11 +170,11 @@ def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
         ("false_alarm", "False Alarm\n(REFINE)\n$n=12$"),
         ("overall", "Overall\n(All 3 Regimes)\n$n=36$"),
     ]
-    x_a = np.array([0.0, 1.12, 2.24, 3.52])
+    x_a = np.array([0.0, 1.45, 2.90, 4.55])
 
     # Subtle shaded callout behind Overall group
-    ax_a.axvspan(2.90, 4.14, color="#F1F5F9", zorder=0)
-    ax_a.axvline(2.85, color="#94A3B8", ls="--", lw=0.85, zorder=1)
+    ax_a.axvspan(3.80, 5.30, color="#F1F5F9", zorder=0)
+    ax_a.axvline(3.74, color="#94A3B8", ls="--", lw=0.9, zorder=1)
 
     for idx, (arm_key, arm_label, fc, ec) in enumerate(ARM_SPECS):
         vals = []
@@ -189,37 +189,23 @@ def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
         bars = ax_a.bar(
             xs,
             vals,
-            width=bar_w * 0.84,
+            width=bar_w * 0.80,
             color=fc,
             edgecolor=ec,
-            linewidth=0.85 if arm_key != "full_policy" else 1.15,
+            linewidth=0.9 if arm_key != "full_policy" else 1.25,
             label=arm_label,
             zorder=3,
         )
         for j, (bar, v) in enumerate(zip(bars, vals)):
-            lbl = _fmt_pct(v) if j < 3 else f"{v:.1f}%"
+            lbl = _fmt_pct(v) if j < 3 else f"{v:.1f}"
             txt_color = "#064E3B" if arm_key == "full_policy" else "#334155"
-            # Subtle horizontal nudge on equal-height adjacent bars for guaranteed whitespace
-            nudge = 0.0
-            if j == 0 and idx == 2:
-                nudge = -0.022
-            elif j == 0 and idx == 3:
-                nudge = +0.022
-            elif j == 1 and idx == 1:
-                nudge = -0.022
-            elif j == 1 and idx == 3:
-                nudge = +0.022
-            elif j == 3 and idx == 0:
-                nudge = -0.024
-            elif j == 3 and idx == 1:
-                nudge = +0.024
             ax_a.text(
-                bar.get_x() + bar.get_width() / 2.0 + nudge,
+                bar.get_x() + bar.get_width() / 2.0,
                 v + 2.0,
                 lbl,
                 ha="center",
                 va="bottom",
-                fontsize=5.6 if len(lbl) >= 5 else 5.9,
+                fontsize=6.8,
                 fontweight="bold" if arm_key == "full_policy" else "normal",
                 color=txt_color,
                 zorder=4,
@@ -232,40 +218,40 @@ def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
     x_ov_full = x_a[3] + offsets[3]
 
     # Simple Rule (63.9%) vs Full Policy (83.3%): p = 0.039
-    _draw_bracket(ax_a, x_ov_sr, x_ov_full, 95.0, 3.2, "$p = 0.039$", color="#0F766E", fontsize=6.7)
+    _draw_bracket(ax_a, x_ov_sr, x_ov_full, 95.5, 3.2, "$p = 0.039$", color="#0F766E", fontsize=7.6)
     # Fixed baselines (both 33.3%) vs Full Policy (83.3%): p < 0.001
     x_ov_fixed_mid = 0.5 * (x_ov_fr + x_ov_fp)
-    ax_a.plot([x_ov_fr, x_ov_fp], [45.0, 45.0], color="#475569", lw=0.8, zorder=5)
+    ax_a.plot([x_ov_fr, x_ov_fp], [45.0, 45.0], color="#475569", lw=0.85, zorder=5)
     _draw_bracket(
         ax_a,
         x_ov_fixed_mid,
         x_ov_full,
-        112.0,
+        113.5,
         3.2,
         "$p < 0.001$ vs. Fixed",
         color="#1E293B",
-        fontsize=6.7,
+        fontsize=7.6,
     )
 
     ax_a.set_xticks(x_a)
-    ax_a.set_xticklabels([g[1] for g in groups_a], fontsize=7.6, color="#0F172A")
-    ax_a.set_ylabel("First-Recovery Action Accuracy (%)", fontsize=8.3, fontweight="bold", color="#0F172A")
-    ax_a.set_ylim(0, 131)
+    ax_a.set_xticklabels([g[1] for g in groups_a], fontsize=8.5, color="#0F172A")
+    ax_a.set_ylabel("First-Recovery Action Accuracy (%)", fontsize=9.2, fontweight="bold", color="#0F172A")
+    ax_a.set_ylim(0, 134)
     ax_a.set_yticks([0, 20, 40, 60, 80, 100])
-    ax_a.set_xlim(-0.56, 4.18)
-    ax_a.yaxis.grid(True, linestyle=":", color="#CBD5E1", lw=0.7, zorder=0)
+    ax_a.set_xlim(-0.70, 5.34)
+    ax_a.yaxis.grid(True, linestyle=":", color="#CBD5E1", lw=0.75, zorder=0)
     ax_a.set_axisbelow(True)
     ax_a.spines["top"].set_visible(False)
     ax_a.spines["right"].set_visible(False)
-    ax_a.tick_params(axis="y", labelsize=7.4, colors="#334155")
-    ax_a.tick_params(axis="x", length=0, pad=5)
+    ax_a.tick_params(axis="y", labelsize=8.3, colors="#334155")
+    ax_a.tick_params(axis="x", length=0, pad=6)
     ax_a.set_title(
-        "(a) First-Recovery Action Accuracy (L = 12 Unseen Layouts)",
-        fontsize=8.7,
+        "(a) First-Recovery Action Accuracy (L = 12 Unseen Layouts; labels in %)",
+        fontsize=9.6,
         fontweight="bold",
         color="#0F172A",
         loc="left",
-        pad=8,
+        pad=9,
     )
 
     # =========================================================================
@@ -276,11 +262,11 @@ def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
         ("completion", "Task Completion\n($B=12$, $n=36$)\n$\\uparrow$ higher better"),
         ("body_zone", "Body-Zone Compl.\n($B=12$, $n=36$)\n$\\uparrow$ higher better"),
     ]
-    x_b = np.array([0.0, 1.26, 2.40])
+    x_b = np.array([0.0, 1.55, 3.05])
 
     # Subtle diagnostic shading separating error rate (left) from success rates (right)
-    ax_b.axvspan(-0.58, 0.58, color="#FEF2F2", alpha=0.72, zorder=0)
-    ax_b.axvline(0.63, color="#94A3B8", ls="--", lw=0.85, zorder=1)
+    ax_b.axvspan(-0.72, 0.72, color="#FEF2F2", alpha=0.72, zorder=0)
+    ax_b.axvline(0.78, color="#94A3B8", ls="--", lw=0.9, zorder=1)
 
     for idx, (arm_key, arm_label, fc, ec) in enumerate(ARM_SPECS):
         ov = summary["overall"][arm_key]
@@ -293,27 +279,22 @@ def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
         bars = ax_b.bar(
             xs,
             vals,
-            width=bar_w * 0.84,
+            width=bar_w * 0.80,
             color=fc,
             edgecolor=ec,
-            linewidth=0.85 if arm_key != "full_policy" else 1.15,
+            linewidth=0.9 if arm_key != "full_policy" else 1.25,
             zorder=3,
         )
         for j, (bar, v) in enumerate(zip(bars, vals)):
-            lbl = _fmt_pct(v) if j == 0 and v in (0.0, 50.0, 100.0) else f"{v:.1f}%"
+            lbl = _fmt_pct(v) if j == 0 and v in (0.0, 50.0, 100.0) else f"{v:.1f}"
             txt_color = "#064E3B" if arm_key == "full_policy" else "#334155"
-            nudge = 0.0
-            if j == 1 and idx == 2:
-                nudge = -0.025
-            elif j == 1 and idx == 3:
-                nudge = +0.025
             ax_b.text(
-                bar.get_x() + bar.get_width() / 2.0 + nudge,
+                bar.get_x() + bar.get_width() / 2.0,
                 v + 2.0,
                 lbl,
                 ha="center",
                 va="bottom",
-                fontsize=5.6 if len(lbl) >= 5 else 5.9,
+                fontsize=6.8,
                 fontweight="bold" if arm_key == "full_policy" else "normal",
                 color=txt_color,
                 zorder=4,
@@ -325,33 +306,33 @@ def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
         ax_b,
         x_b[0] + offsets[2],
         x_b[0] + offsets[3],
-        63.0,
+        63.5,
         3.2,
         "$p = 0.016$",
         color="#0F766E",
-        fontsize=6.7,
+        fontsize=7.6,
     )
     # False Realigns: Fixed REALIGN (100%) vs Full Policy (20.8%): p < 0.001
     _draw_bracket(
         ax_b,
         x_b[0] + offsets[0],
         x_b[0] + offsets[3],
-        112.0,
+        113.5,
         3.2,
         "$p < 0.001$",
         color="#B42318",
-        fontsize=6.7,
+        fontsize=7.6,
     )
     # 2. Completion B=12: Simple Rule (83.3%) vs Full Policy (83.3%): tie (p = 1.00)
     _draw_bracket(
         ax_b,
         x_b[1] + offsets[2],
         x_b[1] + offsets[3],
-        95.5,
-        3.0,
+        96.0,
+        3.2,
         "tie ($p=1.00$)",
         color="#475569",
-        fontsize=6.4,
+        fontsize=7.3,
         weight="normal",
     )
     # 3. Body-Zone B=12: Fixed REPICK (19.4%) vs Full Policy (55.6%): p = 0.002
@@ -359,45 +340,46 @@ def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
         ax_b,
         x_b[2] + offsets[1],
         x_b[2] + offsets[3],
-        69.0,
+        69.5,
         3.2,
         "$p = 0.002$",
         color="#0F766E",
-        fontsize=6.7,
+        fontsize=7.6,
     )
-    # Note for 12/12 wrong_click centered cleanly above Body-Zone group
+    # Clean callout box centered directly above Body-Zone Compl. (no crossing leader line)
     ax_b.text(
         x_b[2],
-        89.0,
-        "20/36 overall\n(12/12 wrong_click)",
+        92.0,
+        "20/36 overall (55.6%)\n12/12 wrong_click via\nspoken bounds + trust",
         ha="center",
         va="bottom",
-        fontsize=6.4,
+        fontsize=7.0,
         color="#064E3B",
         fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.26", fc="#ECFDF5", ec="#0F766E", lw=0.7),
+        linespacing=1.22,
+        bbox=dict(boxstyle="round,pad=0.32", fc="#ECFDF5", ec="#0F766E", lw=0.8),
         zorder=5,
     )
 
     ax_b.set_xticks(x_b)
-    ax_b.set_xticklabels([g[1] for g in groups_b], fontsize=7.6, color="#0F172A")
-    ax_b.set_ylabel("Episode Rate (%)", fontsize=8.3, fontweight="bold", color="#0F172A")
-    ax_b.set_ylim(0, 131)
+    ax_b.set_xticklabels([g[1] for g in groups_b], fontsize=8.5, color="#0F172A")
+    ax_b.set_ylabel("Episode Rate (%)", fontsize=9.2, fontweight="bold", color="#0F172A")
+    ax_b.set_ylim(0, 134)
     ax_b.set_yticks([0, 20, 40, 60, 80, 100])
-    ax_b.set_xlim(-0.60, 3.04)
-    ax_b.yaxis.grid(True, linestyle=":", color="#CBD5E1", lw=0.7, zorder=0)
+    ax_b.set_xlim(-0.74, 3.84)
+    ax_b.yaxis.grid(True, linestyle=":", color="#CBD5E1", lw=0.75, zorder=0)
     ax_b.set_axisbelow(True)
     ax_b.spines["top"].set_visible(False)
     ax_b.spines["right"].set_visible(False)
-    ax_b.tick_params(axis="y", labelsize=7.4, colors="#334155")
-    ax_b.tick_params(axis="x", length=0, pad=5)
+    ax_b.tick_params(axis="y", labelsize=8.3, colors="#334155")
+    ax_b.tick_params(axis="x", length=0, pad=6)
     ax_b.set_title(
         "(b) Non-Drift False Realigns vs. 12-Rollout Outcomes",
-        fontsize=8.7,
+        fontsize=9.6,
         fontweight="bold",
         color="#0F172A",
         loc="left",
-        pad=8,
+        pad=9,
     )
 
     # Shared top legend
@@ -406,18 +388,18 @@ def make_figure(summary_path: Path, out_pdf: Path, out_png: Path) -> None:
         handles,
         labels,
         loc="upper center",
-        bbox_to_anchor=(0.52, 1.035),
+        bbox_to_anchor=(0.515, 1.025),
         ncol=4,
         frameon=True,
         facecolor="white",
         edgecolor="#CBD5E1",
         framealpha=0.95,
-        fontsize=7.9,
-        handlelength=1.4,
-        columnspacing=1.35,
+        fontsize=8.8,
+        handlelength=1.5,
+        columnspacing=1.5,
     )
 
-    fig.subplots_adjust(top=0.81, bottom=0.19, left=0.068, right=0.99)
+    fig.subplots_adjust(top=0.82, bottom=0.18, left=0.055, right=0.992)
 
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     out_png.parent.mkdir(parents=True, exist_ok=True)

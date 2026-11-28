@@ -3,8 +3,8 @@
 Design guarantees:
   * an oracle evaluates all three actions; the intended action is the unique
     success for each frozen scenario;
-  * the client-facing status never contains the correct action, oracle, or
-    delta_concordance tag;
+  * the client-facing status never contains the correct action, oracle,
+    scenario, vignette_id, or delta_concordance tag;
   * English and Chinese feedback and C2 evidence notes name neither the cause
     nor the action;
   * C2 shows precomputed evidence (stage PoF, uncertainty, counterfactual
@@ -23,8 +23,9 @@ Design guarantees:
     disjoint visual variants per condition/scenario drawn from 6 variants);
   * block-level NASA-TLX + Trust ratings (4 ratings total, once at the end of
     each scored block: absolute rounds 5, 8, 11, 14) instead of per-round TLX;
-  * deterministic visual stimulus URLs (/stimuli/P1.png, /stimuli/P2.png,
-    /stimuli/{S1..S3}_v{0..5}.png);
+  * deterministic opaque visual stimulus URLs (/api/stimulus/<token>.png)
+    mapped server-side via SHA-256 tokens so clients never see scenario or
+    variant parity in URLs;
   * optional ui_lang ("zh" or "en", default "zh") validated and logged in JSONL;
   * server-side latency, 90 s deadline, timeout event, round/block validation,
     request-id replay cache, file lock, final_success from the oracle.
@@ -34,6 +35,7 @@ Pure standard library; no MuJoCo, no numpy.
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import math
 import random
@@ -192,6 +194,34 @@ SCENARIO_SPECS: dict[str, dict[str, Any]] = {
 }
 CORRECT = {"S1": "REALIGN", "S2": "REPICK", "S3": "CONTINUE"}
 
+ALL_VIGNETTE_IDS: tuple[str, ...] = ("P1", "P2") + tuple(
+    f"{scen}_v{idx}" for scen in SCENARIOS for idx in range(len(VARIANTS))
+)
+STIMULUS_TOKEN_MAP: dict[str, str] = {
+    vid: hashlib.sha256(f"webar_stim_opaque_v1:{vid}".encode("utf-8")).hexdigest()[:12]
+    for vid in ALL_VIGNETTE_IDS
+}
+_TOKEN_TO_FILENAME: dict[str, str] = {
+    token: f"{vid}.png" for vid, token in STIMULUS_TOKEN_MAP.items()
+}
+if len(_TOKEN_TO_FILENAME) != len(STIMULUS_TOKEN_MAP):  # pragma: no cover - hash collision guard
+    raise RuntimeError("Opaque stimulus token collision detected.")
+
+
+def stimulus_url_for_vignette(vignette_id: str) -> str:
+    """Return the opaque client-facing stimulus route for a vignette ID."""
+    token = STIMULUS_TOKEN_MAP.get(vignette_id)
+    if token is None:
+        raise KeyError(f"Unknown vignette_id: {vignette_id!r}")
+    return f"/api/stimulus/{token}.png"
+
+
+def resolve_stimulus_token(token: str) -> str | None:
+    """Resolve an opaque 12-hex stimulus token to `<vignette_id>.png`, or None."""
+    if not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{12}", token):
+        return None
+    return _TOKEN_TO_FILENAME.get(token)
+
 
 def variant_delta_concordance(vignette_id: str, practice: bool = False) -> str:
     """Map a vignette ID to its Scheme A counterfactual Delta concordance class."""
@@ -322,7 +352,7 @@ def assignment(participant: str) -> list[dict[str, Any]]:
             "scenario": scen,
             "vignette_id": vignette_id,
             "delta_concordance": "concordant",
-            "stimulus_url": f"/stimuli/{vignette_id}.png",
+            "stimulus_url": stimulus_url_for_vignette(vignette_id),
             "practice": True,
             "scored": False,
             "block": -1,
@@ -345,7 +375,7 @@ def assignment(participant: str) -> list[dict[str, Any]]:
                 "scenario": scen,
                 "vignette_id": vignette_id,
                 "delta_concordance": variant_delta_concordance(vignette_id, practice=False),
-                "stimulus_url": f"/stimuli/{vignette_id}.png",
+                "stimulus_url": stimulus_url_for_vignette(vignette_id),
                 "practice": False,
                 "scored": True,
                 "block": block,
@@ -358,22 +388,20 @@ def assignment(participant: str) -> list[dict[str, Any]]:
 
 
 def public_round(spec: dict[str, Any]) -> dict[str, Any]:
-    """Strip the answer key, oracle, and delta_concordance from the client-facing payload."""
+    """Strip answer key, oracle, scenario, vignette_id, and delta_concordance from client payloads."""
     if spec["practice"]:
         idx = (int(spec["vignette_id"][1:]) - 1) % len(VARIANTS)
     else:
         idx = int(spec["vignette_id"].rsplit("v", 1)[1])
     source = VARIANTS[idx]
     scene_spec = SCENARIO_SPECS[spec["scenario"]]
-    stimulus_url = spec.get("stimulus_url") or f"/stimuli/{spec['vignette_id']}.png"
+    stimulus_url = stimulus_url_for_vignette(spec["vignette_id"])
     concordance = spec.get("delta_concordance") or variant_delta_concordance(
         spec["vignette_id"], practice=bool(spec.get("practice"))
     )
     out: dict[str, Any] = {
         "round": spec["round"],
         "condition": spec["condition"],
-        "scenario": spec["scenario"],
-        "vignette_id": spec["vignette_id"],
         "stimulus_url": stimulus_url,
         "practice": spec["practice"],
         "scored": spec["scored"],

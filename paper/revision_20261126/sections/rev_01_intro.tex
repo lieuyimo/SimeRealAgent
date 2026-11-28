@@ -17,7 +17,7 @@ AR robot programming lets users author spatial rules, specify waypoints, and pre
 The decision is further complicated by the budget. Registration checks, re-indications, and simulation trials consume different resources. A system that asks for a new click whenever a trial fails wastes human effort; a system that never checks the mapping can spend the entire simulation budget inside a biased region. The controller must therefore arbitrate between exploring parameters, verifying an incumbent, and asking for spatial evidence.
 
 \subsection{System and evaluation}
-We build a browser-accessible recovery system organized into three explicit architectural layers that keep spatial-grounding evidence and execution-utility evidence as separate channels:
+We build a browser-accessible recovery system (Figure~\ref{fig:webar_bbo_loop}) organized into three explicit architectural layers that keep spatial-grounding evidence and execution-utility evidence as separate channels:
 \begin{itemize}
 \item \textbf{Search Core (Stage~I):} a budgeted optimizer using prior-weighted constrained expected improvement, four stage-specific Gaussian processes modeling the probability that a candidate satisfies grasp, lift, transport, and insertion, per-hint reliability revision, and value-of-information query gating.
 \item \textbf{World-Model and Grounding Layer (Stage~II):} a task-level four-stage physics world-model ensemble that ranks candidate motions before simulation and flags execution-model surprise, paired with a parallax vision grounding network (\texttt{DualHeadGroundingNet}) that estimates grasp height and detects low-residual registration drift.

@@ -1,19 +1,22 @@
 """Standalone HTTP server for the 2 x 3 operator study.
 
-Serves study/web/ (including /stimuli/*.png visual stimuli) and the JSON API
-implemented by StudySession. Pure standard library (no MuJoCo, no external
-dependencies). Binds to 127.0.0.1 by default; pass --host 0.0.0.0 for LAN
-sessions or use an SSH tunnel for remote participants.
+Serves study/web/ static shell, opaque visual stimuli via
+/api/stimulus/<token>.png (blocking direct /stimuli/* access to prevent
+scenario/variant leakage), and the JSON API implemented by StudySession.
+Pure standard library (no MuJoCo, no external dependencies). Binds to 127.0.0.1
+by default; pass --host 0.0.0.0 for LAN sessions or use an SSH tunnel for
+remote participants.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from hri_study import ACTIONS, StudySession
+from hri_study import ACTIONS, StudySession, resolve_stimulus_token
 
 ROUTES = {
     "/api/status": "status",
@@ -23,6 +26,7 @@ ROUTES = {
     "/api/timeout": "timeout",
     "/api/post": "post",
 }
+STIMULUS_ROUTE_RE = re.compile(r"^/api/stimulus/([0-9a-f]{12})\.png$")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -51,6 +55,49 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def _serve_opaque_stimulus(self, path: str, *, send_body: bool) -> None:
+        match = STIMULUS_ROUTE_RE.fullmatch(path)
+        if match is None:
+            self.send_error(404, "Not found")
+            return
+        filename = resolve_stimulus_token(match.group(1))
+        if filename is None:
+            self.send_error(404, "Not found")
+            return
+        img_path = Path(self.directory) / "stimuli" / filename
+        if not img_path.is_file():
+            self.send_error(404, "Stimulus not found")
+            return
+        data = img_path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "private, max-age=3600")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if send_body:
+            self.wfile.write(data)
+
+    def _handle_get_or_head(self, *, send_body: bool) -> bool:
+        path = self.path.split("?", 1)[0]
+        if path == "/stimuli" or path.startswith("/stimuli/"):
+            self.send_error(404, "Not found")
+            return True
+        if path.startswith("/api/stimulus/"):
+            self._serve_opaque_stimulus(path, send_body=send_body)
+            return True
+        return False
+
+    def do_GET(self) -> None:
+        if self._handle_get_or_head(send_body=True):
+            return
+        super().do_GET()
+
+    def do_HEAD(self) -> None:
+        if self._handle_get_or_head(send_body=False):
+            return
+        super().do_HEAD()
 
     def do_POST(self) -> None:
         path = self.path.split("?", 1)[0]

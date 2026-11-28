@@ -1,5 +1,6 @@
 """End-to-end HTTP API test for the bilingual 14-round block-TLX study server."""
 import json
+import re
 import shutil
 import tempfile
 import threading
@@ -9,7 +10,25 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import server
-from hri_study import TLX_ITEMS, StudySession, assignment
+from hri_study import TLX_ITEMS, StudySession, assignment, stimulus_url_for_vignette
+
+FORBIDDEN_KEYS = {"scenario", "vignette_id", "delta_concordance", "correct_action", "oracle", "true_height_mm", "drift_mm"}
+LEAK_RE = re.compile(r"\bS[123]\b|S[123]_v[0-5]|_v[0-5]|/stimuli/")
+
+
+def assert_no_leakage(payload):
+    def _walk(obj):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                assert k not in FORBIDDEN_KEYS, f"Leaked key {k!r} in {payload}"
+                _walk(v)
+        elif isinstance(obj, list):
+            for item in obj:
+                _walk(item)
+
+    _walk(payload)
+    raw = json.dumps(payload, ensure_ascii=False)
+    assert LEAK_RE.search(raw) is None, f"Leaked token in payload: {raw}"
 
 MINIMAL_PNG = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
@@ -57,10 +76,18 @@ def post(path, payload):
 try:
     pid = "P000"
     status = post("/api/status", {"participant": pid})
-    assert "correct_action" not in status and "oracle" not in status
+    assert_no_leakage(status)
     assert status["n_rounds"] == 14 and status["n_scored"] == 12 and status["n_practice"] == 2
-    assert status["stimulus_url"] == "/stimuli/P1.png"
+    assert status["stimulus_url"] == stimulus_url_for_vignette("P1")
     assert status["scene"]["feedback"] and status["scene"]["feedback_zh"]
+
+    # Direct /stimuli/* access must be blocked with HTTP 404.
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/stimuli/S1_v1.png")
+        raise AssertionError("Expected HTTP 404 for direct /stimuli/S1_v1.png")
+    except urllib.error.HTTPError as err:
+        assert err.code == 404, err.code
+        err.close()
 
     # Reject invalid ui_lang with HTTP 400.
     bad_req = urllib.request.Request(
@@ -96,8 +123,9 @@ try:
             "request_id": f"{pid}-{rnd}-s",
         })
         assert s["state"] == "active", s
-        assert "correct_action" not in s and "oracle" not in s and "delta_concordance" not in s
+        assert_no_leakage(s)
         assert s["stimulus_url"] == spec["stimulus_url"], s
+        assert re.fullmatch(r"/api/stimulus/[0-9a-f]{12}\.png", s["stimulus_url"]), s["stimulus_url"]
         assert s["scene"]["feedback"] and s["scene"]["feedback_zh"], s
         if spec["condition"] == "C2":
             assert s["panel"] is not None and s["panel"]["notes"] and s["panel"]["notes_zh"], s
