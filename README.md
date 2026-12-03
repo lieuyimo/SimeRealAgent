@@ -119,6 +119,14 @@ VR-webAR/
     └── webar_pilot/                        # WebAR calibration UI, RoboCOIN replay & Browser 3D Studio
 ```
 
+Commit project source, tests, configuration, documentation, and the fixtures and
+assets that builds or reproducibility checks consume. Commit experiment scripts,
+inputs, and the results that support the reports. Keep routine logs, temporary run
+state, and generated delivery packages in the local checkout. Use
+`scripts/pack_overleaf.py` to regenerate the v3 Overleaf ZIP. For later drafts,
+see the build instructions in each manuscript directory and run BibTeX on a
+fresh checkout to generate the bibliography cache.
+
 ---
 
 ## Verification, Manuscript Audits & Interactive Studios
