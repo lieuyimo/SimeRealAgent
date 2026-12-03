@@ -1,0 +1,27 @@
+# Process output and state written by the experiment runners
+*.log
+*.pid
+*.err
+runtime_events.jsonl
+human_simulations.jsonl
+stopped.json
+/06_tools/full_agent/runtime_state/
+/06_tools/full_agent/requests/
+/06_tools/full_agent/preflight_state/
+/06_tools/full_agent/preflight_trace*.jsonl
+/06_tools/runtime/_checks/
+/06_tools/runtime/jobs/
+/06_tools/runtime/remote_smoke/jobs/
+/07_repairs/tool_agent_body/monitor_*_dump.json
+
+# Exploratory outputs and local partial runs
+/01_agent_spike/*smoke.jsonl
+/05_ablations/*/smoke_episodes.jsonl
+/06_tools/compile_rank/rank_test.json
+/06_tools/compile_rank/rank_pythonpath_src_test.json
+/08_skill/skill_full48/
+/08_skill/skill_full48_restart/
+
+# Duplicate copies of the top-level reports and skill
+/00_master/
+/08_skill/RECOVERY_AGENT_SKILL.md

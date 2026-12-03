@@ -2,10 +2,9 @@
 
 ## 0. 这份 handoff 要你判断什么
 
-- 实验数据已从 `/tmp` 收集到本目录：`experiments/agentic_recovery_20261202/`，共 304 个文件、约 9.4 MB；不含任何 API key、虚拟环境或 `.git`。
+- 实验原始快照收录于提交 `ef2d726`。本目录保留实验脚本、报告、配置和复核结果。
 - 请判断：**现在是否/如何写论文**，以及主结果应该用哪一版、能主张什么、不能主张什么。
 - **重要边界：** 原 *Virtual Reality* 投稿仍缺真实 human operator study（N=0）、IRB/伦理、作者/funding/CRediT 元数据；这些不能伪造。物理桌面标定此前已完成（v10 稿 N=120），但 agent 实验是另一套模拟/原型证据。
-- 仓库源码没有修改，只新增了本目录；当前是 untracked，未 commit。
 
 ## 1. 一句话结论
 
@@ -42,7 +41,7 @@
 | 21 | Skill-only 3-case test | 3/3 action、live、match；skill SOP 修掉 2 次漏 apply + 426 阈值 | `08_skill/skill_only/` |
 | 22 | Full 48 skill-only on 4070（最终） | **48/48 action、45/48 live、48/48 match；0 error/invalid；3 physical failures** | `09_remote_full48_skill/results/` |
 
-主索引/总报告：`00_master/README.md`、`00_master/FINAL_REPORT.md`；本目录根也有副本。
+主索引和总报告见 [README.md](README.md) 与 [FINAL_REPORT.md](FINAL_REPORT.md)。
 
 ## 3. 关键数字（最终 48 live skill-only）
 
@@ -87,7 +86,6 @@
 - **本目录的 agent 结果尚未整合进任何稿件。**
 - 原 VR 稿仍缺 human study/IRB + author/funding/ethics/CRediT；主文 41 页需压到 18–22 页。
 - 物理标定已完成（v10 Section 5，N=120），与本目录的 agent 修复是两套证据。
-- 本目录新增是 untracked；仓库源码未改；无 key。
 
 ## 8. 建议你判断的三条路线
 
@@ -120,10 +118,9 @@
 ```
 experiments/agentic_recovery_20261202/
   HANDOFF.md
-  README.md / FINAL_REPORT.md          # master summaries (copies)
+  README.md / FINAL_REPORT.md          # master summaries
   RECOVERY_AGENT_SKILL.md
-  DATA_MANIFEST.json                   # SHA-256 of every file
-  00_master/                           # original master dir
+  DATA_MANIFEST.json                   # SHA-256 inventory of the original snapshot
   01_agent_spike/                      # 5-case, constrained 48, free 12/48
   02_live_counterfactual_11pairs/      # 11-pair live rerun
   03_live_tool_loop_12/                # 12-scene live tool loop + remote actions
@@ -132,7 +129,7 @@ experiments/agentic_recovery_20261202/
   06_tools/                            # compile_rank, runtime, full_agent
   07_repairs/                          # deterministic, llm_loop, slip_430, pure_body,
                                        # tool_agent, tool_agent_body
-  08_skill/                            # skill doc, skill-only 3-case, partial full48
+  08_skill/                            # skill-only runners and 3-case result
   09_remote_full48_skill/              # remote full48 skill-only results + script
 ```
 
@@ -151,4 +148,4 @@ experiments/agentic_recovery_20261202/
   - `07_repairs/*/REPORT*` — repairs
   - `08_skill/SKILL_TEST_REPORT.md` — skill-only 3-case
 - Remote full48 logs/raw: `webar4070:/tmp/webar_remote_agent/skill_full48/`; local copies in `09_remote_full48_skill/results/`.
-- 仓库源文件未修改；本目录是新数据。没有 key/venv；`DATA_MANIFEST.json` 记录了每个文件的 SHA-256。
+- `DATA_MANIFEST.json` 记录原始快照的 SHA-256。运行日志、临时状态和部分试跑可从提交 `ef2d726` 取回。
