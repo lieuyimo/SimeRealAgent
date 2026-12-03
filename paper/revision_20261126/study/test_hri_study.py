@@ -1,3 +1,4 @@
+from collections import Counter, defaultdict
 import json
 import re
 import tempfile
@@ -24,8 +25,10 @@ from hri_study import (
     SCENARIOS,
     SCENARIO_SPECS,
     SCORED_ROUNDS,
+    SCORED_CONTINUE_KEY,
     SEQUENCES,
     STIMULUS_TOKEN_MAP,
+    STUDY_VERSION,
     TLX_ITEMS,
     VARIANT_SPECS,
     StudySession,
@@ -252,10 +255,43 @@ class AssignmentTest(unittest.TestCase):
 
 
 class OracleTest(unittest.TestCase):
-    def test_unique_success(self):
+    def test_scripted_answer_key_has_one_preferred_action(self):
         for scen, spec in SCENARIO_SPECS.items():
             winners = [a for a, (ok, _) in spec["oracle"].items() if ok]
             self.assertEqual(winners, [CORRECT[scen]], msg=scen)
+        self.assertEqual([a for a, (ok, _) in SCORED_CONTINUE_KEY.items() if ok], ["CONTINUE"])
+
+    def test_scored_failure_and_feedback_do_not_reveal_answer(self):
+        marker_feedback = defaultdict(Counter)
+        for scenario in SCENARIOS:
+            for variant in range(6):
+                item = variant_spec_for(scenario, f"{scenario}_v{variant}")
+                self.assertEqual(item["failure_stage"], "grasp")
+                signature = (item["pnp_px"], item["feedback"], item["feedback_zh"])
+                marker_feedback[scenario][signature] += 1
+        self.assertEqual(len(marker_feedback["S1"]), 2)
+        for scenario in SCENARIOS:
+            self.assertEqual(marker_feedback[scenario], marker_feedback["S1"])
+
+        for index in range(100):
+            by_condition = defaultdict(lambda: defaultdict(Counter))
+            for item in assignment(f"P{index:03}"):
+                if item["scored"]:
+                    scene = public_round(item)["scene"]
+                    signature = (scene["failure_stage"], scene["feedback"], scene["feedback_zh"])
+                    by_condition[item["condition"]][item["correct_action"]][signature] += 1
+            for counts in by_condition.values():
+                self.assertTrue(all(counts[action] == counts["REALIGN"] for action in ACTIONS))
+
+    def test_legacy_participant_rows_are_kept_out_of_revised_protocol(self):
+        with tempfile.TemporaryDirectory() as directory:
+            session = StudySession(Path(directory))
+            session.path.write_text('{"participant":"P000","event":"start"}\n', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "different study protocol"):
+                session._rows("P000")
+            self.assertEqual(session._rows("P001"), [])
+            session._append({"participant": "P001", "event": "start"})
+            self.assertEqual(session._rows("P001")[0]["study_version"], STUDY_VERSION)
 
     def test_feedback_neutral(self):
         forbidden_en = (
@@ -300,55 +336,58 @@ class OracleTest(unittest.TestCase):
                 for action in ACTIONS:
                     self.assertNotIn(action, text.upper(), msg=f"{scen} ZH leaked {action!r}")
 
-    def test_panel_deltas_align_with_oracle(self):
-        self.assertGreater(SCENARIO_SPECS["S1"]["panel"]["realign_delta"], 0.0)
-        self.assertLessEqual(SCENARIO_SPECS["S1"]["panel"]["repick_delta"], 0.0)
-        self.assertGreater(SCENARIO_SPECS["S2"]["panel"]["repick_delta"], 0.0)
-        self.assertLessEqual(SCENARIO_SPECS["S2"]["panel"]["realign_delta"], 0.0)
-        self.assertLessEqual(SCENARIO_SPECS["S3"]["panel"]["realign_delta"], 0.0)
-        self.assertLessEqual(SCENARIO_SPECS["S3"]["panel"]["repick_delta"], 0.0)
+    def test_item_allocation_is_crossed_with_each_order(self):
+        def items(number, condition):
+            result = {}
+            for spec in assignment(f"P{number:03}"):
+                if spec["scored"] and spec["condition"] == condition:
+                    payload = public_round(spec)
+                    result[spec["vignette_id"]] = (payload["scene"], payload["panel"])
+            return result
 
-    def test_naive_argmax_delta_scores_zero_on_conflicting_c2(self):
-        def naive_argmax_delta(panel):
-            scores = {
-                "REALIGN": panel["cf"]["REALIGN"],
-                "REPICK": panel["cf"]["REPICK"],
-                "CONTINUE": 0.0,
-            }
-            return max(scores.items(), key=lambda kv: kv[1])[0]
+        n_sequences = len(SEQUENCES)
+        for start in range(0, 96, 2 * n_sequences):
+            for order in range(n_sequences):
+                a = start + order
+                b = a + n_sequences
+                self.assertEqual(items(a, "C1"), items(b, "C2"))
+                self.assertEqual(items(a, "C2"), items(b, "C1"))
+                self.assertEqual(items(a, "C1"), items(start, "C1"))
+                self.assertEqual(items(a, "C2"), items(start, "C2"))
 
-        for pid in ("P000", "P001", "P007", "R042"):
-            c2_scored = [r for r in assignment(pid) if r["scored"] and r["condition"] == "C2"]
-            conc_correct = 0
-            conf_correct = 0
-            for spec in c2_scored:
-                payload = public_round(spec)
-                panel = payload["panel"]
-                self.assertIsNotNone(panel)
-                self.assertEqual(panel["cf"]["REALIGN"], panel["realign_delta"])
-                self.assertEqual(panel["cf"]["REPICK"], panel["repick_delta"])
-                pick = naive_argmax_delta(panel)
-                is_right = pick == spec["correct_action"]
-                if spec["delta_concordance"] == "concordant":
-                    conc_correct += int(is_right)
-                else:
-                    conf_correct += int(is_right)
-            self.assertEqual(conc_correct, 3, msg=pid)
-            self.assertEqual(conf_correct, 0, msg=pid)
+    def test_presentations_share_evidence_and_profiles_do_not_identify_scenario(self):
+        for number in range(100):
+            scored = [r for r in assignment(f"P{number:03}") if r["scored"]]
+            for spec in scored:
+                c1 = public_round({**spec, "condition": "C1"})
+                c2 = public_round({**spec, "condition": "C2"})
+                self.assertEqual(c1["scene"], c2["scene"])
+                self.assertEqual(c1["panel"], c2["panel"])
+                self.assertNotIn("notes", c1["panel"])
+                self.assertNotIn("notes_zh", c1["panel"])
+            for condition in CONDITIONS:
+                profile_sets = [
+                    {tuple(public_round(r)["panel"]["stage_pof"].values())
+                     for r in scored if r["condition"] == condition and r["scenario"] == scenario}
+                    for scenario in SCENARIOS
+                ]
+                self.assertEqual(profile_sets[0], profile_sets[1])
+                self.assertEqual(profile_sets[0], profile_sets[2])
+                self.assertEqual(len(profile_sets[0]), 2)
 
-        # Verify exact Scheme A conflicting Delta values per scenario.
-        self.assertEqual(
-            SCENARIO_SPECS["S1"]["panel"]["cf_by_concordance"]["conflicting"],
-            {"REALIGN": 0.26, "REPICK": 0.34},
-        )
-        self.assertEqual(
-            SCENARIO_SPECS["S2"]["panel"]["cf_by_concordance"]["conflicting"],
-            {"REALIGN": 0.28, "REPICK": 0.21},
-        )
-        self.assertEqual(
-            SCENARIO_SPECS["S3"]["panel"]["cf_by_concordance"]["conflicting"],
-            {"REALIGN": 0.18, "REPICK": -0.05},
-        )
+    def test_preview_maximum_agrees_on_three_of_six_in_either_presentation(self):
+        for number in range(100):
+            scored = [r for r in assignment(f"P{number:03}") if r["scored"]]
+            for condition in CONDITIONS:
+                matches = 0
+                for spec in (r for r in scored if r["condition"] == condition):
+                    panel = public_round(spec)["panel"]
+                    scores = {**panel["cf"], "CONTINUE": 0.0}
+                    action = max(scores, key=scores.__getitem__)
+                    agrees = action == spec["correct_action"]
+                    self.assertEqual(agrees, spec["delta_concordance"] == "concordant")
+                    matches += int(agrees)
+                self.assertEqual(matches, 3)
 
     def test_public_payload_no_key_and_pre_start_blinding(self):
         rounds = assignment("P000")
@@ -366,7 +405,7 @@ class OracleTest(unittest.TestCase):
             for key in PRE_START_WITHHELD_KEYS:
                 self.assertNotIn(key, ready_payload, msg=f"Pre-start leaked {key!r}")
 
-            # Started (active) payload reveals opaque stimulus URL, variant-accurate height/feedback, and C2 panel.
+            # Started (active) payload reveals opaque stimulus URL, variant-accurate height/feedback, and the shared panel.
             payload = public_round(spec, started=True)
             _assert_no_leakage(self, payload)
             self.assertTrue(payload["started"])
@@ -376,21 +415,11 @@ class OracleTest(unittest.TestCase):
             self.assertRegex(payload["stimulus_url"], r"^/api/stimulus/[0-9a-f]{12}\.png$")
             self.assertIn("feedback", payload["scene"])
             self.assertIn("feedback_zh", payload["scene"])
-            if spec["condition"] == "C1":
-                self.assertIsNone(payload["panel"])
-            else:
-                self.assertIsNotNone(payload["panel"])
-                self.assertEqual(payload["panel"]["height_mm"], spec["displayed_height_mm"])
-                self.assertIn("cf", payload["panel"])
-                self.assertEqual(
-                    payload["panel"]["cf"],
-                    {
-                        "REALIGN": payload["panel"]["realign_delta"],
-                        "REPICK": payload["panel"]["repick_delta"],
-                    },
-                )
-                self.assertIn("notes", payload["panel"])
-                self.assertIn("notes_zh", payload["panel"])
+            panel = payload["panel"]
+            self.assertEqual(panel["height_mm"], spec["displayed_height_mm"])
+            self.assertEqual(panel["band_mm"], [70, 82])
+            self.assertEqual(panel["cf"], {"REALIGN": panel["realign_delta"], "REPICK": panel["repick_delta"]})
+
 
 
 class SessionTest(unittest.TestCase):

@@ -1,0 +1,57 @@
+\section{Evidence matching, reference checks, and physical interventions}\label{sec:supp_v7_mechanism}
+
+\subsection{Evidence matching after the prompt comparison}
+On the 36 archived pre-decision states (seeds 300--311) we tested a $2\times2$ combination of instructions and observations. We separately revised the instructions for interpreting earlier and missing drift checks and provided the last two checks and the latest bad-suggestion flag. There were 144 valid Qwen3.8-27B calls. The state, backend and request seed were matched. The comparison reuses the diagnostic sample. It distinguishes inconsistencies in the prompt, input evidence and action from performance on a new cohort.
+
+\begin{scaledtable}[!htbp]
+\centering\small
+\caption{Prompt and evidence comparison on archived decision states. First decisions are counted per fault, pooled over 36 scenarios.}
+\begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+\toprule
+Conditions & True drift & Poor click & False alarm & Total \\
+\midrule
+Earlier correction, original input & 9/12 & 11/12 & 7/12 & 27/36 \\
+Earlier correction, augmented input & 9/12 & 12/12 & 7/12 & 28/36 \\
+Revised instructions, original input & 12/12 & 12/12 & 7/12 & 31/36 \\
+Revised instructions, augmented input & 11/12 & 12/12 & 7/12 & 30/36 \\
+Stage-gated rule & 12/12 & 12/12 & 7/12 & 31/36 \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+Forcing transport refinement in five early-failure scenarios of the same cohort produced three placements, compared with one for the stage-gated rule. All three placements under forced refinement were outside the body zone. In a fresh follow-up (seeds 320--331), the rule, evidence-matched language policy and frozen hybrid agreed with the initial labels in 35/36, 34/36 and 36/36 cases respectively. All completed the same 34 scenes. A retrospective two-feature classifier using the world-model grasp probability and an air-grasp cue identifies all fault labels in that follow-up. The result is confined to the fault generator and does not estimate physical recovery under the classifier.
+
+\subsection{Independent reference measurement}
+The paired check uses seeds 340--351 and the three benchmark fault regimes. The simulation generates noisy pixel positions for three surveyed virtual points, then measures their reconstructed heights using the current mapping. The measurement is spatially separate from the tube indication. A 6~mm tolerance and 12~mm maximum within-view spread govern the median-based check. Our design draws matched noise across fault regimes in each seed. It tests a well-separated $0$ versus $26$~mm injected translation. Real acquisition, occlusion, rotation and small-offset detection remain to be measured.
+
+\begin{scaledtable}[!htbp]
+\centering\small
+\caption{Policies with and without the shared reference observation. Failures are recorded as trial 13 when computing the mean first-placement index.}
+\begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+\toprule
+Policy & Placed & Body zone & False re-align & Mean index \\
+\midrule
+Stage-gated rule & 33/36 & 16/36 & 1/24 & 5.47 \\
+Rule with check & 33/36 & 17/36 & 0/24 & 5.64 \\
+Qwen3.8-27B with check & 33/36 & 15/36 & 3/24 & 5.61 \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+Twenty-six checks were requested and usable. The language client returned 36 valid decisions (median wall time 24.8~s). Each of its three false re-alignments recorded a valid within-tolerance reference value in the rationale. The one rule change occurred in seed 345 under the false-alarm condition. Both actions completed placement; re-picking took six more attempts and reached the body-zone criterion. Twelve seed IDs correspond to ten distinct source--target slot pairs. One pair appears in the earlier 300--311 cohort. The paired completion contrast is zero, including when grouped by slot. The simulator wrote one unlocalized numerical-acceleration warning; the evaluator recorded no exception.
+
+\subsection{First-principles physical replays}
+For each of four diagnostic seeds, we replayed the earliest two recorded transport collisions with their six other controls held fixed. Archived controls were rounded to five decimal places. All originals reproduced both the collision and transport failure. After raising only the lift command, we compared the nominal zero-clearance value (190~mm) with the same value plus a fixed 15~mm margin. To isolate contact with the divider, a separate replay moved the divider out of the robot workspace and kept the original commands. The 205~mm and divider-absent conditions both reached insertion for all eight replays. Both completed the same three. At 190~mm five reached insertion and two completed.
+
+The collision analysis measures the minimum bottom height among active collision geometries, checking world-axis bounding-box footprint overlap at 50~Hz. Tube and gripper are measured independently. The box calculation gives a conservative envelope over the sampled shape. Physical contact is recorded separately through the simulator. The original collisions involved the tube while the gripper envelope cleared the divider. The 205~mm test eliminated the observed divider contact even with the divider in place.
+
+For the release intervention, we replayed all eight elevated candidates and confirmed their preceding transport measurements. At release heights 6.3--40.8~mm above the nominal seat, five candidates exceeded the 0.30~m/s limit after opening. Applying the 2~mm command produced no positive gap above 3.8~mm and all completed. We then inserted corrective candidates into a shared optimizer without giving it any extra rollouts. The latest observed physical violation determines the affected parameter. An individual candidate changes only that parameter. The first two trials retain the original proposals and every comparison matches through the first forced candidate. The diagnostic and subsequent eight-seed cohorts are reported separately in Table~\ref{main-tab:physics_loop}. The latter contains one slot pair previously used in the reference check. A numerical-acceleration warning could not be mapped to a specific trial. The paired ledgers report no evaluator exceptions.
+
+All four first successes in the diagnostic repair arm used cap contact. Body-zone counts and first-success contact modes measure different properties of the grasp. The divider trigger uses measured contact. An accurate spatial reference leaves grasp and placement feasibility to be checked during execution.
+
+\subsection{Release gate at matched settings and additional seeds}
+The state gate uses the simulated collision envelope of the tube, the nominal seat at 0.830~m, and vertical tube velocity. The frozen thresholds are 0.27~m/s for the idealized impact-speed estimate and 5~mm for the lateral error. This keeps the decision to open separate from the 0.30~m/s acceptance criterion on the measured post-opening peak. The gripper remains closed during a slow descent of up to 4~mm per correction, or during a 0.10~s wait when the gap is at most 2~mm and the estimated speed still exceeds the limit. The gate permits at most ten corrections. An opening prevented by the gate counts as a failed attempt. Added motion counts toward the peak insertion speed.
+
+At the matched release candidate from seed 363, the fixed 2~mm tool command left a tube-to-seat gap of 13.65~mm with downward velocity of 0.092~m/s. The release failed at a post-opening peak of 0.387~m/s. The gate added one descent. The resulting pre-opening gap was $-1.33$~mm relative to the nominal seat and the magnitude of the vertical velocity was below 0.001~m/s. The replay then passed with a peak of 0.028~m/s. Transport clearance and contact preceding the release matched in the two replays. Contact and pose can affect the measured release dynamics, so the estimated speed serves as a decision threshold in the simulator.
+
+The subsequent evaluation used seeds 380--387 in the same false-alarm regime. Each arm shared the 12-attempt budget and the previous candidate-repair strategy. In the four scenes that proposed a 2~mm release candidate, the pre-gate attempts and the candidate's seven parameters matched across the two arms. Both arms completed all eight scenarios, met the body-zone criterion in six, and had identical per-seed first-success indices (mean 3.625). The other four scenes completed without a release repair. In seeds 380, 381, 382 and 385, the gate allowed immediate opening on the first reading. No scene required a descent, wait or prevented opening. The eight seeds have distinct slot pairs within this cohort. The pairs in seeds 385 and 386 each appeared once in an earlier cohort. These results give one direct diagnostic recovery and a separate set of releases that already satisfy the gate. The source archive includes the replay summary, matched ledgers and manifests under \texttt{analysis/release\_state\_gate/}.

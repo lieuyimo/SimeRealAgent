@@ -173,7 +173,7 @@ def main() -> None:
         default="127.0.0.1",
         help="Bind host (default: 127.0.0.1; pass --host 0.0.0.0 for LAN access).",
     )
-    ap.add_argument("--log-dir", type=Path, default=Path("/tmp/webar_study_logs"))
+    ap.add_argument("--log-dir", type=Path, default=Path("/tmp/webar_study_v9_logs"))
     ap.add_argument("--web-dir", type=Path, default=Path(__file__).resolve().parent / "web")
     ap.add_argument("--time-limit", type=float, default=90.0)
     args = ap.parse_args()

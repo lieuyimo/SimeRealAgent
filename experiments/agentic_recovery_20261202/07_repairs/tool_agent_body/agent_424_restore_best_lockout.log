@@ -1,0 +1,48 @@
+                 pydantic-ai v2.77.0 • Python 3.15.2
+      / \
+     /   \       agent: agent • model: openai:qwen38 • tools: 9 • capabilities: 0
+   /___.___\
+  /    |    \    observability: off — see every model and tool call live, with cost
+/      |      \    set it up free with Pydantic Logfire: uvx logfire-cli wizard --task pydantic-ai
+`---.._|_..---'    or use any OpenTelemetry backend: https://pydantic.dev/docs/ai/logfire/#otel
+
+                 goes away once observability is on — or PYDANTIC_AI_NO_BANNER=1
+{"seed": 424, "turn": 1, "tool_calls": ["get_episode_state", "diagnose_failure", "impact_refine", "run_trial", "diagnose_failure", "impact_refine", "run_trial", "diagnose_failure", "impact_refine", "run_trial", "get_objective_state", "run_trial", "restore_best", "run_trial", "diagnose_failure", "impact_refine", "run_trial", "get_objective_state", "run_trial", "get_objective_state", "run_trial", "stop"], "trial_index": 12, "finished": true, "completed": true, "usage": {"input_tokens": 351878, "output_tokens": 696, "requests": 23}, "latency_s": 151.66}
+{
+  "seed": 424,
+  "completed": true,
+  "body": false,
+  "first_success": 6,
+  "n_trials": 12,
+  "agent_finished": true,
+  "agent_stopped": false,
+  "tool_sequence": [
+    "state",
+    "diagnose",
+    "impact_refine",
+    "run_trial",
+    "diagnose",
+    "impact_refine",
+    "run_trial",
+    "diagnose",
+    "impact_refine",
+    "run_trial",
+    "get_objective_state",
+    "run_trial",
+    "restore_best",
+    "run_trial",
+    "diagnose",
+    "impact_refine",
+    "run_trial",
+    "get_objective_state",
+    "run_trial",
+    "get_objective_state",
+    "run_trial",
+    "stop"
+  ],
+  "llm_requests": 23,
+  "input_tokens": 351878,
+  "output_tokens": 696,
+  "wall_sec": 153.34,
+  "out": "/tmp/webar_repair/tool_agent_body/agent_424.json"
+}

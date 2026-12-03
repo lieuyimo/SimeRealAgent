@@ -1,0 +1,31 @@
+\section{Operator vignette study}\label{sec:supp_study}
+The study estimates the effect of presenting the same evidence graphically instead of in a numeric table. Both conditions show the same rendered scene, click and projected point, parameters, grasp height and failure report. Both give four phase probabilities and uncertainty values, the feasible grasp-height band and two intervention estimates at the same numeric precision. The graphical belief view adds a bar display, a range gauge and preview cards for the shared values. The interface uses the same action set and preview caution in each condition.
+
+\subsection{Stimuli and balanced information}
+Scored scenes depict a grasp miss under one of three scripted conditions. The first depicts a displaced mapping. The second depicts an unsuitable indication or a narrow jaw-width setting. The third depicts a transient miss after a valid indication and normal jaw-width setting. First and final choices are scored against the corresponding scripted intervention. The robot evaluation scores placement separately.
+
+\begin{scaledtable}[!htbp]
+\centering\small
+\caption{Scored situations and their scripted first-choice keys.}\label{tab:study_design}
+\begin{tabularx}{\linewidth}{@{}l X l@{}}
+\toprule
+Situation & Evidence in the rendered scene & Answer key \\
+\midrule
+Mapping drift & A mid-barrel click projects to 60 or 102~mm. & Re-align \\
+Unsuitable grasp & Click and projection coincide at 60 or 102~mm, or at 76~mm with narrow jaw width. & Re-pick \\
+Transient miss & Click and projection coincide at 76~mm with normal jaw width. & Continue \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+Failure stage and wording are held constant across scored items. Each participant sees one available 1.5~px reprojection readout and one unavailable readout in each interface-by-scenario cell. The same cell also includes each of two phase-probability and uncertainty profiles, once each, with a separate seed draw for their alignment with preview concordance. The complete evidence of a selected item is held fixed when its assignment is swapped between interfaces within a participant group. The background camera and arm pose of each layout are shared across scenarios. Stage and feedback alone give a lookup maximum of 4/12. The displayed height alone gives a maximum of 8/12. Phase probabilities and uncertainties alone give a maximum of 2/6 in each interface because each profile occurs once per scenario.
+
+Each cell includes one concordant preview and one conflicting preview. Preview pairs are reused across situations with the same highest-scoring action. Choosing the greater positive delta and continuing when both are nonpositive agrees with the key on three of six items in either interface. The two panels omit scenario-specific interpretation and explicit recommendations. These are scripted phase estimates and previews.
+
+\subsection{Participants and procedure}
+The target sample is 24 participants. Each participant receives two practice items and 12 scored items in four three-trial blocks. Each eight-participant group crosses four block sequences (ABBA, BAAB, ABAB, BABA) with two complementary assignments of the same item sets to A and B. The sets are disjoint within a participant. Each scored block presents one item per scenario in seeded shuffled order. The server starts the 90-second deadline on the start request. Initial and final choices have separate browser-recorded times relative to start and are stored at submission. Confidence is collected on submission. NASA-TLX and a trust rating are collected at each block end. \pending{Document the actual pilot, ethics determination, registration and recruitment before reporting outcomes.}
+
+\subsection{Measures and analysis}
+The primary measure is each participant's C2 minus C1 difference in the proportion of scored items submitted on time with a first recorded choice matching the scripted key. An explicit timeout counts as incorrect, even if a choice was made locally before the deadline. A start record with no submission or timeout is missing. The paired analysis includes participants with six resolved items per interface, counting submissions and recorded timeouts as resolved. We report a participant-bootstrap interval and a paired sign-flip test under the symmetry assumption for participant differences. The sensitivity analysis excludes timeout items among the primary participants and retains pairs with a submission in both interfaces. Counts of submissions, timeouts and unresolved starts are reported by interface. The timeout rate uses resolved items as its denominator. The allocation log supplies the participant flow, including non-starters and withdrawals by sequence and assignment.
+
+Secondary contrasts by scenario and preview concordance control multiplicity within their respective families. For decision latency, confidence and choice revisions, participant means are based on submitted items and are paired when both interface means are available within the primary cohort. For each block-level measure, the comparison requires two valid block ratings in each interface. Counts of valid paired participants and recorded blocks are reported. The 12 end-of-session trust items are answered once after exposure to both interfaces. We summarize valid responses on the 1--7 scale by reversing items 5--11 in the deployed order ($8-\mathrm{rating}$) and averaging the 12 items. This is a descriptive session-level score. Incomplete or out-of-range questionnaires are reported separately. The study protocol version is logged with every event.

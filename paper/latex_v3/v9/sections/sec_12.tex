@@ -1,0 +1,33 @@
+\section{Supplementary optimizer portability results}\label{app:external_details}
+\subsection{Transfer of the Optimizer to Round Nut Assembly}\label{sec:eval_robosuite}
+We evaluated whether the Stage~I optimizer could adapt continuous skill parameters in a second contact-rich task. In robosuite~\citep{robosuite} 1.5.1 with MuJoCo 3.3.7, a Franka Panda grasps a round nut by its handle, lifts and transports it above a peg, and lowers and releases it around the peg. A shared 20~Hz operational-space controller uses simulator-state geometry for the waypoints and holds the horizontal target fixed during insertion. We optimize the same seven parameter types as in AutoBio. The four stage margins derive from gripper contact and lift, transport clearance and alignment, and final placement. Success requires the environment's placement check and release from the gripper. The reference parameter vector succeeded on eight of ten seeds. We retained all ten seeds in each arm.
+
+Table~\ref{tab:external_robosuite} reports 12 rollouts per episode with up to two scripted follow-up hints for interactive methods. Each prior regime used the same ten placement seeds, giving 120 episodes and 1,440 rollouts with zero runtime errors. Initial noisy priors perturb the reference parameters. Misleading priors strongly favor a high grasp and wide grip. B1 receives no hints, and B4 has scheduled queries without an initial prior, yielding identical trials across the two regimes. The full method and its ablations receive the same initial priors within each seed and regime. The full method uses the Stage~I rule coordinator.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Success within 12 rollouts on Panda round-nut assembly. Each column uses the same ten placement seeds. Query means count follow-up hints.}\label{tab:external_robosuite}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Successful episodes} & \multicolumn{2}{c}{Mean queries} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Method & Noisy & Misleading & Noisy & Misleading \\
+\midrule
+B1 Standard constrained BO & 2/10 & 2/10 & 0 & 0 \\
+B2 Static-prior BO & 6/10 & 0/10 & 0 & 0 \\
+B4 Interactive BO & \textbf{10/10} & \textbf{10/10} & 2.00 & 2.00 \\
+Full without stage credit & 8/10 & 9/10 & 1.10 & 1.50 \\
+Full without prior revision & 8/10 & 7/10 & 1.10 & 1.00 \\
+Full Stage~I coordinator & 7/10 & 8/10 & 1.10 & 1.20 \\
+\bottomrule
+\end{tabular}
+\end{scaledtable}
+
+Under misleading priors, the full coordinator recovered eight placements where the static-prior method failed (two-sided exact McNemar $p=0.0078125$, unadjusted). Scheduled interactive BO solved every seed and used both follow-up hints in each episode. Removing subspace credit improved the observed success counts in both regimes. These comparisons show that the optimizer runs on a second assembly task and that the utility of its individual mechanisms depends on the task and information available. They evaluate the optimizer with a scripted hint source and simulator-state waypoints. Cross-benchmark transfer of the learned Stage~II world model or the Stage~III language modules remains open.
+
+\subsection{Transfer of the Optimizer to Thermal-Cycler Lid Closure}\label{sec:eval_thermal_cycler}
+We used the same Stage~I optimizer and six comparison arms for the AutoBio thermal-cycler task under MuJoCo 3.3.0. A UR5e with a Robotiq 2F-85 grasps the lid lever, closes the lid, approaches the knob, and tightens it. The shared controller uses the instrument's simulator-state waypoints and the upstream trajectory planner. The seven optimization coordinates vary the grasp height, approach distance, gripper command, swing speed, knob approach clearance, tightening speed, and retreat height. The stage margins use bilateral lever contact, closing angle, knob alignment, and final closure with more than 1~rad of knob rotation. On three smoke-test seeds, the reference controller succeeded, and both high-grasp and wide-grip probes failed at lever grasp on all three seeds.
+
+The full run used six additional arm-reset seeds, the same fixture, and the same seeds in both prior regimes. The six methods used 12 rollouts and up to two follow-up hints per episode. All 864 rollouts across the 72 episodes completed without runtime errors. All six methods solved $6/6$ episodes under noisy priors. Under misleading priors, static-prior BO solved $4/6$ and the remaining five methods solved $6/6$. The full coordinator recovered both episodes missed by static-prior BO (two-sided exact McNemar $p=0.50$) and used one follow-up hint per episode. Standard constrained BO, scheduled interactive BO, and full coordination first succeeded at mean trials $5.5$, $3.5$, and $4.0$, respectively, in the misleading regime, with $0$, $2$, and $1$ follow-up hints. These counts describe performance on a shared fixture and a small set of simulator resets. They provide a second instance of Stage~I optimizer transfer and no clear success-rate separation from standard or scheduled interactive BO on this task.
+
+\clearpage

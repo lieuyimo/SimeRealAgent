@@ -1,0 +1,17 @@
+\begin{table}[!htbp]
+\centering
+\caption{Controlled recovery in MuJoCo. Entries are successful optimization runs.}\label{tab:controlled_recovery}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Condition & Static prior & Fixed order & Dual evidence \\
+\midrule
+Accurate, useful & 3/3 & 3/3 & 3/3 \\
+Accurate, misleading & 0/3 & 1/3 & 3/3 \\
+Drifted, useful & 1/3 & 3/3 & 3/3 \\
+Drifted, misleading & 0/3 & 0/3 & 2/3 \\
+\midrule
+Total & 4/12 & 7/12 & 11/12 \\
+Mean follow-up queries & 0.00 & 1.42 & 1.25 \\
+\bottomrule
+\end{tabular}
+\end{table}

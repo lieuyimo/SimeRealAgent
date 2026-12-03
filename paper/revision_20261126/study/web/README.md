@@ -20,11 +20,10 @@ and no response data in browser storage.
   share the same grid cell height.
 - The left card is the **Failure panel**: failure stage, displayed height,
   scene parameters, and system feedback. It is shown in both conditions.
-- The right card is the **Belief panel**. In C1 it shows the explicit
-  “No belief data in this condition” placeholder. In C2 it shows the four
-  stage PoF bars, stage uncertainty values, the 70–82 mm height ribbon,
-  REALIGN delta, and REPICK delta. A C1 status response never renders a panel,
-  even if the server includes one.
+- The right card presents the same evidence in both conditions. C1 uses a
+  numeric table. C2 uses probability bars, a height-band gauge and two delta
+  cards. Both show the exact same numeric values and the same preview caution.
+  Scenario-specific interpretation notes are withheld in both conditions.
 - No correct action, recommendation, star, ranking, or “do this” marker is
   fetched or rendered. The three action buttons are styled identically and are
   only enabled after `/api/start` returns an active round.
@@ -52,8 +51,7 @@ and no response data in browser storage.
   manipulation text, and status objects are never written to browser storage.
 - Condition, scenario, and vignette identifiers are deliberately not shown to
   participants. The condition is manipulated by the right-hand card content.
-  This avoids priming and pattern learning. Feedback and model notes are shown
-  verbatim as server evidence / experimental stimuli.
+  The versioned server evidence fixes the input values across presentations.
 
 ## API contract used by the client
 
@@ -78,13 +76,13 @@ Expected status fields:
 ```text
 state: "ready"|"active"|"chosen"|"timed_out"|"rated"|"complete"
 round, n_rounds, n_completed, practice, scored
-condition: "C1"|"C2"; scenario: "S1"|"S2"|"S3"; vignette_id
+condition: "C1"|"C2"
 scene: { source_xy, target_xy, table_z_m, barrier_m, mass_scale, friction,
          displayed_height_mm, failure_stage, feedback }
-panel: null | { stage_pof:{grasp,lift,transport,insert},
+panel (active round): { stage_pof:{grasp,lift,transport,insert},
                 stage_uncertainty:{grasp,lift,transport,insert},
                 height_mm, band_mm:[70,82],
-                realign_delta, repick_delta, notes }
+                realign_delta, repick_delta, cf }
 remaining_sec
 ```
 

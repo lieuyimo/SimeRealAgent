@@ -659,17 +659,28 @@ button:disabled {
   white-space: nowrap;
 }
 
-/* Right column top: Evidence Card (C1 Baseline vs C2 Belief View) ----- */
+/* Numeric table and graphical evidence panels ---------------------- */
 
 .evidence-card {
   flex: 1 1 auto;
 }
 
-.c1-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  flex: 1 1 auto;
+.evidence-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.evidence-table th,
+.evidence-table td {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.evidence-table td {
+  text-align: right;
 }
 
 .c1-placeholder {

@@ -1,0 +1,150 @@
+{
+  "experiment": "live_tool_loop_12scene",
+  "started": "2026-12-02 00:44:50",
+  "cases": [
+    {
+      "case_id": "live_01",
+      "seed": 424,
+      "cause": "true_drift",
+      "note": "control: physical failure",
+      "oracle": "REALIGN",
+      "rule_action": "REALIGN",
+      "offline_action": "REALIGN"
+    },
+    {
+      "case_id": "live_02",
+      "seed": 424,
+      "cause": "wrong_click",
+      "note": "fixed: threshold false positive",
+      "oracle": "REPICK",
+      "rule_action": "REALIGN",
+      "offline_action": "REPICK"
+    },
+    {
+      "case_id": "live_03",
+      "seed": 434,
+      "cause": "true_drift",
+      "note": "fixed: occluded fallback",
+      "oracle": "REALIGN",
+      "rule_action": "REPICK",
+      "offline_action": "REALIGN"
+    },
+    {
+      "case_id": "live_04",
+      "seed": 437,
+      "cause": "wrong_click",
+      "note": "fixed: occluded fallback",
+      "oracle": "REPICK",
+      "rule_action": "REALIGN",
+      "offline_action": "REPICK"
+    },
+    {
+      "case_id": "live_05",
+      "seed": 443,
+      "cause": "wrong_click",
+      "note": "fixed: occluded fallback",
+      "oracle": "REPICK",
+      "rule_action": "REALIGN",
+      "offline_action": "REPICK"
+    },
+    {
+      "case_id": "live_06",
+      "seed": 447,
+      "cause": "true_drift",
+      "note": "fixed: invalid spread",
+      "oracle": "REALIGN",
+      "rule_action": "REPICK",
+      "offline_action": "REALIGN"
+    },
+    {
+      "case_id": "live_07",
+      "seed": 453,
+      "cause": "wrong_click",
+      "note": "fixed: occluded fallback",
+      "oracle": "REPICK",
+      "rule_action": "REALIGN",
+      "offline_action": "REPICK"
+    },
+    {
+      "case_id": "live_08",
+      "seed": 456,
+      "cause": "true_drift",
+      "note": "fixed: occluded fallback",
+      "oracle": "REALIGN",
+      "rule_action": "REPICK",
+      "offline_action": "REALIGN"
+    },
+    {
+      "case_id": "live_09",
+      "seed": 463,
+      "cause": "true_drift",
+      "note": "control: physical failure",
+      "oracle": "REALIGN",
+      "rule_action": "REALIGN",
+      "offline_action": "REALIGN"
+    },
+    {
+      "case_id": "live_10",
+      "seed": 466,
+      "cause": "true_drift",
+      "note": "fixed: occluded fallback",
+      "oracle": "REALIGN",
+      "rule_action": "REPICK",
+      "offline_action": "REALIGN"
+    },
+    {
+      "case_id": "live_11",
+      "seed": 468,
+      "cause": "true_drift",
+      "note": "fixed: occluded fallback",
+      "oracle": "REALIGN",
+      "rule_action": "REPICK",
+      "offline_action": "REALIGN"
+    },
+    {
+      "case_id": "live_12",
+      "seed": 469,
+      "cause": "true_drift",
+      "note": "fixed: occluded fallback",
+      "oracle": "REALIGN",
+      "rule_action": "REPICK",
+      "offline_action": "REALIGN"
+    }
+  ],
+  "model": "qwen38 (Qwen3.8-27B)",
+  "runtime": {
+    "python": "3.15.2",
+    "pydantic_ai": "2.77.0"
+  },
+  "remote": {
+    "host": "webar4070",
+    "repo": "/home/yimo/Proj/VR-webAR",
+    "script": "/tmp/webar_live_agent_loop/run_action_once.py",
+    "data": "/tmp/webar_live12/physical_pairs.jsonl"
+  },
+  "code_hashes": {
+    "run_live_agent.py": "5179565c9293be1fab0b60aa9600643767c24dcc35632fab94b7fe019bf43abb",
+    "run_action_once.py": "d255db36da9b4b77df588d144881e660a11600b0e27ac625fe33b253f7ad3cb5"
+  },
+  "data_hashes": {
+    "recorded_physical_pairs": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+    "offline_free48": "e5b6e03be7c9b56d4d829cbb5c1612af5500f3a3f0d6d3f35b929f02d53ffecd"
+  },
+  "ended": "2026-12-02 01:11:55",
+  "summary": {
+    "n": 12,
+    "correct": 12,
+    "live_completed": 10,
+    "live_body": 7,
+    "matches_recorded": 12,
+    "errors": 0,
+    "invalid": 0,
+    "check_calls": 12,
+    "reacq_calls": 10,
+    "fallback_calls": 0,
+    "apply_calls": 12,
+    "mean_latency_s": 135.36,
+    "input_tokens": 117599,
+    "output_tokens": 20560
+  }
+}

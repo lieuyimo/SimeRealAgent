@@ -1,0 +1,47 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\small,
+    module/.style={
+        draw=#1!70!black, fill=#1!5, rounded corners=3pt,
+        thick, align=center, text width=54mm, minimum height=21mm, inner sep=5pt
+    },
+    arrow/.style={-{Stealth[length=2mm]}, thick, draw=black!75},
+    ask/.style={arrow, dashed, draw=orange!80!black},
+    side/.style={font=\scriptsize, align=center},
+]
+\node[module=gray] (webar) {
+    \textbf{Studio input and preview}\\[2pt]
+    Rendered view and tube selection\\
+    Typed instruction and playback
+};
+\node[module=blue, right=25mm of webar] (ground) {
+    \textbf{Grounding and instruction}\\[2pt]
+    Stage II geometry and Stage III compiler\\
+    Grounding cues and search bounds
+};
+\node[module=violet, below=25mm of webar] (sim) {
+    \textbf{Virtual skill simulation}\\[2pt]
+    AutoBio / MuJoCo\\
+    Grasp, lift, transport, insert
+};
+\node[module=teal, below=25mm of ground] (agent) {
+    \textbf{Candidate search and recovery}\\[2pt]
+    Stage I search, Stage II world model\\
+    Stage III telemetry-based revision
+};
+
+\draw[arrow] (webar.east) -- node[side, above]{Spatial\\indication} (ground.west);
+\draw[arrow] (ground.south) -- node[side, right]{Priors and\\grounding cues} (agent.north);
+\draw[arrow] (agent.west) -- node[side, above]{Explore\\or verify} (sim.east);
+\draw[arrow] (sim.north) -- node[side, left]{Virtual\\preview} (webar.south);
+
+% Route the human query through the space between rows.
+\draw[ask] ([xshift=5mm]agent.north west) -- ++(0,12mm)
+    -| node[side, above, pos=.25, text=orange!80!black]{Follow-up ($H>0$)}
+    ([xshift=-5mm]webar.south east);
+
+\draw[arrow] (sim.south) -- ++(0,-8mm)
+    -| node[side, below, pos=.25]{Observed stages and margins $E_{\mathrm{util}}$}
+    (agent.south);
+\end{tikzpicture}%
+}

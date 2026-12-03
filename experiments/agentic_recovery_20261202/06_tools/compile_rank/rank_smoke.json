@@ -1,0 +1,1043 @@
+{
+  "tool": "rank_candidates",
+  "schema_version": 1,
+  "created_utc": "2026-12-01T17:06:42+00:00",
+  "input": {
+    "scene_seed": 300,
+    "top_k": 8,
+    "regime": "true_drift",
+    "n_samples": 512,
+    "sample_seed": 40300,
+    "scene_source": "auto",
+    "beta_decay": 1.0,
+    "has_feasible": false
+  },
+  "world_model": {
+    "path": "/home/yimo/Proj/My/VR-webAR/experiments/stage_ii_virtual_space/models/stage_wm_portable.json",
+    "sha256": "c4efb5e9afd7a0a2ac608820e809829a95dae81864c67706b7f1ce400432df4a",
+    "model_type": "stage_transition_ensemble",
+    "n_ensemble_members": 5,
+    "meta": {
+      "train_count": 2394,
+      "ensemble_k": 5
+    }
+  },
+  "scene": {
+    "scene_seed": 300,
+    "held_out_benchmark_seed": true,
+    "feature_20d": [
+      0.318,
+      -0.2,
+      0.318,
+      0.128,
+      0.0,
+      0.328,
+      0.328,
+      0.82,
+      0.3,
+      0.0,
+      0.036,
+      0.81,
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      0.14,
+      1.0,
+      0.57387,
+      0.75
+    ],
+    "feature_dim": 20,
+    "source_pos_m": [
+      0.318,
+      -0.2,
+      0.83
+    ],
+    "target_pos_m": [
+      0.318,
+      0.128,
+      0.83
+    ],
+    "barrier_height_m": 0.164,
+    "tube_mass_scale": 6.0,
+    "tube_friction": 0.14,
+    "spec": {
+      "scene_id": "stage3_wm_s300",
+      "split": "ood_test",
+      "env_seed": 300,
+      "variant": "cluttered_wet",
+      "table_z_m": 0.83,
+      "source_pos_m": [
+        0.318,
+        -0.2,
+        0.83
+      ],
+      "target_pos_m": [
+        0.318,
+        0.128,
+        0.83
+      ],
+      "tube": {
+        "radius_m": 0.014,
+        "height_m": 0.11965,
+        "mass_scale": 6.0,
+        "friction": 0.14,
+        "body_rgba": [
+          0.86,
+          0.91,
+          0.96,
+          0.78
+        ],
+        "cap_rgba": [
+          0.12,
+          0.35,
+          0.76,
+          1.0
+        ]
+      },
+      "barrier": {
+        "enabled": true,
+        "x_m": 0.3,
+        "y_m": 0.0,
+        "height_m": 0.164,
+        "half_x_m": 0.18,
+        "half_y_m": 0.012,
+        "include_cryo_collar": true,
+        "include_target_collar": false,
+        "rgba": [
+          0.22,
+          0.32,
+          0.44,
+          1.0
+        ]
+      },
+      "camera": {
+        "name": "webar_studio_cam",
+        "pos_m": [
+          1.2,
+          0.0,
+          1.45
+        ],
+        "lookat_m": [
+          0.318,
+          0.0,
+          0.9
+        ],
+        "fovy_deg": 45.0,
+        "width_px": 256,
+        "height_px": 256
+      },
+      "grounding": {
+        "drift_offset_mm": 0.0,
+        "pnp_reproj_err_px": 1.8,
+        "is_low_residual_fn": false
+      },
+      "lab_props": [],
+      "notes": ""
+    },
+    "provenance": {
+      "kind": "logged_benchmark_episode",
+      "scene_source_requested": "auto",
+      "logged_episode": {
+        "requested_path": "/home/yimo/Proj/My/VR-webAR/experiments/recovery_action_selection/revision_20261128_v2_overlapping/episodes.jsonl",
+        "status": "found",
+        "path": "/home/yimo/Proj/My/VR-webAR/experiments/recovery_action_selection/revision_20261128_v2_overlapping/episodes.jsonl",
+        "sha256": "b29885b2f6469f90d2ee6d588271a8858cdf167e2f16b94fedd691b12c6b2aaa",
+        "record_regime": "true_drift",
+        "record_arm": "fixed_realign",
+        "record_condition_key": "even_1p6mm"
+      },
+      "proxy_comparison": {
+        "proxy_source_pos_m": [
+          0.38156,
+          -0.1113,
+          0.83
+        ],
+        "proxy_target_pos_m": [
+          0.40426,
+          0.296,
+          0.83
+        ],
+        "proxy_feature": [
+          0.38156,
+          -0.1113,
+          0.40426,
+          0.296,
+          0.0227,
+          0.4073,
+          0.40793,
+          0.82,
+          0.3,
+          0.0,
+          0.09235,
+          0.43545,
+          1.0,
+          1.0,
+          0.0,
+          1.0,
+          0.14,
+          1.0,
+          0.61488,
+          0.75
+        ],
+        "feature_l2_delta_vs_proxy": 0.453773,
+        "note": "Logged wm_scene contains the MuJoCo-synced slot coordinates used by the benchmark; the proxy uses estimate_slot_positions_from_seed and is less faithful."
+      }
+    }
+  },
+  "search": {
+    "hint_source": "benchmark._make_initial_hints('true_drift')",
+    "hints": [
+      {
+        "hint_id": "hint_grasp_point",
+        "hint_kind": "grasp_point_marker",
+        "target_stage": "grasp",
+        "target_params": [
+          "grasp_height",
+          "grip_width",
+          "approach_offset"
+        ],
+        "prior_center": {
+          "grasp_height": 0.114,
+          "grip_width": 0.015,
+          "approach_offset": 0.06
+        },
+        "prior_std": {
+          "grasp_height": 0.006,
+          "grip_width": 0.0025,
+          "approach_offset": 0.008
+        },
+        "hard_bounds": {
+          "grasp_height": [
+            0.108,
+            0.12
+          ],
+          "grip_width": [
+            0.012,
+            0.02
+          ],
+          "approach_offset": [
+            0.052,
+            0.075
+          ]
+        },
+        "confidence": 0.9,
+        "transfer_scope": "object_geometry_dependent",
+        "source_utterance": "Initial WebAR grasp marker"
+      },
+      {
+        "hint_id": "hint_transport_clear",
+        "hint_kind": "avoid_volume_box",
+        "target_stage": "transport",
+        "target_params": [
+          "pre_place_height"
+        ],
+        "prior_center": {
+          "pre_place_height": 0.195
+        },
+        "prior_std": {
+          "pre_place_height": 0.012
+        },
+        "hard_bounds": {
+          "pre_place_height": [
+            0.178,
+            0.218
+          ]
+        },
+        "confidence": 0.9,
+        "transfer_scope": "clearance_dependent",
+        "source_utterance": "Initial WebAR transport clearance box"
+      }
+    ],
+    "effective_bounds": {
+      "grasp_height": [
+        0.108,
+        0.12
+      ],
+      "approach_offset": [
+        0.052,
+        0.075
+      ],
+      "grip_width": [
+        0.012,
+        0.02
+      ],
+      "lift_speed": [
+        0.05,
+        0.6
+      ],
+      "pre_place_height": [
+        0.178,
+        0.218
+      ],
+      "insert_speed": [
+        0.02,
+        0.45
+      ],
+      "release_height": [
+        0.002,
+        0.05
+      ]
+    },
+    "seed_center_unit_7d": [
+      0.783333,
+      0.285714,
+      0.069767,
+      0.5,
+      0.868421,
+      0.5,
+      0.5
+    ],
+    "trust_map": {
+      "grasp": 1.0,
+      "lift": 1.0,
+      "transport": 1.0,
+      "insert": 1.0
+    }
+  },
+  "top_k": [
+    {
+      "rank": 1,
+      "unit_vector_7d": [
+        0.773076,
+        0.286553,
+        0.121918,
+        0.030525,
+        0.80944,
+        0.217028,
+        0.069352
+      ],
+      "params_m": {
+        "grasp_height": 0.112769,
+        "approach_offset": 0.060117,
+        "grip_width": 0.017242,
+        "lift_speed": 0.066789,
+        "pre_place_height": 0.183794,
+        "insert_speed": 0.113322,
+        "release_height": 0.005329
+      },
+      "score": 0.32365472,
+      "joint_pass_prob": 0.506302,
+      "joint_fail_prob": 0.493698,
+      "stage_pass_prob": {
+        "grasp": 0.80649,
+        "lift": 0.993907,
+        "transport": 0.995714,
+        "insert": 0.634351
+      },
+      "stage_fail_prob": {
+        "grasp": 0.19351,
+        "lift": 0.006093,
+        "transport": 0.004286,
+        "insert": 0.365649
+      },
+      "predicted_objective_mean": -0.397307,
+      "predicted_objective_std": 0.407888,
+      "epistemic_std": 0.116818,
+      "stage_margin_mean": {
+        "grasp": 0.64516,
+        "lift": 0.479071,
+        "transport": 0.781588,
+        "insert": 0.17209
+      },
+      "stage_margin_std": {
+        "grasp": 0.12016,
+        "lift": 0.053613,
+        "transport": 0.016125,
+        "insert": 0.277374
+      },
+      "telemetry_prediction": {
+        "pred_grip_N": 94.6206,
+        "pred_lift_rise_mm": 177.7271,
+        "pred_lift_slip_mm": 1.3037,
+        "pred_barrier_N": 2.8171,
+        "pred_rack_N": 8.7334,
+        "pred_tilt_deg": 8.3796,
+        "pred_horiz_err_mm": 12.0966,
+        "pred_z_dev_mm": 0.0
+      }
+    },
+    {
+      "rank": 2,
+      "unit_vector_7d": [
+        0.777234,
+        0.230829,
+        0.068757,
+        0.037703,
+        0.909842,
+        0.505515,
+        0.075756
+      ],
+      "params_m": {
+        "grasp_height": 0.113268,
+        "approach_offset": 0.052316,
+        "grip_width": 0.014957,
+        "lift_speed": 0.070736,
+        "pre_place_height": 0.20287,
+        "insert_speed": 0.237372,
+        "release_height": 0.005636
+      },
+      "score": 0.23815495,
+      "joint_pass_prob": 0.383205,
+      "joint_fail_prob": 0.616795,
+      "stage_pass_prob": {
+        "grasp": 0.754345,
+        "lift": 0.993967,
+        "transport": 0.996261,
+        "insert": 0.512998
+      },
+      "stage_fail_prob": {
+        "grasp": 0.245655,
+        "lift": 0.006033,
+        "transport": 0.003739,
+        "insert": 0.487002
+      },
+      "predicted_objective_mean": -0.737142,
+      "predicted_objective_std": 0.310077,
+      "epistemic_std": 0.102094,
+      "stage_margin_mean": {
+        "grasp": 0.507432,
+        "lift": 0.460683,
+        "transport": 0.78058,
+        "insert": -0.052409
+      },
+      "stage_margin_std": {
+        "grasp": 0.123756,
+        "lift": 0.039846,
+        "transport": 0.019166,
+        "insert": 0.225609
+      },
+      "telemetry_prediction": {
+        "pred_grip_N": 90.8162,
+        "pred_lift_rise_mm": 196.3117,
+        "pred_lift_slip_mm": 2.2193,
+        "pred_barrier_N": 3.2022,
+        "pred_rack_N": 10.6995,
+        "pred_tilt_deg": 13.7678,
+        "pred_horiz_err_mm": 29.2499,
+        "pred_z_dev_mm": 0.6113
+      }
+    },
+    {
+      "rank": 3,
+      "unit_vector_7d": [
+        0.768975,
+        0.361428,
+        0.007158,
+        0.006933,
+        0.809291,
+        0.536919,
+        0.042259
+      ],
+      "params_m": {
+        "grasp_height": 0.112277,
+        "approach_offset": 0.0706,
+        "grip_width": 0.012308,
+        "lift_speed": 0.053813,
+        "pre_place_height": 0.183765,
+        "insert_speed": 0.250875,
+        "release_height": 0.004028
+      },
+      "score": 0.17064221,
+      "joint_pass_prob": 0.391324,
+      "joint_fail_prob": 0.608676,
+      "stage_pass_prob": {
+        "grasp": 0.752411,
+        "lift": 0.993417,
+        "transport": 0.994225,
+        "insert": 0.526582
+      },
+      "stage_fail_prob": {
+        "grasp": 0.247589,
+        "lift": 0.006583,
+        "transport": 0.005775,
+        "insert": 0.473418
+      },
+      "predicted_objective_mean": -0.714112,
+      "predicted_objective_std": 0.40936,
+      "epistemic_std": 0.123691,
+      "stage_margin_mean": {
+        "grasp": 0.510337,
+        "lift": 0.466381,
+        "transport": 0.776153,
+        "insert": -0.019389
+      },
+      "stage_margin_std": {
+        "grasp": 0.108177,
+        "lift": 0.042752,
+        "transport": 0.016055,
+        "insert": 0.327781
+      },
+      "telemetry_prediction": {
+        "pred_grip_N": 92.9099,
+        "pred_lift_rise_mm": 179.9325,
+        "pred_lift_slip_mm": 2.0973,
+        "pred_barrier_N": 2.3808,
+        "pred_rack_N": 10.8079,
+        "pred_tilt_deg": 12.0223,
+        "pred_horiz_err_mm": 22.8339,
+        "pred_z_dev_mm": 0.0
+      }
+    },
+    {
+      "rank": 4,
+      "unit_vector_7d": [
+        0.770425,
+        0.235013,
+        0.135108,
+        0.265111,
+        0.964617,
+        0.031768,
+        0.063909
+      ],
+      "params_m": {
+        "grasp_height": 0.112451,
+        "approach_offset": 0.052902,
+        "grip_width": 0.01781,
+        "lift_speed": 0.195811,
+        "pre_place_height": 0.213277,
+        "insert_speed": 0.03366,
+        "release_height": 0.005068
+      },
+      "score": 0.12906377,
+      "joint_pass_prob": 0.399609,
+      "joint_fail_prob": 0.600391,
+      "stage_pass_prob": {
+        "grasp": 0.809599,
+        "lift": 0.988882,
+        "transport": 0.996832,
+        "insert": 0.500724
+      },
+      "stage_fail_prob": {
+        "grasp": 0.190401,
+        "lift": 0.011118,
+        "transport": 0.003168,
+        "insert": 0.499276
+      },
+      "predicted_objective_mean": -0.709956,
+      "predicted_objective_std": 0.418564,
+      "epistemic_std": 0.137142,
+      "stage_margin_mean": {
+        "grasp": 0.650527,
+        "lift": 0.386547,
+        "transport": 0.753369,
+        "insert": -0.07949
+      },
+      "stage_margin_std": {
+        "grasp": 0.128354,
+        "lift": 0.056027,
+        "transport": 0.032825,
+        "insert": 0.331361
+      },
+      "telemetry_prediction": {
+        "pred_grip_N": 93.2663,
+        "pred_lift_rise_mm": 200.9093,
+        "pred_lift_slip_mm": 1.9579,
+        "pred_barrier_N": 2.2996,
+        "pred_rack_N": 5.3152,
+        "pred_tilt_deg": 13.8198,
+        "pred_horiz_err_mm": 21.3572,
+        "pred_z_dev_mm": 3.728
+      }
+    },
+    {
+      "rank": 5,
+      "unit_vector_7d": [
+        0.760518,
+        0.283563,
+        0.031817,
+        0.241586,
+        0.928069,
+        0.104096,
+        0.151366
+      ],
+      "params_m": {
+        "grasp_height": 0.111262,
+        "approach_offset": 0.059699,
+        "grip_width": 0.013368,
+        "lift_speed": 0.182872,
+        "pre_place_height": 0.206333,
+        "insert_speed": 0.064761,
+        "release_height": 0.009266
+      },
+      "score": 0.11395293,
+      "joint_pass_prob": 0.280419,
+      "joint_fail_prob": 0.719581,
+      "stage_pass_prob": {
+        "grasp": 0.768211,
+        "lift": 0.988912,
+        "transport": 0.996514,
+        "insert": 0.370412
+      },
+      "stage_fail_prob": {
+        "grasp": 0.231789,
+        "lift": 0.011088,
+        "transport": 0.003486,
+        "insert": 0.629588
+      },
+      "predicted_objective_mean": -0.988592,
+      "predicted_objective_std": 0.312329,
+      "epistemic_std": 0.106816,
+      "stage_margin_mean": {
+        "grasp": 0.548752,
+        "lift": 0.384598,
+        "transport": 0.762494,
+        "insert": -0.29142
+      },
+      "stage_margin_std": {
+        "grasp": 0.11494,
+        "lift": 0.035871,
+        "transport": 0.035931,
+        "insert": 0.24052
+      },
+      "telemetry_prediction": {
+        "pred_grip_N": 90.799,
+        "pred_lift_rise_mm": 204.6281,
+        "pred_lift_slip_mm": 2.3428,
+        "pred_barrier_N": 2.6041,
+        "pred_rack_N": 4.1352,
+        "pred_tilt_deg": 18.0061,
+        "pred_horiz_err_mm": 33.5111,
+        "pred_z_dev_mm": 4.933
+      }
+    },
+    {
+      "rank": 6,
+      "unit_vector_7d": [
+        0.762262,
+        0.312936,
+        0.064694,
+        0.018595,
+        0.962101,
+        0.859728,
+        0.000453
+      ],
+      "params_m": {
+        "grasp_height": 0.111471,
+        "approach_offset": 0.063811,
+        "grip_width": 0.014782,
+        "lift_speed": 0.060227,
+        "pre_place_height": 0.212799,
+        "insert_speed": 0.389683,
+        "release_height": 0.002022
+      },
+      "score": 0.09592983,
+      "joint_pass_prob": 0.318322,
+      "joint_fail_prob": 0.681678,
+      "stage_pass_prob": {
+        "grasp": 0.791726,
+        "lift": 0.994077,
+        "transport": 0.997208,
+        "insert": 0.405589
+      },
+      "stage_fail_prob": {
+        "grasp": 0.208274,
+        "lift": 0.005923,
+        "transport": 0.002792,
+        "insert": 0.594411
+      },
+      "predicted_objective_mean": -0.916777,
+      "predicted_objective_std": 0.299049,
+      "epistemic_std": 0.096078,
+      "stage_margin_mean": {
+        "grasp": 0.610205,
+        "lift": 0.485508,
+        "transport": 0.796747,
+        "insert": -0.231256
+      },
+      "stage_margin_std": {
+        "grasp": 0.114851,
+        "lift": 0.046647,
+        "transport": 0.015485,
+        "insert": 0.20733
+      },
+      "telemetry_prediction": {
+        "pred_grip_N": 95.0011,
+        "pred_lift_rise_mm": 198.9239,
+        "pred_lift_slip_mm": 2.2641,
+        "pred_barrier_N": 3.2532,
+        "pred_rack_N": 12.6217,
+        "pred_tilt_deg": 16.1468,
+        "pred_horiz_err_mm": 27.278,
+        "pred_z_dev_mm": 2.6636
+      }
+    },
+    {
+      "rank": 7,
+      "unit_vector_7d": [
+        0.776125,
+        0.347193,
+        0.02057,
+        0.096297,
+        0.782004,
+        0.523114,
+        0.060714
+      ],
+      "params_m": {
+        "grasp_height": 0.113135,
+        "approach_offset": 0.068607,
+        "grip_width": 0.012884,
+        "lift_speed": 0.102963,
+        "pre_place_height": 0.178581,
+        "insert_speed": 0.244939,
+        "release_height": 0.004914
+      },
+      "score": 0.09453391,
+      "joint_pass_prob": 0.327256,
+      "joint_fail_prob": 0.672744,
+      "stage_pass_prob": {
+        "grasp": 0.747471,
+        "lift": 0.991604,
+        "transport": 0.992416,
+        "insert": 0.444899
+      },
+      "stage_fail_prob": {
+        "grasp": 0.252529,
+        "lift": 0.008396,
+        "transport": 0.007584,
+        "insert": 0.555101
+      },
+      "predicted_objective_mean": -0.894291,
+      "predicted_objective_std": 0.3312,
+      "epistemic_std": 0.116058,
+      "stage_margin_mean": {
+        "grasp": 0.495788,
+        "lift": 0.419373,
+        "transport": 0.746913,
+        "insert": -0.135307
+      },
+      "stage_margin_std": {
+        "grasp": 0.107804,
+        "lift": 0.03767,
+        "transport": 0.023052,
+        "insert": 0.295706
+      },
+      "telemetry_prediction": {
+        "pred_grip_N": 87.0583,
+        "pred_lift_rise_mm": 173.719,
+        "pred_lift_slip_mm": 2.2599,
+        "pred_barrier_N": 1.6267,
+        "pred_rack_N": 9.2396,
+        "pred_tilt_deg": 11.4531,
+        "pred_horiz_err_mm": 29.4951,
+        "pred_z_dev_mm": 0.0
+      }
+    },
+    {
+      "rank": 8,
+      "unit_vector_7d": [
+        0.781822,
+        0.289698,
+        0.039557,
+        0.105985,
+        0.829336,
+        0.72228,
+        0.127023
+      ],
+      "params_m": {
+        "grasp_height": 0.113819,
+        "approach_offset": 0.060558,
+        "grip_width": 0.013701,
+        "lift_speed": 0.108292,
+        "pre_place_height": 0.187574,
+        "insert_speed": 0.33058,
+        "release_height": 0.008097
+      },
+      "score": 0.08009103,
+      "joint_pass_prob": 0.199278,
+      "joint_fail_prob": 0.800722,
+      "stage_pass_prob": {
+        "grasp": 0.739751,
+        "lift": 0.991907,
+        "transport": 0.994502,
+        "insert": 0.273084
+      },
+      "stage_fail_prob": {
+        "grasp": 0.260249,
+        "lift": 0.008093,
+        "transport": 0.005498,
+        "insert": 0.726916
+      },
+      "predicted_objective_mean": -1.234107,
+      "predicted_objective_std": 0.246736,
+      "epistemic_std": 0.09509,
+      "stage_margin_mean": {
+        "grasp": 0.471345,
+        "lift": 0.412877,
+        "transport": 0.759034,
+        "insert": -0.4339
+      },
+      "stage_margin_std": {
+        "grasp": 0.111425,
+        "lift": 0.034634,
+        "transport": 0.020816,
+        "insert": 0.213483
+      },
+      "telemetry_prediction": {
+        "pred_grip_N": 79.5682,
+        "pred_lift_rise_mm": 179.2988,
+        "pred_lift_slip_mm": 3.0002,
+        "pred_barrier_N": 1.8319,
+        "pred_rack_N": 9.8572,
+        "pred_tilt_deg": 15.0266,
+        "pred_horiz_err_mm": 48.5037,
+        "pred_z_dev_mm": 2.3923
+      }
+    }
+  ],
+  "ranker_consistency": {
+    "top_k_unit_vectors_match_recomputed_top_k": true,
+    "returned_predictions_match_full_pool_batch": true,
+    "recomputed_scores_non_increasing": true,
+    "max_abs_score_delta": 0.0,
+    "score_formula": "_rank_candidates_trust_weighted branch has_feasible=False recomputed verbatim"
+  },
+  "probability_semantics": {
+    "joint_pass_prob": "WorldModelPrediction.joint_pof = product of per-stage stage_pof. The benchmark ranker treats this field as probability-of-pass (larger score is better); we label it joint_pass_prob.",
+    "joint_fail_prob": "1 - joint_pass_prob",
+    "note": "PoP = probability of pass; PoF = probability of failure."
+  },
+  "latency": {
+    "wall_ms": 1280.41
+  },
+  "code_sha256": "f7ccf3624d0ca4a6bf62de90522981fe2786803bb9d2be59dc402a1f6d97336a",
+  "smoke": {
+    "out_dir": "/tmp/webar_full_tools/compile_rank",
+    "compile_smoke_path": "/tmp/webar_full_tools/compile_rank/compile_smoke.jsonl",
+    "compile_records": 3,
+    "qwen_calls": 3
+  },
+  "propose_candidates_with_cached_compile": {
+    "cached_case": "negated_barrier_tall_shield_192mm",
+    "cached_utterance": "We put in a taller 19.2 cm biosafety shield across the center today; do not skim low over the middle wall, raise the carry arc comfortably clear of the divider while keeping my barrel click.",
+    "compile_fallback": false,
+    "trust_map": {
+      "grasp": 0.9,
+      "lift": 0.9,
+      "transport": 0.2,
+      "insert": 0.9
+    },
+    "effective_bounds": {
+      "grasp_height": [
+        0.108,
+        0.12
+      ],
+      "approach_offset": [
+        0.052,
+        0.075
+      ],
+      "grip_width": [
+        0.012,
+        0.02
+      ],
+      "lift_speed": [
+        0.05,
+        0.6
+      ],
+      "pre_place_height": [
+        0.195,
+        0.218
+      ],
+      "insert_speed": [
+        0.02,
+        0.45
+      ],
+      "release_height": [
+        0.002,
+        0.05
+      ]
+    },
+    "top_3": [
+      {
+        "rank": 1,
+        "unit_vector_7d": [
+          0.773076,
+          0.286553,
+          0.121918,
+          0.030525,
+          0.885954,
+          0.217028,
+          0.069352
+        ],
+        "params_m": {
+          "grasp_height": 0.112769,
+          "approach_offset": 0.060117,
+          "grip_width": 0.017242,
+          "lift_speed": 0.066789,
+          "pre_place_height": 0.198331,
+          "insert_speed": 0.113322,
+          "release_height": 0.005329
+        },
+        "score": 0.13588317,
+        "joint_pass_prob": 0.516495,
+        "joint_fail_prob": 0.483505,
+        "stage_pass_prob": {
+          "grasp": 0.80649,
+          "lift": 0.993907,
+          "transport": 0.996776,
+          "insert": 0.646433
+        },
+        "stage_fail_prob": {
+          "grasp": 0.19351,
+          "lift": 0.006093,
+          "transport": 0.003224,
+          "insert": 0.353567
+        },
+        "predicted_objective_mean": -0.41097,
+        "predicted_objective_std": 0.369048,
+        "epistemic_std": 0.106,
+        "stage_margin_mean": {
+          "grasp": 0.64516,
+          "lift": 0.479071,
+          "transport": 0.791119,
+          "insert": 0.172355
+        },
+        "stage_margin_std": {
+          "grasp": 0.12016,
+          "lift": 0.053613,
+          "transport": 0.012657,
+          "insert": 0.23757
+        },
+        "telemetry_prediction": {
+          "pred_grip_N": 96.7906,
+          "pred_lift_rise_mm": 188.7075,
+          "pred_lift_slip_mm": 1.5385,
+          "pred_barrier_N": 2.8144,
+          "pred_rack_N": 8.6761,
+          "pred_tilt_deg": 9.9227,
+          "pred_horiz_err_mm": 13.3596,
+          "pred_z_dev_mm": 0.0
+        }
+      },
+      {
+        "rank": 2,
+        "unit_vector_7d": [
+          0.777234,
+          0.230829,
+          0.068757,
+          0.037703,
+          0.943686,
+          0.505515,
+          0.075756
+        ],
+        "params_m": {
+          "grasp_height": 0.113268,
+          "approach_offset": 0.052316,
+          "grip_width": 0.014957,
+          "lift_speed": 0.070736,
+          "pre_place_height": 0.2093,
+          "insert_speed": 0.237372,
+          "release_height": 0.005636
+        },
+        "score": 0.08774272,
+        "joint_pass_prob": 0.377873,
+        "joint_fail_prob": 0.622127,
+        "stage_pass_prob": {
+          "grasp": 0.754345,
+          "lift": 0.993967,
+          "transport": 0.99655,
+          "insert": 0.505714
+        },
+        "stage_fail_prob": {
+          "grasp": 0.245655,
+          "lift": 0.006033,
+          "transport": 0.00345,
+          "insert": 0.494286
+        },
+        "predicted_objective_mean": -0.755884,
+        "predicted_objective_std": 0.288506,
+        "epistemic_std": 0.096262,
+        "stage_margin_mean": {
+          "grasp": 0.507432,
+          "lift": 0.460683,
+          "transport": 0.782289,
+          "insert": -0.071705
+        },
+        "stage_margin_std": {
+          "grasp": 0.123756,
+          "lift": 0.039846,
+          "transport": 0.020757,
+          "insert": 0.20069
+        },
+        "telemetry_prediction": {
+          "pred_grip_N": 91.4846,
+          "pred_lift_rise_mm": 200.9247,
+          "pred_lift_slip_mm": 2.3132,
+          "pred_barrier_N": 3.2308,
+          "pred_rack_N": 10.7532,
+          "pred_tilt_deg": 14.5888,
+          "pred_horiz_err_mm": 30.2782,
+          "pred_z_dev_mm": 1.0984
+        }
+      },
+      {
+        "rank": 3,
+        "unit_vector_7d": [
+          0.768975,
+          0.361428,
+          0.007158,
+          0.006933,
+          0.885869,
+          0.536919,
+          0.042259
+        ],
+        "params_m": {
+          "grasp_height": 0.112277,
+          "approach_offset": 0.0706,
+          "grip_width": 0.012308,
+          "lift_speed": 0.053813,
+          "pre_place_height": 0.198315,
+          "insert_speed": 0.250875,
+          "release_height": 0.004028
+        },
+        "score": 0.06610269,
+        "joint_pass_prob": 0.40014,
+        "joint_fail_prob": 0.59986,
+        "stage_pass_prob": {
+          "grasp": 0.752411,
+          "lift": 0.993417,
+          "transport": 0.996129,
+          "insert": 0.537415
+        },
+        "stage_fail_prob": {
+          "grasp": 0.247589,
+          "lift": 0.006583,
+          "transport": 0.003871,
+          "insert": 0.462585
+        },
+        "predicted_objective_mean": -0.701973,
+        "predicted_objective_std": 0.396172,
+        "epistemic_std": 0.115506,
+        "stage_margin_mean": {
+          "grasp": 0.510337,
+          "lift": 0.466381,
+          "transport": 0.791437,
+          "insert": -0.012292
+        },
+        "stage_margin_std": {
+          "grasp": 0.108177,
+          "lift": 0.042752,
+          "transport": 0.013075,
+          "insert": 0.298022
+        },
+        "telemetry_prediction": {
+          "pred_grip_N": 95.0778,
+          "pred_lift_rise_mm": 190.6435,
+          "pred_lift_slip_mm": 2.2274,
+          "pred_barrier_N": 2.4204,
+          "pred_rack_N": 10.9085,
+          "pred_tilt_deg": 12.6891,
+          "pred_horiz_err_mm": 22.8223,
+          "pred_z_dev_mm": 0.4363
+        }
+      }
+    ],
+    "ranker_consistency": {
+      "top_k_unit_vectors_match_recomputed_top_k": true,
+      "returned_predictions_match_full_pool_batch": true,
+      "recomputed_scores_non_increasing": true,
+      "max_abs_score_delta": 0.0,
+      "score_formula": "_rank_candidates_trust_weighted branch has_feasible=False recomputed verbatim"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+\section{Supplementary temporal-belief results}\label{app:temporal_details}\label{sec:eval_temporal_closed_loop}
+We trained static and recurrent stage-feasibility models on the archived Stage~II layouts using either 20D scene features or those features fused with re-rendered RGB. On fixed held-out traces, the 20D GRU reduced stage Brier score from $0.1743$ to $0.1242$. To test whether recurrent predictions improve recovery, we selected one held-out scene per environment seed and ran fresh MuJoCo trials on 32 scenes. Each method received the same stratified pool of 512 candidates per scene and round and selected one candidate by greedy joint probability of feasibility from a three-checkpoint ensemble. A recurrent arm consumed executed-stage margins from its own earlier trials. The 20D GRU was also evaluated with empty and shuffled histories. Each arm ran 12 trials per scene with no human query. All 2,304 simulations completed without runtime errors.
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Fresh tube-transfer trials on 32 held-out layouts. Brier scores use the joint success probabilities of candidates selected by each policy. The last column assigns trial 13 to layouts that did not succeed within the 12-trial budget.}\label{tab:temporal_closed_loop}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model and history & Successful layouts & Selected-trial Brier & Mean first-success trial \\
+\midrule
+20D static & $14/32$ & 0.0904 & 9.22 \\
+20D GRU, ordered & $13/32$ & 0.0773 & 9.56 \\
+20D GRU, empty & $14/32$ & 0.0831 & 9.56 \\
+20D GRU, shuffled & $14/32$ & 0.0772 & 9.53 \\
+RGB + 20D static & $14/32$ & 0.0873 & 9.31 \\
+RGB + 20D GRU, ordered & $14/32$ & 0.0805 & 9.50 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+Table~\ref{tab:temporal_closed_loop} shows one static-only successful layout and zero ordered-GRU-only layouts for the 20D pair. The two RGB-fused arms each have one exclusive success (two-sided exact McNemar $p=1.0$ for both pairs). The ordered histories lower Brier scores on their own selected trials, whose outcomes depend on the policy. The shuffled-history result gives no evidence that chronological order improves recovery in this evaluator. The trials reset physics between attempts, so these comparisons assess inference about a fixed scene from prior outcomes. We retain the separately validated Studio vision and feasibility models.

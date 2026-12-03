@@ -1,0 +1,318 @@
+{
+  "prototype": true,
+  "live_mujoco": true,
+  "note": "One live 12-attempt episode per condition on webar4070 (YiLoong15Pro, WSL2). No statistical claim. The full report is delivered in the final response because report-file writing is blocked by the agent tool policy.",
+  "generated_utc": "2026-12-02T00:44:10Z",
+  "host": "webar4070 / YiLoong15Pro (WSL2)",
+  "primary_environment": {
+    "python": "3.12.15",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "mujoco": "3.3.0",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "venv": "third_party/.venv_autobio/bin/python",
+    "mujoco_gl": "egl",
+    "git_note": "git is not installed on the remote host; repo_git_commit is null in the run records. Relevant source and imported-module SHA-256 hashes are recorded per run and below."
+  },
+  "dataset": {
+    "repository_path": "/home/yimo/Proj/My/VR-webAR/experiments/recovery_action_selection/revision_20261130_observation_matched/heldout/physical_pairs.jsonl",
+    "local_working_copy": "physical_pairs.jsonl",
+    "remote_working_copy": "/tmp/webar_repair/slip_430/physical_pairs.jsonl",
+    "sha256": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+    "rows": 24,
+    "note": "Local and remote working copies have the same SHA-256."
+  },
+  "prototype_reference": {
+    "path": "/tmp/webar_repair/repair_action.py",
+    "sha256": "f8b295c3f769f955e0d151db025b23573ad4dc9a0e2567c6b91440e2538194d2"
+  },
+  "runner": {
+    "path": "scripts/repair_runner.py",
+    "sha256": "ed98ad52f5ebf2d7b03cf1cb84fafeec37ef33c70527d15362a8b59ef0b2a8ca"
+  },
+  "summarizer": {
+    "path": "scripts/summarize.py",
+    "sha256": "72f39e2193bf47150edf9ec91aad063a78749aa620ddea2da3bdf5db36ac1a7e"
+  },
+  "body_zone_definition": "Official: success and telemetry grasp_height_zone == body_zone and commanded grasp_height_zone == body_zone. Strict pure-body: realized_contact_mode == body and pad_cap_hits == 0.",
+  "runs": {
+    "463_baseline_ref": {
+      "record": "baseline/baseline_463_ref.json",
+      "record_sha256": "5aa0004031484eaffffecaf936021adf5db60bccd97638b6dd9133f74bc2785b",
+      "raw_outcome": "raw/baseline_463_ref.outcome.json",
+      "raw_outcome_sha256": "b590217e75666f40f023e7fa642be370fb8e35dcc7820c263a25e3fe04fb80b7",
+      "host": "YiLoong15Pro",
+      "seed": 463,
+      "stratum": "nominal",
+      "regime": "true_drift",
+      "action": "REALIGN",
+      "policy": "baseline",
+      "action_anchor_mm": 108.178,
+      "attempts": 12,
+      "completed": false,
+      "body_zone_completed_official": false,
+      "first_success_trial": null,
+      "first_body_success_trial": null,
+      "n_success_trials": 0,
+      "n_body_success_trials": 0,
+      "repair_branch_rules": [],
+      "decision_input_sha256": "a388055285c5a1d597a1704d2462db4259da85f705e6bbbf3af2a17a4af03516",
+      "warmup_sampled_trajectory_sha256": "9815c55c4486fcd1ab0184c461636bbc47a5809e6b567d42328c0ca31b14e490",
+      "versions": {
+        "python": "3.12.15",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+        "mujoco": "3.3.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "repo_git_commit": null,
+        "repo_dirty_at_start": null
+      },
+      "code_sha256": {
+        "/home/yimo/Proj/VR-webAR/scripts/eval_observation_matched_recovery.py": null,
+        "/home/yimo/Proj/VR-webAR/paper/revision_20261126/tools/eval_recovery_v2_overlapping.py": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666",
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_evidence_hybrid.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_prompt_evidence.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_registration_check.py": null,
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/autobio_evaluator.py": "a95c2cedb5b9b557713fe4d5515a63009ac22c5143182426501799079eb8b7fd",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/gp_bo.py": "46b2cded8a730ad945a5b412535a32977e15e483b5c2873a62263d2af22606f0",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/protocol.py": "b3e3601e8f709a00d59cf8de5751f0db4889da97acabf828a543c9ad3e768ef1",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/spatial_guidance.py": "2e93c57a65820c1466415917de0ec9a24decda9d3ec204510d98b659bf9b714a",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/stage_iii_agent.py": "804dec65e38e031e28934f6e508ab768701c54a510739e1db5d6eb4d92f42f4e"
+      },
+      "imported_module_sha256": null,
+      "dataset_sha256": null,
+      "stage_wm_sha256": "c4efb5e9afd7a0a2ac608820e809829a95dae81864c67706b7f1ce400432df4a",
+      "runner_sha256": null,
+      "reference_prototype_sha256": null
+    },
+    "463_repair_c": {
+      "record": "repair/repair_c_463_body.json",
+      "record_sha256": "3ce3c08db6b38373b8db9fc1086029bda706bfd1237cd7c6dafb499092d4dded",
+      "raw_outcome": "raw/repair_c_463_body.outcome.json",
+      "raw_outcome_sha256": "3a7537da486066356f3c78d84f4e9ae6b754e217cb4085b833c7d99227dfd0d2",
+      "host": "YiLoong15Pro",
+      "seed": 463,
+      "stratum": "nominal",
+      "regime": "true_drift",
+      "action": "REALIGN",
+      "policy": "repair_c_slip_body",
+      "action_anchor_mm": 108.178,
+      "attempts": 12,
+      "completed": true,
+      "body_zone_completed_official": true,
+      "first_success_trial": 5,
+      "first_body_success_trial": 5,
+      "n_success_trials": 7,
+      "n_body_success_trials": 7,
+      "repair_branch_rules": [
+        [
+          "insert_slow_low_release",
+          "slip_grip_lift_raise_pre_place",
+          "grasp_body_zone_ceiling"
+        ],
+        [
+          "insert_slow_low_release",
+          "slip_grip_lift_raise_pre_place",
+          "grasp_body_zone_ceiling"
+        ],
+        [
+          "insert_slow_low_release",
+          "slip_grip_lift_raise_pre_place",
+          "grasp_body_zone_ceiling"
+        ]
+      ],
+      "decision_input_sha256": "a388055285c5a1d597a1704d2462db4259da85f705e6bbbf3af2a17a4af03516",
+      "warmup_sampled_trajectory_sha256": "9815c55c4486fcd1ab0184c461636bbc47a5809e6b567d42328c0ca31b14e490",
+      "versions": {
+        "python": "3.12.15",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+        "mujoco": "3.3.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "repo_git_commit": null,
+        "repo_dirty_at_start": null
+      },
+      "code_sha256": {
+        "/home/yimo/Proj/VR-webAR/scripts/eval_observation_matched_recovery.py": null,
+        "/home/yimo/Proj/VR-webAR/paper/revision_20261126/tools/eval_recovery_v2_overlapping.py": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666",
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_evidence_hybrid.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_prompt_evidence.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_registration_check.py": null,
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/autobio_evaluator.py": "a95c2cedb5b9b557713fe4d5515a63009ac22c5143182426501799079eb8b7fd",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/gp_bo.py": "46b2cded8a730ad945a5b412535a32977e15e483b5c2873a62263d2af22606f0",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/protocol.py": "b3e3601e8f709a00d59cf8de5751f0db4889da97acabf828a543c9ad3e768ef1",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/spatial_guidance.py": "2e93c57a65820c1466415917de0ec9a24decda9d3ec204510d98b659bf9b714a",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/stage_iii_agent.py": "804dec65e38e031e28934f6e508ab768701c54a510739e1db5d6eb4d92f42f4e"
+      },
+      "imported_module_sha256": {
+        "eval_recovery_evidence_hybrid": "4bea0c95feed04fa35776c7006861b069135236046950a2fd427ad0d87319741",
+        "eval_recovery_prompt_evidence": "3a551d0a11117ceb325d03a949c021e22fa7bc21e55cbbae9a70be7fc0e8cd15",
+        "eval_recovery_registration_check": "f86327dbad8b6d1119661226e53b5630ed1f02a7a07818afd5e9b70e431004c4",
+        "benchmark": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666"
+      },
+      "dataset_sha256": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+      "stage_wm_sha256": "c4efb5e9afd7a0a2ac608820e809829a95dae81864c67706b7f1ce400432df4a",
+      "runner_sha256": "ed98ad52f5ebf2d7b03cf1cb84fafeec37ef33c70527d15362a8b59ef0b2a8ca",
+      "reference_prototype_sha256": "f8b295c3f769f955e0d151db025b23573ad4dc9a0e2567c6b91440e2538194d2"
+    },
+    "430_baseline_repick": {
+      "record": "baseline/baseline_430_repick.json",
+      "record_sha256": "58f3d6163ef216428c331a156fd54aa68f55b014a0e0cf519407de6e6e5534d4",
+      "raw_outcome": "raw/baseline_430_repick.outcome.json",
+      "raw_outcome_sha256": "5374c75bdd3afef84f51bf9f3b902852bc019ade710f8d0cd418807c89486849",
+      "host": "YiLoong15Pro",
+      "seed": 430,
+      "stratum": "nominal",
+      "regime": "wrong_click",
+      "action": "REPICK",
+      "policy": "baseline",
+      "action_anchor_mm": 108.0,
+      "attempts": 12,
+      "completed": false,
+      "body_zone_completed_official": false,
+      "first_success_trial": null,
+      "first_body_success_trial": null,
+      "n_success_trials": 0,
+      "n_body_success_trials": 0,
+      "repair_branch_rules": [],
+      "decision_input_sha256": "b8445d8d805efa78fc90bf258e6e1cb6b8296b32410d4987ad7fd4ded2cc93b2",
+      "warmup_sampled_trajectory_sha256": "974dc4892a2b2b3ac93317e452b6f158fb72ce8b28c401c54c9f05865c51b7e9",
+      "versions": {
+        "python": "3.12.15",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+        "mujoco": "3.3.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "repo_git_commit": null,
+        "repo_dirty_at_start": null
+      },
+      "code_sha256": {
+        "/home/yimo/Proj/VR-webAR/scripts/eval_observation_matched_recovery.py": null,
+        "/home/yimo/Proj/VR-webAR/paper/revision_20261126/tools/eval_recovery_v2_overlapping.py": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666",
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_evidence_hybrid.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_prompt_evidence.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_registration_check.py": null,
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/autobio_evaluator.py": "a95c2cedb5b9b557713fe4d5515a63009ac22c5143182426501799079eb8b7fd",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/gp_bo.py": "46b2cded8a730ad945a5b412535a32977e15e483b5c2873a62263d2af22606f0",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/protocol.py": "b3e3601e8f709a00d59cf8de5751f0db4889da97acabf828a543c9ad3e768ef1",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/spatial_guidance.py": "2e93c57a65820c1466415917de0ec9a24decda9d3ec204510d98b659bf9b714a",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/stage_iii_agent.py": "804dec65e38e031e28934f6e508ab768701c54a510739e1db5d6eb4d92f42f4e"
+      },
+      "imported_module_sha256": {
+        "eval_recovery_evidence_hybrid": "4bea0c95feed04fa35776c7006861b069135236046950a2fd427ad0d87319741",
+        "eval_recovery_prompt_evidence": "3a551d0a11117ceb325d03a949c021e22fa7bc21e55cbbae9a70be7fc0e8cd15",
+        "eval_recovery_registration_check": "f86327dbad8b6d1119661226e53b5630ed1f02a7a07818afd5e9b70e431004c4",
+        "benchmark": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666"
+      },
+      "dataset_sha256": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+      "stage_wm_sha256": "c4efb5e9afd7a0a2ac608820e809829a95dae81864c67706b7f1ce400432df4a",
+      "runner_sha256": "ed98ad52f5ebf2d7b03cf1cb84fafeec37ef33c70527d15362a8b59ef0b2a8ca",
+      "reference_prototype_sha256": "f8b295c3f769f955e0d151db025b23573ad4dc9a0e2567c6b91440e2538194d2"
+    },
+    "430_repair_b_repick": {
+      "record": "repair/repair_b_430_repick.json",
+      "record_sha256": "8cbdbb32c144332b2bf24ddb0714c893777daea98483a0c8f31652fbed372373",
+      "raw_outcome": "raw/repair_b_430_repick.outcome.json",
+      "raw_outcome_sha256": "a533e7ae8aafab67923af670b62c667e09f9c89383f18a2d041d92286e0d8f47",
+      "host": "YiLoong15Pro",
+      "seed": 430,
+      "stratum": "nominal",
+      "regime": "wrong_click",
+      "action": "REPICK",
+      "policy": "repair_b_stage_slip",
+      "action_anchor_mm": 108.0,
+      "attempts": 12,
+      "completed": true,
+      "body_zone_completed_official": true,
+      "first_success_trial": 6,
+      "first_body_success_trial": 6,
+      "n_success_trials": 4,
+      "n_body_success_trials": 3,
+      "repair_branch_rules": [
+        [
+          "insert_slow_low_release"
+        ],
+        [
+          "insert_slow_low_release"
+        ],
+        [
+          "insert_slow_low_release",
+          "slip_grip_lift"
+        ],
+        [
+          "insert_slow_low_release"
+        ],
+        [
+          "insert_slow_low_release",
+          "slip_grip_lift"
+        ],
+        [
+          "insert_slow_low_release",
+          "slip_grip_lift"
+        ]
+      ],
+      "decision_input_sha256": "b8445d8d805efa78fc90bf258e6e1cb6b8296b32410d4987ad7fd4ded2cc93b2",
+      "warmup_sampled_trajectory_sha256": "974dc4892a2b2b3ac93317e452b6f158fb72ce8b28c401c54c9f05865c51b7e9",
+      "versions": {
+        "python": "3.12.15",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+        "mujoco": "3.3.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "repo_git_commit": null,
+        "repo_dirty_at_start": null
+      },
+      "code_sha256": {
+        "/home/yimo/Proj/VR-webAR/scripts/eval_observation_matched_recovery.py": null,
+        "/home/yimo/Proj/VR-webAR/paper/revision_20261126/tools/eval_recovery_v2_overlapping.py": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666",
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_evidence_hybrid.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_prompt_evidence.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_registration_check.py": null,
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/autobio_evaluator.py": "a95c2cedb5b9b557713fe4d5515a63009ac22c5143182426501799079eb8b7fd",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/gp_bo.py": "46b2cded8a730ad945a5b412535a32977e15e483b5c2873a62263d2af22606f0",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/protocol.py": "b3e3601e8f709a00d59cf8de5751f0db4889da97acabf828a543c9ad3e768ef1",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/spatial_guidance.py": "2e93c57a65820c1466415917de0ec9a24decda9d3ec204510d98b659bf9b714a",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/stage_iii_agent.py": "804dec65e38e031e28934f6e508ab768701c54a510739e1db5d6eb4d92f42f4e"
+      },
+      "imported_module_sha256": {
+        "eval_recovery_evidence_hybrid": "4bea0c95feed04fa35776c7006861b069135236046950a2fd427ad0d87319741",
+        "eval_recovery_prompt_evidence": "3a551d0a11117ceb325d03a949c021e22fa7bc21e55cbbae9a70be7fc0e8cd15",
+        "eval_recovery_registration_check": "f86327dbad8b6d1119661226e53b5630ed1f02a7a07818afd5e9b70e431004c4",
+        "benchmark": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666"
+      },
+      "dataset_sha256": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+      "stage_wm_sha256": "c4efb5e9afd7a0a2ac608820e809829a95dae81864c67706b7f1ce400432df4a",
+      "runner_sha256": "ed98ad52f5ebf2d7b03cf1cb84fafeec37ef33c70527d15362a8b59ef0b2a8ca",
+      "reference_prototype_sha256": "f8b295c3f769f955e0d151db025b23573ad4dc9a0e2567c6b91440e2538194d2"
+    }
+  },
+  "paired_checks": {
+    "463_baseline_vs_repair_c": {
+      "decision_input_sha256_equal": true,
+      "warmup_sampled_trajectory_sha256_equal": true,
+      "first_two_trial_field_diffs": 0,
+      "diff_examples": []
+    },
+    "430_baseline_vs_repair_b": {
+      "decision_input_sha256_equal": true,
+      "warmup_sampled_trajectory_sha256_equal": true,
+      "first_two_trial_field_diffs": 0,
+      "diff_examples": []
+    }
+  },
+  "files": {
+    "baseline/baseline_430_repick.json": "58f3d6163ef216428c331a156fd54aa68f55b014a0e0cf519407de6e6e5534d4",
+    "baseline/baseline_463_ref.json": "5aa0004031484eaffffecaf936021adf5db60bccd97638b6dd9133f74bc2785b",
+    "physical_pairs.jsonl": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+    "raw/baseline_430_repick.outcome.json": "5374c75bdd3afef84f51bf9f3b902852bc019ade710f8d0cd418807c89486849",
+    "raw/baseline_463_ref.outcome.json": "b590217e75666f40f023e7fa642be370fb8e35dcc7820c263a25e3fe04fb80b7",
+    "raw/repair_b_430_repick.outcome.json": "a533e7ae8aafab67923af670b62c667e09f9c89383f18a2d041d92286e0d8f47",
+    "raw/repair_c_463_body.outcome.json": "3a7537da486066356f3c78d84f4e9ae6b754e217cb4085b833c7d99227dfd0d2",
+    "repair/repair_b_430_repick.json": "8cbdbb32c144332b2bf24ddb0714c893777daea98483a0c8f31652fbed372373",
+    "repair/repair_c_463_body.json": "3ce3c08db6b38373b8db9fc1086029bda706bfd1237cd7c6dafb499092d4dded",
+    "scripts/build_manifest.py": "3b7796e3181e14835e28e26fcbd6213a5eeda9f2ac6b078b52bbd8e13d4eed47",
+    "scripts/repair_runner.py": "ed98ad52f5ebf2d7b03cf1cb84fafeec37ef33c70527d15362a8b59ef0b2a8ca",
+    "scripts/summarize.py": "72f39e2193bf47150edf9ec91aad063a78749aa620ddea2da3bdf5db36ac1a7e",
+    "summary_runs.json": "43cfe8927b84ec4a3d33b1e2c07763b8d761d6c1aa609a99869660264f2bf614"
+  }
+}

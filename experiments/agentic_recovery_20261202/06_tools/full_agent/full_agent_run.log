@@ -1,0 +1,41 @@
+                 pydantic-ai v2.77.0 • Python 3.15.2
+
+      / \        agent: agent • model: openai:qwen38 • output: FinalReport • tools: 16
+     /   \         capabilities: 0
+   /___.___\
+  /    |    \    observability: off — see every model and tool call live, with cost
+/      |      \    set it up free with Pydantic Logfire: uvx logfire-cli wizard --task pydantic-ai
+`---.._|_..---'    or use any OpenTelemetry backend: https://pydantic.dev/docs/ai/logfire/#otel
+
+                 goes away once observability is on — or PYDANTIC_AI_NO_BANNER=1
+/tmp/webar_full_tools/full_agent/full_agent.py:810: PydanticAIDeprecationWarning: `usage` is a property, not a method: use `.usage` instead of `.usage()`.
+  usage = usage()
+{
+  "status": "PASS",
+  "error": null,
+  "called": [
+    "get_belief_state",
+    "get_telemetry",
+    "query_world_model",
+    "get_history",
+    "check_registration",
+    "request_reacquisition",
+    "compile_instruction",
+    "propose_candidates",
+    "set_trust",
+    "ask_human",
+    "run_rollout",
+    "apply_recovery",
+    "stop"
+  ],
+  "not_called": [
+    "fallback_recovery",
+    "rank_candidates",
+    "set_stage_bounds"
+  ],
+  "live": true,
+  "rollout_success": true,
+  "wall_seconds": 254.5,
+  "summary": "/tmp/webar_full_tools/full_agent/summary.json",
+  "report": "/tmp/webar_full_tools/full_agent/REPORT_full_tool_smoke.md"
+}

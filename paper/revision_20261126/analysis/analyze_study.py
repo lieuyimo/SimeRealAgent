@@ -7,15 +7,19 @@ per-round `ratings` events and legacy logs lacking separated initial/final
 telemetry or `delta_concordance`).
 
 Primary analysis: participant-level paired C2-C1 first-choice accuracy
-(`initial_correct`, locked on first action click) with a sign-flip permutation
+(`initial_correct` from an on-time submission) with a sign-flip permutation
 (matching power_sim.py), plus Scheme A stratification by `delta_concordance`
-(`concordant` vs `conflicting`).
+(`concordant` vs `conflicting`). A recorded timeout is incorrect. A round
+with neither a submission nor a timeout is missing. The paired accuracy
+analyses require six resolved scored rounds in each interface.
 Secondary: final-choice accuracy (`final_correct`), per-scenario contrasts with
-Holm correction, primary decision time (`initial_decision_time_s`) vs submit
+Holm correction, observed decision time (`initial_decision_time_s`) vs submit
 time (`submit_time_s`) & server elapsed audit (`server_elapsed_s`),
 `choice_changes` revision rate, block-level NASA-TLX, block-level trust,
 timeout sensitivity, completion audit (12 scored rounds & 4 block ratings per
-participant), and ui_lang distribution if present.
+participant), and ui_lang distribution if present. Trial confidence is
+summarized on submitted rounds. The end-of-study questionnaire is descriptive
+for the session as a whole.
 
 Usage:
   python analysis/analyze_study.py --input study.jsonl --out study_analysis.json
@@ -26,7 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -37,7 +41,12 @@ CONDITIONS = ("C1", "C2")
 DELTA_CONCORDANCE_VALUES = ("concordant", "conflicting")
 TLX_ITEMS = ("mental", "physical", "temporal", "performance", "effort", "frustration")
 EXPECTED_SCORED_ROUNDS = 12
+EXPECTED_ROUNDS_PER_CONDITION = EXPECTED_SCORED_ROUNDS // len(CONDITIONS)
 EXPECTED_BLOCK_RATINGS = 4
+BLOCK_RATINGS_PER_CONDITION = EXPECTED_BLOCK_RATINGS // len(CONDITIONS)
+POST_ITEM_COUNT = 12
+# These positions are negatively phrased in the deployed questionnaire.
+REVERSE_POST_ITEMS = frozenset(range(5, 12))
 
 
 def _infer_delta_concordance(vignette_id: Any, practice: bool) -> str | None:
@@ -62,10 +71,14 @@ def load_study_log(
     groups: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
     block_ratings: dict[tuple[str, int, str], dict[str, Any]] = {}
     post_events: dict[str, dict[str, Any]] = {}
+    versions = set()
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         row = json.loads(line)
+        versions.add(row.get("study_version", "legacy"))
+        if len(versions) > 1:
+            raise ValueError("Analyze each study protocol version in a separate log.")
         event = row.get("event")
         if event == "post":
             post_events[row["participant"]] = row
@@ -130,12 +143,14 @@ def build_records(
 
         initial_choice = None
         final_choice = None
-        initial_correct = False
-        final_correct = False
+        round_outcome = "unresolved"
+        initial_correct = None
+        final_correct = None
         choice_changes = 0
         choice_history: list[dict[str, Any]] = []
 
         if choice:
+            round_outcome = "submitted"
             initial_choice = choice.get("initial_choice", choice.get("first_choice"))
             final_choice = choice.get("final_choice", choice.get("first_choice"))
             if "initial_correct" in choice:
@@ -156,6 +171,10 @@ def build_records(
                 choice_changes = 1
             if isinstance(choice.get("choice_history"), list):
                 choice_history = list(choice["choice_history"])
+        elif timeout:
+            round_outcome = "timeout"
+            initial_correct = False
+            final_correct = False
 
         ev_time = choice if choice else timeout
         server_elapsed_s = None
@@ -197,7 +216,8 @@ def build_records(
             "choice_changes": choice_changes,
             "changed_choice": choice_changes > 0,
             "choice_history": choice_history,
-            "timeout": timeout is not None,
+            "round_outcome": round_outcome,
+            "timeout": round_outcome == "timeout",
             "initial_decision_time_s": initial_decision_time_s,
             "submit_time_s": submit_time_s,
             "server_elapsed_s": server_elapsed_s,
@@ -243,7 +263,8 @@ def sign_flip_p(diffs: np.ndarray, rng: np.random.Generator, n_perm: int = 20000
         return 1.0
     signs = rng.choice([-1.0, 1.0], size=(n_perm, len(diffs)))
     perm = (signs * diffs).mean(axis=1)
-    return float((np.abs(perm) >= abs(obs) - 1e-15).mean())
+    exceedances = np.count_nonzero(np.abs(perm) >= abs(obs) - 1e-15)
+    return float((exceedances + 1) / (n_perm + 1))
 
 
 def boot_ci(values: np.ndarray, rng: np.random.Generator, n_boot: int = 20000) -> list[float] | None:
@@ -276,17 +297,19 @@ def contrast(
 ) -> dict[str, Any]:
     subset = [
         r for r in records
-        if (scenario is None or r["scenario"] == scenario)
+        if r[outcome_key] is not None
+        and (scenario is None or r["scenario"] == scenario)
         and (delta_concordance is None or r.get("delta_concordance") == delta_concordance)
     ]
     if exclude_timeout:
         subset = [r for r in subset if not r["timeout"]]
     per = participant_accuracy(subset, scenario=None, outcome_key=outcome_key)
-    parts = sorted({p for p, c in per if c == "C2"} & {p for p, c in per if c == "C1"})
+    paired = {p for p, c in per if c == "C2"} & {p for p, c in per if c == "C1"}
+    parts = sorted(paired)
     diffs = np.array([per[(p, "C2")] - per[(p, "C1")] for p in parts], dtype=float)
     return {
         "n_participants": len(parts),
-        "n_trials": len(subset),
+        "n_trials": sum(r["participant"] in paired for r in subset),
         "mean_acc_C1": float(np.mean([per[(p, "C1")] for p in parts])) if parts else None,
         "mean_acc_C2": float(np.mean([per[(p, "C2")] for p in parts])) if parts else None,
         "mean_diff": float(diffs.mean()) if len(diffs) else None,
@@ -295,8 +318,13 @@ def contrast(
     }
 
 
-def _paired_summary(vals: dict[tuple[str, str], list[float]], rng: np.random.Generator) -> dict[str, Any]:
-    per = {k: float(np.mean(v)) for k, v in vals.items()}
+def _paired_summary(
+    vals: dict[tuple[str, str], list[float]],
+    rng: np.random.Generator,
+    *,
+    min_per_condition: int = 1,
+) -> dict[str, Any]:
+    per = {k: float(np.mean(v)) for k, v in vals.items() if len(v) >= min_per_condition}
     parts = sorted({p for p, c in per if c == "C2"} & {p for p, c in per if c == "C1"})
     diffs = np.array([per[(p, "C2")] - per[(p, "C1")] for p in parts], dtype=float)
     return {
@@ -375,15 +403,16 @@ def secondary(
     block_ratings: dict[tuple[str, int, str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    for metric in ("initial_decision_time_s", "submit_time_s", "server_elapsed_s", "latency_sec"):
+    submitted = [r for r in records if r["round_outcome"] == "submitted"]
+    for metric in ("initial_decision_time_s", "submit_time_s", "server_elapsed_s", "latency_sec", "confidence"):
         vals: dict[tuple[str, str], list[float]] = defaultdict(list)
-        for r in records:
+        for r in submitted:
             if r.get(metric) is not None:
                 vals[(r["participant"], r["condition"])].append(float(r[metric]))
         out[metric] = _paired_summary(vals, rng)
 
     change_vals: dict[tuple[str, str], list[float]] = defaultdict(list)
-    for r in records:
+    for r in submitted:
         change_vals[(r["participant"], r["condition"])].append(1.0 if r.get("choice_changes", 0) > 0 else 0.0)
     out["choice_change_rate"] = _paired_summary(change_vals, rng)
 
@@ -392,12 +421,13 @@ def secondary(
         trust_vals: dict[tuple[str, str], list[float]] = defaultdict(list)
         for (participant, _, cond), row in sorted(block_ratings.items()):
             tlx = row.get("tlx")
-            if isinstance(tlx, dict) and tlx:
-                tlx_vals[(participant, cond)].append(float(np.mean(list(tlx.values()))))
+            if isinstance(tlx, dict) and all(tlx.get(item) is not None for item in TLX_ITEMS):
+                tlx_vals[(participant, cond)].append(float(np.mean([tlx[item] for item in TLX_ITEMS])))
             if row.get("trust") is not None:
                 trust_vals[(participant, cond)].append(float(row["trust"]))
-        out["tlx_raw"] = _paired_summary(tlx_vals, rng)
-        out["trust"] = _paired_summary(trust_vals, rng)
+        for metric, values in (("tlx_raw", tlx_vals), ("trust", trust_vals)):
+            out[metric] = _paired_summary(values, rng, min_per_condition=BLOCK_RATINGS_PER_CONDITION)
+            out[metric]["required_blocks_per_condition"] = BLOCK_RATINGS_PER_CONDITION
     else:
         for metric in ("tlx_raw", "trust"):
             vals = defaultdict(list)
@@ -406,6 +436,44 @@ def secondary(
                     vals[(r["participant"], r["condition"])].append(float(r[metric]))
             out[metric] = _paired_summary(vals, rng)
     return out
+
+
+def summarize_post_questionnaire(
+    events: dict[str, dict[str, Any]], eligible: set[str],
+) -> dict[str, Any]:
+    valid_responses = []
+    for event in events.values():
+        ratings = event.get("jian")
+        if (isinstance(ratings, list) and len(ratings) == POST_ITEM_COUNT
+                and all(type(value) is int and 1 <= value <= 7 for value in ratings)):
+            valid_responses.append(ratings)
+    n_valid = len(valid_responses)
+    result = {
+        "n_submitted": len(events),
+        "n_valid": n_valid,
+        "n_invalid": len(events) - n_valid,
+        "n_missing_among_primary_participants": len(eligible.difference(events)),
+        "reverse_scored_items": sorted(REVERSE_POST_ITEMS),
+        "mean_trust_score_1_to_7": None,
+        "sd_trust_score": None,
+        "items": [],
+    }
+    if not n_valid:
+        return result
+
+    ratings = np.asarray(valid_responses)
+    scored_ratings = ratings.copy()
+    for item in REVERSE_POST_ITEMS:
+        scored_ratings[:, item - 1] = 8 - ratings[:, item - 1]
+    scores = scored_ratings.mean(axis=1)
+    result["mean_trust_score_1_to_7"] = float(scores.mean())
+    result["sd_trust_score"] = float(scores.std(ddof=1)) if n_valid > 1 else None
+    result["items"] = [
+        {"item": item, "mean_raw": float(ratings[:, item - 1].mean()),
+         "mean_scored": float(scored_ratings[:, item - 1].mean())}
+        for item in range(1, POST_ITEM_COUNT + 1)
+    ]
+    return result
 
 
 def _ui_lang_distribution(
@@ -463,19 +531,53 @@ def analyze(
     records: list[dict[str, Any]],
     rng: np.random.Generator,
     block_ratings: dict[tuple[str, int, str], dict[str, Any]] | None = None,
+    *,
+    post_events: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    recs = scored(records)
-    participants = sorted({r["participant"] for r in recs})
-    completion = {p: sum(r["participant"] == p for r in recs) for p in participants}
-    incomplete = [p for p, cnt in completion.items() if cnt != EXPECTED_SCORED_ROUNDS]
+    scored_records = scored(records)
+    resolved = [r for r in scored_records if r["round_outcome"] != "unresolved"]
+    participants = sorted({r["participant"] for r in records})
+    resolved_counts = Counter((r["participant"], r["condition"]) for r in resolved)
+    completion_by_condition = {
+        p: {cond: resolved_counts[p, cond] for cond in CONDITIONS}
+        for p in participants
+    }
+    completion = {p: sum(counts.values()) for p, counts in completion_by_condition.items()}
+    eligible = {
+        p for p, counts in completion_by_condition.items()
+        if all(count == EXPECTED_ROUNDS_PER_CONDITION for count in counts.values())
+    }
+    incomplete = [p for p in participants if p not in eligible]
+    recs = [r for r in resolved if r["participant"] in eligible]
+    submitted = [r for r in recs if r["round_outcome"] == "submitted"]
 
-    block_rating_completion = None
-    if block_ratings is not None:
-        block_rating_completion = {
-            p: sum(1 for (bp, _, _) in block_ratings if bp == p) for p in participants
+    outcome_counts = Counter((r["condition"], r["round_outcome"]) for r in scored_records)
+    by_condition = {}
+    for cond in CONDITIONS:
+        n_submitted = outcome_counts[cond, "submitted"]
+        n_timeouts = outcome_counts[cond, "timeout"]
+        n_resolved = n_submitted + n_timeouts
+        by_condition[cond] = {
+            "n_submitted": n_submitted,
+            "n_timeouts": n_timeouts,
+            "n_unresolved": outcome_counts[cond, "unresolved"],
+            "n_resolved": n_resolved,
+            "timeout_rate_among_resolved": n_timeouts / n_resolved if n_resolved else None,
         }
 
-    # Primary outcome: initial_correct (first action click before any toggling)
+    block_rating_completion = None
+    block_ratings_by_condition = None
+    if block_ratings is not None:
+        rating_counts = Counter((p, cond) for p, _, cond in block_ratings)
+        block_ratings_by_condition = {
+            p: {cond: rating_counts[p, cond] for cond in CONDITIONS}
+            for p in participants
+        }
+        block_rating_completion = {
+            p: sum(counts.values()) for p, counts in block_ratings_by_condition.items()
+        }
+
+    # Timeouts count as incorrect in the paired accuracy analysis.
     pooled = contrast(recs, None, rng, outcome_key="initial_correct")
     by_scenario = _by_scenario_with_holm(recs, rng, outcome_key="initial_correct")
 
@@ -504,25 +606,39 @@ def analyze(
 
     return {
         "primary_outcome": "initial_correct",
+        "primary_scoring": "On-time submission whose first recorded choice matches the scripted key.",
         "primary_timing_outcome": "initial_decision_time_s",
         "expected_scored_rounds_per_participant": EXPECTED_SCORED_ROUNDS,
+        "expected_scored_rounds_per_condition": EXPECTED_ROUNDS_PER_CONDITION,
         "expected_block_ratings_per_participant": EXPECTED_BLOCK_RATINGS,
-        "n_records": len(recs),
+        "n_records": len(resolved),
         "n_participants": len(participants),
-        "n_timeouts": sum(r["timeout"] for r in recs),
+        "n_timeouts": sum(r["timeout"] for r in resolved),
+        "n_unresolved_scored_rounds": len(scored_records) - len(resolved),
         "completion": completion,
+        "completion_by_condition": completion_by_condition,
+        "round_outcomes_by_condition": by_condition,
         "incomplete_participants": incomplete,
         "all_complete_12_scored": bool(completion) and len(incomplete) == 0,
         "n_block_ratings": len(block_ratings) if block_ratings is not None else 0,
         "block_rating_completion": block_rating_completion,
-        "ui_lang_distribution": _ui_lang_distribution(recs, block_ratings),
+        "block_ratings_by_condition": block_ratings_by_condition,
+        "missing_blocks_by_condition_among_primary_participants": {
+            cond: sum(max(0, BLOCK_RATINGS_PER_CONDITION - block_ratings_by_condition[p][cond])
+                      for p in eligible)
+            for cond in CONDITIONS
+        } if block_ratings_by_condition is not None else None,
+        "ui_lang_distribution": _ui_lang_distribution(scored_records, block_ratings),
         "pooled": pooled,
         "by_scenario": by_scenario,
         "by_concordance": by_concordance,
         "final_choice": final_choice,
-        "choice_revision": choice_revision_summary(recs, rng),
+        "choice_revision": choice_revision_summary(submitted, rng),
         "timeout_sensitivity_pooled": contrast(recs, None, rng, exclude_timeout=True, outcome_key="initial_correct"),
         "secondary": secondary(recs, rng, block_ratings=block_ratings),
+        "post_questionnaire": (
+            summarize_post_questionnaire(post_events, eligible) if post_events is not None else None
+        ),
         "reliance": None,
         "reliance_note": "No recommendation is shown in either condition; H3 is descriptive only.",
     }
@@ -620,14 +736,16 @@ def self_test(out_json: Path, n_participants: int = 24, seed: int = 7) -> None:
             "request_id": f"{pid}-post",
         })
 
-    groups, block_ratings, _ = load_study_log(log_path)
+    groups, block_ratings, post_events = load_study_log(log_path)
     records = build_records(groups, block_ratings=block_ratings)
-    result = analyze(records, rng, block_ratings=block_ratings)
+    result = analyze(records, rng, block_ratings=block_ratings, post_events=post_events)
     assert result["all_complete_12_scored"] is True, result["incomplete_participants"]
     assert result["n_records"] == n_participants * EXPECTED_SCORED_ROUNDS
     assert result["n_block_ratings"] == n_participants * EXPECTED_BLOCK_RATINGS
     assert result["secondary"]["tlx_raw"]["C1_mean"] is not None
     assert result["secondary"]["trust"]["C2_mean"] is not None
+    assert result["secondary"]["confidence"]["n_participants"] == n_participants
+    assert result["post_questionnaire"]["n_valid"] == n_participants
     assert result["secondary"]["initial_decision_time_s"]["C2_mean"] is not None
     assert result["secondary"]["submit_time_s"]["C2_mean"] is not None
     assert result["secondary"]["initial_decision_time_s"]["C2_mean"] <= result["secondary"]["submit_time_s"]["C2_mean"]
@@ -656,9 +774,9 @@ def main() -> None:
         return
     if not args.input:
         raise SystemExit("Provide --input or --self-test.")
-    groups, block_ratings, _ = load_study_log(args.input)
+    groups, block_ratings, post_events = load_study_log(args.input)
     records = build_records(groups, block_ratings=block_ratings)
-    result = analyze(records, rng, block_ratings=block_ratings)
+    result = analyze(records, rng, block_ratings=block_ratings, post_events=post_events)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(result, indent=2, ensure_ascii=False)[:2400])

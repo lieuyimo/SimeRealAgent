@@ -278,6 +278,7 @@ class AutoBioMuJoCoEvaluator(BlackBoxEvaluator):
         variant: str = "nominal",
         collect_telemetry: bool = False,
         scene_spec: dict[str, Any] | None = None,
+        release_gate: Callable[[Any], tuple[bool, float]] | None = None,
     ) -> None:
         if variant not in ("nominal", "cluttered_wet"):
             raise ValueError(f"Unsupported AutoBio evaluator variant: {variant}")
@@ -286,6 +287,7 @@ class AutoBioMuJoCoEvaluator(BlackBoxEvaluator):
         self.variant = variant
         self.replay_frame_callback: Callable[[Any], None] | None = None
         self.collect_telemetry = bool(collect_telemetry)
+        self.release_gate = release_gate
         self.scene_spec = dict(scene_spec) if scene_spec is not None else None
         self.scene_geometry: dict[str, Any] | None = None
         self.last_telemetry: dict[str, Any] | None = None
@@ -809,6 +811,33 @@ class AutoBioMuJoCoEvaluator(BlackBoxEvaluator):
 
                 max_drop_vz = 0.0
                 if is_hard:
+                    if self.release_gate is not None:
+                        release_allowed, correction_vz = self.release_gate(expert_self)
+                        max_ins_vz = max(max_ins_vz, correction_vz)
+                        if collect_tel:
+                            expert_self._tele_scalars["release_gate_blocked"] = not release_allowed
+                        if not release_allowed:
+                            if collect_tel:
+                                expert_self._tele_scalars["max_ins_vz"] = max_ins_vz
+                                expert_self._tele_scalars["max_drop_vz"] = 0.0
+                            body_held = expert_self.object.get_body_pose(expert_self.data)
+                            return {
+                                "success": False,
+                                "failed_stage": StageName.INSERT,
+                                "dropped": False,
+                                "collided": False,
+                                "max_tilt_deg": max(max_tilt_deg, _tilt_deg_from_quat(body_held.quat)),
+                                "pos_error_m": float(np_mod.linalg.norm(
+                                    body_held.pos[:2] - expert_self.tube_end_pos[:2]
+                                )),
+                                "stage_margins": {
+                                    StageName.GRASP: m_grasp,
+                                    StageName.LIFT: m_lift,
+                                    StageName.TRANSPORT: m_trans,
+                                    StageName.INSERT: -0.02,
+                                },
+                                "telemetry": expert_self._tele_finalize() if collect_tel else None,
+                            }
                     expert_self.data.ctrl[expert_self.arm.gripper_id] = 0.0
                     for _ in range(200):
                         expert_self.step_and_log({})

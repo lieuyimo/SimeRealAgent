@@ -158,15 +158,6 @@ VARIANT_LAYOUTS: tuple[dict[str, Any], ...] = (
     },
 )
 
-# Subtle per-scenario camera & arm offsets so S1_v{k}, S2_v{k}, S3_v{k} are each distinct captures
-# while preserving matched workspace framing and strict visual neutrality across scenarios.
-SCENARIO_JITTER: dict[str, dict[str, float]] = {
-    "S1": {"azim": 0.0, "elev": 0.0, "dist": 0.00, "pan": 0.00},
-    "S2": {"azim": 1.6, "elev": -0.8, "dist": 0.01, "pan": -0.05},
-    "S3": {"azim": -1.4, "elev": 0.7, "dist": 0.015, "pan": 0.05},
-}
-
-
 @dataclass(frozen=True)
 class StimulusSpec:
     stimulus_id: str
@@ -203,12 +194,10 @@ def build_stimulus_specs(
     specs: list[StimulusSpec] = []
 
     for scen in ("S1", "S2", "S3"):
-        jit = SCENARIO_JITTER[scen]
         for lay in VARIANT_LAYOUTS:
             vidx = int(lay["variant_idx"])
             vid = f"{scen}_v{vidx}"
             vspec = variant_spec_for(scen, vid, practice=False)
-            ad = lay["arm_delta"]
             specs.append(
                 StimulusSpec(
                     stimulus_id=vid,
@@ -222,11 +211,11 @@ def build_stimulus_specs(
                     grip_cue=str(vspec.get("grip_cue", "normal")),
                     source_slot=tuple(lay["source_slot"]),
                     target_slot=tuple(lay["target_slot"]),
-                    cam_azim_deg=float(lay["cam_azim_deg"]) + jit["azim"],
-                    cam_elev_deg=float(lay["cam_elev_deg"]) + jit["elev"],
-                    cam_dist_m=float(lay["cam_dist_m"]) + jit["dist"],
+                    cam_azim_deg=float(lay["cam_azim_deg"]),
+                    cam_elev_deg=float(lay["cam_elev_deg"]),
+                    cam_dist_m=float(lay["cam_dist_m"]),
                     fovy_deg=float(lay["fovy_deg"]),
-                    arm_delta=(ad[0] + jit["pan"], ad[1], ad[2], ad[3], ad[4], ad[5]),
+                    arm_delta=tuple(lay["arm_delta"]),
                     barrier_h=float(lay["barrier_h"]),
                     barrier_rgba=tuple(lay["barrier_rgba"]),
                     prop_shift_x=float(lay["prop_shift_x"]),

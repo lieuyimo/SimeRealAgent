@@ -1,0 +1,677 @@
+{
+  "artifacts": {
+    "event_log": "/tmp/webar_full_tools/runtime/runtime_events.jsonl",
+    "human_log": "/tmp/webar_full_tools/runtime/human_simulations.jsonl",
+    "live_trace": "/tmp/webar_full_tools/runtime/run_rollout_trace.json",
+    "mock_trace": "/tmp/webar_full_tools/runtime/run_rollout_mock_trace.json",
+    "smoke_results": "/tmp/webar_full_tools/runtime/smoke_results.json",
+    "stop_file": "/tmp/webar_full_tools/runtime/stopped.json"
+  },
+  "completed_at_utc": "2026-12-01T17:17:41.829+00:00",
+  "environment": {
+    "effective_bounds_source": "/home/yimo/Proj/My/VR-webAR/src/webar_bbo/protocol.py",
+    "executable": "/tmp/webar_full_tools/runtime/.venv/bin/python",
+    "host": "fedora",
+    "live_available": true,
+    "live_worker": "/tmp/webar_full_tools/runtime/rollout_worker.py",
+    "platform": "Linux-7.3.3-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "python": "3.15.2",
+    "repo_root": "/home/yimo/Proj/My/VR-webAR",
+    "runtime_dir": "/tmp/webar_full_tools/runtime"
+  },
+  "final_state": {
+    "effective_bounds": {
+      "approach_offset": [
+        0.02,
+        0.16
+      ],
+      "grasp_height": [
+        0.03,
+        0.13
+      ],
+      "grip_width": [
+        0.013,
+        0.05
+      ],
+      "insert_speed": [
+        0.02,
+        0.45
+      ],
+      "lift_speed": [
+        0.05,
+        0.6
+      ],
+      "pre_place_height": [
+        0.04,
+        0.21
+      ],
+      "release_height": [
+        0.002,
+        0.05
+      ]
+    },
+    "event_count": 12,
+    "stop_reason": "smoke test complete",
+    "stopped": true,
+    "trace_path": "/tmp/webar_full_tools/runtime/run_rollout_trace.json",
+    "trust": {
+      "grasp": 0.8,
+      "insert": 0.65,
+      "lift": 0.5,
+      "transport": 0.5
+    }
+  },
+  "generated_at_utc": "2026-12-01T17:08:46.369+00:00",
+  "limitations": [
+    "ask_human is a deterministic scripted simulator, not a human participant or HRI study.",
+    "The mock_replay fallback is synthetic and is not MuJoCo physics.",
+    "One candidate and one seed were executed; this is a smoke test, not an experiment.",
+    "The remote webar4070 path is implemented but was not smoke-tested; local live MuJoCo was used."
+  ],
+  "schema_version": 1,
+  "tools": {
+    "ask_human": {
+      "distinct_policy_rules": [
+        "clearance_margin",
+        "grasp_location",
+        "grip_tightness",
+        "release_height",
+        "speed_caution"
+      ],
+      "human_study": false,
+      "policy_version": "scripted_human_sim_v1",
+      "responses": [
+        {
+          "answer": "Use a tighter grip near 0.015-0.018 m; the 50 mL tube can be slick and cap contact is unreliable.",
+          "confidence": 0.82,
+          "disclaimer": "SIMULATED RESPONSE from a deterministic scripted policy. This is not a human participant, not HRI data, and must not be reported as a human study.",
+          "human_study": false,
+          "ok": true,
+          "policy_rule": "grip_tightness",
+          "question": "The tube feels slick. Should I make the grip tighter?",
+          "recorded_to": "/tmp/webar_full_tools/runtime/human_simulations.jsonl",
+          "simulated": true,
+          "timestamp_utc": "2026-12-01T17:08:46.381+00:00"
+        },
+        {
+          "answer": "Slow down: keep lift_speed at or below 0.15 m/s and insert_speed at or below 0.12 m/s.",
+          "confidence": 0.77,
+          "disclaimer": "SIMULATED RESPONSE from a deterministic scripted policy. This is not a human participant, not HRI data, and must not be reported as a human study.",
+          "human_study": false,
+          "ok": true,
+          "policy_rule": "speed_caution",
+          "question": "Is my lift speed too fast for this tube?",
+          "recorded_to": "/tmp/webar_full_tools/runtime/human_simulations.jsonl",
+          "simulated": true,
+          "timestamp_utc": "2026-12-01T17:08:46.382+00:00"
+        },
+        {
+          "answer": "Keep pre_place_height at least 15-30 mm above the barrier/rack top before translating across.",
+          "confidence": 0.74,
+          "disclaimer": "SIMULATED RESPONSE from a deterministic scripted policy. This is not a human participant, not HRI data, and must not be reported as a human study.",
+          "human_study": false,
+          "ok": true,
+          "policy_rule": "clearance_margin",
+          "question": "How much clearance do I need over the barrier?",
+          "recorded_to": "/tmp/webar_full_tools/runtime/human_simulations.jsonl",
+          "simulated": true,
+          "timestamp_utc": "2026-12-01T17:08:46.383+00:00"
+        },
+        {
+          "answer": "Grasp the body/cap transition around 0.105-0.112 m above the tube base, not the very top cap.",
+          "confidence": 0.8,
+          "disclaimer": "SIMULATED RESPONSE from a deterministic scripted policy. This is not a human participant, not HRI data, and must not be reported as a human study.",
+          "human_study": false,
+          "ok": true,
+          "policy_rule": "grasp_location",
+          "question": "Where should I grasp the tube?",
+          "recorded_to": "/tmp/webar_full_tools/runtime/human_simulations.jsonl",
+          "simulated": true,
+          "timestamp_utc": "2026-12-01T17:08:46.383+00:00"
+        },
+        {
+          "answer": "Release near the slot lip at 0.004-0.006 m once the tube tip has cleared the collar.",
+          "confidence": 0.71,
+          "disclaimer": "SIMULATED RESPONSE from a deterministic scripted policy. This is not a human participant, not HRI data, and must not be reported as a human study.",
+          "human_study": false,
+          "ok": true,
+          "policy_rule": "release_height",
+          "question": "When should I release the tube into the slot?",
+          "recorded_to": "/tmp/webar_full_tools/runtime/human_simulations.jsonl",
+          "simulated": true,
+          "timestamp_utc": "2026-12-01T17:08:46.383+00:00"
+        }
+      ],
+      "simulated": true,
+      "status": "PASS"
+    },
+    "run_rollout": {
+      "live": {
+        "collided": false,
+        "command": "/home/yimo/Proj/My/VR-webAR/third_party/.venv_autobio/bin/python /tmp/webar_full_tools/runtime/rollout_worker.py --request /tmp/webar_full_tools/runtime/jobs/20261201T170846Z_b80d782f/request.json --out /tmp/webar_full_tools/runtime/jobs/20261201T170846Z_b80d782f/worker_result.json",
+        "dropped": false,
+        "effective_bounds": {
+          "approach_offset": [
+            0.02,
+            0.16
+          ],
+          "grasp_height": [
+            0.03,
+            0.13
+          ],
+          "grip_width": [
+            0.013,
+            0.05
+          ],
+          "insert_speed": [
+            0.02,
+            0.45
+          ],
+          "lift_speed": [
+            0.05,
+            0.6
+          ],
+          "pre_place_height": [
+            0.04,
+            0.21
+          ],
+          "release_height": [
+            0.002,
+            0.05
+          ]
+        },
+        "exec_time_sec": 10.622000000000217,
+        "executed_stages": [
+          "grasp",
+          "lift",
+          "transport",
+          "insert"
+        ],
+        "failed_stage": null,
+        "live": true,
+        "max_tilt_rad": 0.01703226375064593,
+        "notes": [
+          "Live AutoBio MuJoCo 3.3.0 rollout via AutoBioMuJoCoEvaluator.evaluate().",
+          "Fresh reset(seed=0) before the single execute_7d() call.",
+          "Worker wall time 515251.6 ms."
+        ],
+        "objective_score": 0.6392604475655873,
+        "ok": true,
+        "params": {
+          "approach_offset": 0.065,
+          "grasp_height": 0.105,
+          "grip_width": 0.02,
+          "insert_speed": 0.2,
+          "lift_speed": 0.25,
+          "pre_place_height": 0.11,
+          "release_height": 0.004
+        },
+        "pos_error_m": 0.0003807159227747826,
+        "replayed": false,
+        "requested_source": "local",
+        "runtime_error": null,
+        "seed": 0,
+        "sim_ms": 500221.7179470463,
+        "simulated": false,
+        "source": "live_mujoco",
+        "stage_margins": {
+          "grasp": 0.9836099104790875,
+          "insert": 0.8024729627418283,
+          "lift": 0.9349415447689551,
+          "transport": 0.9479881951519366
+        },
+        "success": true,
+        "target": "fedora",
+        "timestamp_utc": "2026-12-01T17:17:41.817+00:00",
+        "trace_path": "/tmp/webar_full_tools/runtime/run_rollout_trace.json",
+        "variant": "nominal",
+        "wall_ms": 535419.099
+      },
+      "live_error": null,
+      "mock_replay_same_candidate": {
+        "error": null,
+        "ok": true,
+        "result": {
+          "collided": false,
+          "command": "/home/yimo/Proj/My/VR-webAR/third_party/.venv_autobio/bin/python /tmp/webar_full_tools/runtime/rollout_worker.py --request /tmp/webar_full_tools/runtime/jobs/20261201T170846Z_b80d782f/request.json --out /tmp/webar_full_tools/runtime/jobs/20261201T170846Z_b80d782f/worker_result.json",
+          "dropped": false,
+          "effective_bounds": {
+            "approach_offset": [
+              0.02,
+              0.16
+            ],
+            "grasp_height": [
+              0.03,
+              0.13
+            ],
+            "grip_width": [
+              0.013,
+              0.05
+            ],
+            "insert_speed": [
+              0.02,
+              0.45
+            ],
+            "lift_speed": [
+              0.05,
+              0.6
+            ],
+            "pre_place_height": [
+              0.04,
+              0.21
+            ],
+            "release_height": [
+              0.002,
+              0.05
+            ]
+          },
+          "exec_time_sec": 10.622000000000217,
+          "executed_stages": [
+            "grasp",
+            "lift",
+            "transport",
+            "insert"
+          ],
+          "failed_stage": null,
+          "live": false,
+          "max_tilt_rad": 0.01703226375064593,
+          "notes": [
+            "Replayed a previously recorded LIVE MuJoCo trace; no new physics execution.",
+            "Original live trace: /tmp/webar_full_tools/runtime/run_rollout_trace.json",
+            "The underlying numbers came from a genuine AutoBio MuJoCo run, but this call is a replay."
+          ],
+          "objective_score": 0.6392604475655873,
+          "ok": true,
+          "params": {
+            "approach_offset": 0.065,
+            "grasp_height": 0.105,
+            "grip_width": 0.02,
+            "insert_speed": 0.2,
+            "lift_speed": 0.25,
+            "pre_place_height": 0.11,
+            "release_height": 0.004
+          },
+          "pos_error_m": 0.0003807159227747826,
+          "replayed": true,
+          "requested_source": "mock_replay",
+          "runtime_error": null,
+          "seed": 0,
+          "sim_ms": 500221.7179470463,
+          "simulated": true,
+          "source": "replay_live_trace",
+          "stage_margins": {
+            "grasp": 0.9836099104790875,
+            "insert": 0.8024729627418283,
+            "lift": 0.9349415447689551,
+            "transport": 0.9479881951519366
+          },
+          "success": true,
+          "target": "fedora",
+          "timestamp_utc": "2026-12-01T17:17:41.825+00:00",
+          "trace_path": "/tmp/webar_full_tools/runtime/run_rollout_trace.json",
+          "variant": "nominal",
+          "wall_ms": 1.706
+        }
+      },
+      "mock_replay_synthetic_candidate": {
+        "error": null,
+        "ok": true,
+        "result": {
+          "collided": false,
+          "command": "mock_replay(synthetic_v1)",
+          "dropped": false,
+          "effective_bounds": {
+            "approach_offset": [
+              0.02,
+              0.16
+            ],
+            "grasp_height": [
+              0.03,
+              0.13
+            ],
+            "grip_width": [
+              0.013,
+              0.05
+            ],
+            "insert_speed": [
+              0.02,
+              0.45
+            ],
+            "lift_speed": [
+              0.05,
+              0.6
+            ],
+            "pre_place_height": [
+              0.04,
+              0.21
+            ],
+            "release_height": [
+              0.002,
+              0.05
+            ]
+          },
+          "exec_time_sec": 10.466,
+          "executed_stages": [
+            "grasp"
+          ],
+          "failed_stage": "grasp",
+          "live": false,
+          "max_tilt_rad": 0.0,
+          "notes": [
+            "MOCK FALLBACK: deterministic synthetic heuristic, NOT MuJoCo physics.",
+            "Do not cite these values as simulation or experiment results.",
+            "score=0.2330; success threshold score<0.15; seed/variant do not affect this mock."
+          ],
+          "objective_score": -1.233,
+          "ok": true,
+          "params": {
+            "approach_offset": 0.04,
+            "grasp_height": 0.128,
+            "grip_width": 0.044,
+            "insert_speed": 0.2,
+            "lift_speed": 0.25,
+            "pre_place_height": 0.11,
+            "release_height": 0.004
+          },
+          "pos_error_m": 0.00283,
+          "replayed": false,
+          "requested_source": "mock_replay",
+          "runtime_error": null,
+          "seed": 0,
+          "sim_ms": 37515.0,
+          "simulated": true,
+          "source": "mock_replay",
+          "stage_margins": {
+            "grasp": -0.0581,
+            "insert": 0.5,
+            "lift": -0.0581,
+            "transport": 0.3214
+          },
+          "success": false,
+          "target": "mock://synthetic",
+          "timestamp_utc": "2026-12-01T17:17:41.827+00:00",
+          "trace_path": "/tmp/webar_full_tools/runtime/run_rollout_trace.json",
+          "variant": "nominal",
+          "wall_ms": 1.894
+        }
+      },
+      "requested_source": "local",
+      "status": "PASS (live)"
+    },
+    "set_stage_bounds": {
+      "initial_bounds": {
+        "approach_offset": [
+          0.02,
+          0.16
+        ],
+        "grasp_height": [
+          0.02,
+          0.14
+        ],
+        "grip_width": [
+          0.012,
+          0.055
+        ],
+        "insert_speed": [
+          0.02,
+          0.45
+        ],
+        "lift_speed": [
+          0.05,
+          0.6
+        ],
+        "pre_place_height": [
+          0.03,
+          0.22
+        ],
+        "release_height": [
+          0.002,
+          0.05
+        ]
+      },
+      "rejections": [
+        {
+          "check": "set_stage_bounds rejects unknown parameter",
+          "error_type": "ValidationError",
+          "message": "1 validation error for StageBoundsInput",
+          "passed": true
+        },
+        {
+          "check": "set_stage_bounds rejects inverted bounds",
+          "error_type": "ValidationError",
+          "message": "1 validation error for StageBoundsInput",
+          "passed": true
+        },
+        {
+          "check": "set_stage_bounds rejects bounds outside PARAM_BOUNDS",
+          "error_type": "ValidationError",
+          "message": "1 validation error for StageBoundsInput",
+          "passed": true
+        },
+        {
+          "check": "set_stage_bounds rejects malformed pair",
+          "error_type": "ValidationError",
+          "message": "1 validation error for StageBoundsInput",
+          "passed": true
+        },
+        {
+          "check": "set_stage_bounds rejects num_bool",
+          "error_type": "ValidationError",
+          "message": "1 validation error for StageBoundsInput",
+          "passed": true
+        }
+      ],
+      "status": "PASS",
+      "valid_update": {
+        "effective_bounds": {
+          "approach_offset": [
+            0.02,
+            0.16
+          ],
+          "grasp_height": [
+            0.03,
+            0.13
+          ],
+          "grip_width": [
+            0.013,
+            0.05
+          ],
+          "insert_speed": [
+            0.02,
+            0.45
+          ],
+          "lift_speed": [
+            0.05,
+            0.6
+          ],
+          "pre_place_height": [
+            0.04,
+            0.21
+          ],
+          "release_height": [
+            0.002,
+            0.05
+          ]
+        },
+        "ok": true,
+        "replaced": false,
+        "timestamp_utc": "2026-12-01T17:08:46.380+00:00",
+        "updated": {
+          "grasp_height": [
+            0.03,
+            0.13
+          ],
+          "grip_width": [
+            0.013,
+            0.05
+          ],
+          "pre_place_height": [
+            0.04,
+            0.21
+          ]
+        }
+      }
+    },
+    "set_trust": {
+      "grasp": {
+        "ok": true,
+        "previous_value": 0.5,
+        "stage": "grasp",
+        "timestamp_utc": "2026-12-01T17:08:46.381+00:00",
+        "trust": {
+          "grasp": 0.8,
+          "insert": 0.5,
+          "lift": 0.5,
+          "transport": 0.5
+        },
+        "value": 0.8
+      },
+      "insert": {
+        "ok": true,
+        "previous_value": 0.5,
+        "stage": "insert",
+        "timestamp_utc": "2026-12-01T17:08:46.381+00:00",
+        "trust": {
+          "grasp": 0.8,
+          "insert": 0.65,
+          "lift": 0.5,
+          "transport": 0.5
+        },
+        "value": 0.65
+      },
+      "rejections": [
+        {
+          "check": "set_trust rejects value above 1.0",
+          "error_type": "ValidationError",
+          "message": "1 validation error for TrustInput",
+          "passed": true
+        },
+        {
+          "check": "set_trust rejects value below 0.1",
+          "error_type": "ValidationError",
+          "message": "1 validation error for TrustInput",
+          "passed": true
+        },
+        {
+          "check": "set_trust rejects unknown stage",
+          "error_type": "ValidationError",
+          "message": "1 validation error for TrustInput",
+          "passed": true
+        }
+      ],
+      "status": "PASS"
+    },
+    "stop": {
+      "post_stop_rollout": {
+        "error_type": "RuntimeStoppedError",
+        "message": "loop was stopped with reason 'smoke test complete'; no further tool actions are accepted",
+        "rejected": true
+      },
+      "result": {
+        "effective_bounds": {
+          "approach_offset": [
+            0.02,
+            0.16
+          ],
+          "grasp_height": [
+            0.03,
+            0.13
+          ],
+          "grip_width": [
+            0.013,
+            0.05
+          ],
+          "insert_speed": [
+            0.02,
+            0.45
+          ],
+          "lift_speed": [
+            0.05,
+            0.6
+          ],
+          "pre_place_height": [
+            0.04,
+            0.21
+          ],
+          "release_height": [
+            0.002,
+            0.05
+          ]
+        },
+        "event_count": 11,
+        "note": "loop_terminated",
+        "ok": true,
+        "reason": "smoke test complete",
+        "stopped": true,
+        "stopped_path": "/tmp/webar_full_tools/runtime/stopped.json",
+        "timestamp_utc": "2026-12-01T17:17:41.828+00:00",
+        "trust": {
+          "grasp": 0.8,
+          "insert": 0.65,
+          "lift": 0.5,
+          "transport": 0.5
+        }
+      },
+      "status": "PASS",
+      "stop_file": {
+        "event_count": 11,
+        "note": "loop_terminated",
+        "reason": "smoke test complete",
+        "simulated": false,
+        "stopped": true,
+        "timestamp_utc": "2026-12-01T17:17:41.828+00:00"
+      },
+      "stopped_path": "/tmp/webar_full_tools/runtime/stopped.json"
+    }
+  },
+  "validation_checks": [
+    {
+      "check": "set_stage_bounds rejects unknown parameter",
+      "error_type": "ValidationError",
+      "message": "1 validation error for StageBoundsInput",
+      "passed": true
+    },
+    {
+      "check": "set_stage_bounds rejects inverted bounds",
+      "error_type": "ValidationError",
+      "message": "1 validation error for StageBoundsInput",
+      "passed": true
+    },
+    {
+      "check": "set_stage_bounds rejects bounds outside PARAM_BOUNDS",
+      "error_type": "ValidationError",
+      "message": "1 validation error for StageBoundsInput",
+      "passed": true
+    },
+    {
+      "check": "set_stage_bounds rejects malformed pair",
+      "error_type": "ValidationError",
+      "message": "1 validation error for StageBoundsInput",
+      "passed": true
+    },
+    {
+      "check": "set_stage_bounds rejects num_bool",
+      "error_type": "ValidationError",
+      "message": "1 validation error for StageBoundsInput",
+      "passed": true
+    },
+    {
+      "check": "set_trust rejects value above 1.0",
+      "error_type": "ValidationError",
+      "message": "1 validation error for TrustInput",
+      "passed": true
+    },
+    {
+      "check": "set_trust rejects value below 0.1",
+      "error_type": "ValidationError",
+      "message": "1 validation error for TrustInput",
+      "passed": true
+    },
+    {
+      "check": "set_trust rejects unknown stage",
+      "error_type": "ValidationError",
+      "message": "1 validation error for TrustInput",
+      "passed": true
+    }
+  ]
+}

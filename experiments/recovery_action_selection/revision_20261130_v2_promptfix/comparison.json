@@ -1,0 +1,177 @@
+{
+  "identical_pre_recovery_conditions": 36,
+  "original_prompt": {
+    "episodes": 36,
+    "rollouts": 432,
+    "first_action_correct": 22,
+    "false_realign_episode": 13,
+    "final_success": 28,
+    "body_compliant_success_12": 13,
+    "non_drift_episodes": 24,
+    "llm": {
+      "calls": 36,
+      "fallback_count": 0,
+      "api_error_count": 0,
+      "downgrade_count": 0
+    },
+    "by_regime": {
+      "true_drift": {
+        "first_action_correct": 12,
+        "first_actions": {
+          "REALIGN": 12
+        }
+      },
+      "wrong_click": {
+        "first_action_correct": 3,
+        "first_actions": {
+          "REPICK": 3,
+          "REALIGN": 8,
+          "PHYSICAL_REFINE": 1
+        }
+      },
+      "false_alarm": {
+        "first_action_correct": 7,
+        "first_actions": {
+          "REALIGN": 5,
+          "PHYSICAL_REFINE": 7
+        }
+      }
+    }
+  },
+  "revised_prompt": {
+    "episodes": 36,
+    "rollouts": 432,
+    "first_action_correct": 27,
+    "false_realign_episode": 2,
+    "final_success": 28,
+    "body_compliant_success_12": 14,
+    "non_drift_episodes": 24,
+    "llm": {
+      "calls": 36,
+      "fallback_count": 0,
+      "api_error_count": 0,
+      "downgrade_count": 0
+    },
+    "by_regime": {
+      "true_drift": {
+        "first_action_correct": 9,
+        "first_actions": {
+          "REPICK": 3,
+          "REALIGN": 9
+        }
+      },
+      "wrong_click": {
+        "first_action_correct": 11,
+        "first_actions": {
+          "REPICK": 11,
+          "REALIGN": 1
+        }
+      },
+      "false_alarm": {
+        "first_action_correct": 7,
+        "first_actions": {
+          "REALIGN": 1,
+          "REPICK": 4,
+          "PHYSICAL_REFINE": 7
+        }
+      }
+    }
+  },
+  "stage_gated_rule": {
+    "episodes": 36,
+    "rollouts": 432,
+    "first_action_correct": 31,
+    "false_realign_episode": 2,
+    "final_success": 31,
+    "body_compliant_success_12": 16,
+    "non_drift_episodes": 24,
+    "llm": {
+      "calls": 0,
+      "fallback_count": 0,
+      "api_error_count": 0,
+      "downgrade_count": 0
+    },
+    "by_regime": {
+      "true_drift": {
+        "first_action_correct": 12,
+        "first_actions": {
+          "REALIGN": 12
+        }
+      },
+      "wrong_click": {
+        "first_action_correct": 12,
+        "first_actions": {
+          "REPICK": 12
+        }
+      },
+      "false_alarm": {
+        "first_action_correct": 7,
+        "first_actions": {
+          "REALIGN": 2,
+          "PHYSICAL_REFINE": 7,
+          "REPICK": 3
+        }
+      }
+    }
+  },
+  "revised_vs_original": {
+    "first_action_correct": {
+      "pairs": 36,
+      "gains": 8,
+      "losses": 3,
+      "exact_mcnemar_p": 0.2265625,
+      "layout_sign_flip_p": 0.0625
+    },
+    "false_realign_episode": {
+      "pairs": 24,
+      "gains": 12,
+      "losses": 1,
+      "exact_mcnemar_p": 0.00341796875,
+      "layout_sign_flip_p": 0.0234375
+    },
+    "final_success": {
+      "pairs": 36,
+      "gains": 2,
+      "losses": 2,
+      "exact_mcnemar_p": 1.0,
+      "layout_sign_flip_p": 1.0
+    },
+    "body_compliant_success_12": {
+      "pairs": 36,
+      "gains": 3,
+      "losses": 2,
+      "exact_mcnemar_p": 1.0,
+      "layout_sign_flip_p": 1.0
+    }
+  },
+  "revised_vs_stage_gated_rule": {
+    "first_action_correct": {
+      "pairs": 36,
+      "gains": 0,
+      "losses": 4,
+      "exact_mcnemar_p": 0.125,
+      "layout_sign_flip_p": 0.125
+    },
+    "false_realign_episode": {
+      "pairs": 24,
+      "gains": 1,
+      "losses": 1,
+      "exact_mcnemar_p": 1.0,
+      "layout_sign_flip_p": 1.0
+    },
+    "final_success": {
+      "pairs": 36,
+      "gains": 0,
+      "losses": 3,
+      "exact_mcnemar_p": 0.25,
+      "layout_sign_flip_p": 0.25
+    },
+    "body_compliant_success_12": {
+      "pairs": 36,
+      "gains": 0,
+      "losses": 2,
+      "exact_mcnemar_p": 0.5,
+      "layout_sign_flip_p": 0.5
+    }
+  }
+}

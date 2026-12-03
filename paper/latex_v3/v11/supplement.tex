@@ -1,0 +1,393 @@
+\documentclass[pdflatex,sn-mathphys-ay]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{xcolor}
+\IfFileExists{placeins.sty}{\usepackage{placeins}}{%
+  \makeatletter
+  \newcommand{\FloatBarrier}{\par\ifx\@deferlist\@empty\else\clearpage\fi}
+  \makeatother
+}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.75}
+\usepackage{hyperref}
+\hypersetup{hypertexnames=false}
+
+\newenvironment{scaledtable}[1][t]{\begin{tableorg}[#1]}{\end{tableorg}}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thesubsection}{S\arabic{section}.\arabic{subsection}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\newcommand{\pibo}{\ensuremath{\pi}\textup{BO}}
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[PENDING: #1]}}}
+
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\begin{document}
+
+\title[Supplementary Information]{Supplementary Information: Human-Guided Agentic Black-Box Optimization for Robot Skill Adaptation in WebAR}
+\author*[1]{\fnm{Author} \sur{Names Pending}}
+\affil*[1]{\orgname{Affiliations to be completed}}
+\maketitle
+\vspace{-18pt}
+
+\section{Positioning of adjacent research}\label{sec:supp_positioning}
+Table~\ref{tab:related_positioning} positions our WebAR agentic recovery framework against adjacent laboratory benchmarks, AR/MR authoring, prior-guided BO, and agentic optimization threads across grounding residuals, stage credit, online revision, and dual-budget gating.
+\input{floats/tab_related_positioning}
+\FloatBarrier
+
+\section{Stage-decomposed feasibility and prior revision}\label{sec:supp_stage_credit}
+Figure~\ref{fig:stage_credit} summarizes the Stage~I search-core data flow: four phase-specific Gaussian processes attribute each failed attempt to its governing parameter subspace, independently discount misleading hints while preserving valid constraints, and selectively reuse spatial priors across workspace changes.
+\input{floats/fig_stage_credit}
+\FloatBarrier
+
+\section{Viser walkthrough}\label{sec:supp_viser}
+Figure~\ref{fig:viser_walkthrough} logs an end-to-end scripted annotation and live language-verification walkthrough in the Viser MuJoCo Studio after separating pixel-space reprojection error from metric height residuals. It traces how 50~Hz contact forces redirected false realignment requests toward insertion and barrier-clearance refinements through first placement success at trial~6.
+\input{floats/fig_viser_walkthrough}
+\FloatBarrier
+
+\section{Controlled recovery benchmark}\label{sec:supp_controlled}
+Table~\ref{tab:controlled_recovery} summarizes the four-condition controlled recovery study crossing camera mapping accuracy (accurate versus drifted) against initial suggestion utility (useful versus misleading) across three policies ($B=12$, $H=2$). Keeping spatial-grounding evidence separate from execution utility recovers $11/12$ runs versus $7/12$ for fixed-order follow-up and $4/12$ for static priors.
+\input{floats/tab_controlled_recovery}
+\FloatBarrier
+
+\section{Real-image RoboCOIN replay}\label{sec:supp_robocoin}
+Figure~\ref{fig:robocoin_replay} presents qualitative browser indication checks on ten real chest-camera frames from the public RoboCOIN dataset~\citep{robocoin_move_dataset}, paired with head-camera post-placement views for scene verification. These offline checks verify barrel-axis indication on real RGB imagery without claiming metric tabletop height calibration or cap-versus-barrel equivalence.
+\input{floats/fig_robocoin_replay}
+\FloatBarrier
+
+\section{Stage II closed-loop ablations}\label{sec:supp_stage_ii}
+Table~\ref{tab:stage_ii_master} reports full closed-loop Stage~II ablation counts across multi-seed misleading priors ($n=18$), multi-seed hidden calibration drift ($n=18$, $+26\text{ mm}$ offset under a low $1.6\text{ mm}$ simulated residual proxy), Bio-Lab CAD prop scenes ($n=6$), and end-to-end rendered vision-to-world-model transfer ($n=6$), together with realignment and query counts.
+\input{floats/tab_stage_ii_master}
+\FloatBarrier
+
+\section{Stage III exploratory layouts}\label{sec:supp_stage_iii_ext}
+Table~\ref{tab:stage_iii_extension} reports exploratory Stage~III semantic-compilation and Impact outcomes on six additional held-out rack layouts for the combined physical-shift scenarios, alongside a smaller open-weight language model comparator (\texttt{SmolLM3}) and the stage-world-model and rule baselines.
+\input{floats/tab_stage_iii_extension}
+\FloatBarrier
+
+\section{Contact-mode audit}\label{sec:supp_contact_audit}
+Table~\ref{tab:cap_body_audit} audits contact modes under explicit body-only ($\le 82\text{ mm}$ without cryo-collar) and sub-cap ($\le 105\text{ mm}$ with collar) grasp constraints on six held-out layouts. Under the strict body-only requirement, the Stage~II four-stage world model achieves $6/6$ compliant successes with zero cap-pad hits on all winning trials versus $5/6$ for the Stage~I rule.
+\input{floats/tab_cap_body_audit}
+\FloatBarrier
+
+\input{sections/sec_10}
+\FloatBarrier
+\input{sections/sec_11}
+\FloatBarrier
+\input{sections/sec_12}
+\FloatBarrier
+\input{sections/sec_13}
+\FloatBarrier
+
+\section{Nomenclature of internal identifiers}\label{sec:nomenclature}
+Table~\ref{tab:nomenclature} maps identifiers used in the released code and logs to the conceptual names used in the main text. The main text contains no file paths or experiment identifiers.
+
+\begin{table}[!htbp]
+\centering
+\caption{Internal identifiers and their conceptual names.}\label{tab:nomenclature}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Identifier & Conceptual name in the main text \\
+\midrule
+\texttt{qwen38} & Qwen3.8-27B service alias (27.3B, Q4\_K\_M, llama.cpp). The run manifest records the alias. The evidence README documents the checkpoint identity available from the service metadata. \\
+\texttt{pilot\_3k\_2k} & Stage~II virtual-space corpus (3,000 physics rollouts, 2,400 visual samples) \\
+\texttt{overlap80} & Overlapping-grounding-residual suite (80 conditions) \\
+\texttt{multilayout6} & Six-layout held-out transfer suite \\
+\texttt{wet\_nocryo}, \texttt{cluttered\_wet} & Heavy wet-tube scene with and without the cryo collar \\
+\texttt{GRASP\_OK\_BUT\_LIFT\_HEIGHT\_TOO\_LOW} & Diagnostic cue for a solid grasp with insufficient lift clearance \\
+\texttt{REALIGN}, \texttt{REPICK}, \texttt{CONTINUE} & Recovery actions in the belief view \\
+\texttt{stage\_wm\_portable.json} & Portable stage-decomposed world model checkpoint \\
+\texttt{vision\_grounding\_portable.npz} & Portable RGB-plus-geometry grounding checkpoint \\
+\texttt{autobio\_camera\_bench} & Simulated oblique-camera projection benchmark \\
+\texttt{camera\_oblique} & Physical tabletop capture log (120 balanced / 139 raw physical phantom clicks + 15-view chessboard intrinsics) \\
+\texttt{suite1\_semlang} & Stage~III semantic-compilation suite \\
+\texttt{suite2\_spoken\_conflict} & Stage~III feedback-conflict suite \\
+\texttt{suite3\_ood\_impact} & Stage~III out-of-support physics suite \\
+\texttt{qwen\_semlang\_wm} & Language-compiled policy mode \\
+\texttt{rule\_stage\_wm} & Rule-based stage policy mode \\
+\texttt{qwen\_impact\_wm} & Impact policy mode \\
+\texttt{temporal\_closed\_loop} & Ordered-history evaluation ledger \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+
+\section{Physical tabletop calibration: fixed-effects model, sensitivity checks, and retake audit}\label{sec:supp_calibration}
+This section provides the full regression estimates, offline undistortion sensitivity checks, and superseded-retake audit accompanying the physical tabletop calibration in the main manuscript ($N=120$ balanced clicks; $139$ raw recorded clicks; $0$ failed acquisitions; $5$ pre-collection smoke clicks archived separately; camera intrinsics \texttt{camcal\_800x600\_432b8d88911f}, $800\times 600$, chessboard RMS $0.339\text{ px}$ across 15 views). Independent offline replay of the deployed browser raycaster matches logged browser heights within a maximum absolute discrepancy of $0.0052\text{ mm}$ (planar) and $0.0053\text{ mm}$ (cylinder). Across the 19 superseded Session~1 corrective retakes excluded from the primary balanced design (and retained in the $N=139$ raw sensitivity set), counts by cell are \texttt{s1\_high\_near\_off0} ($6$), \texttt{s1\_high\_near\_off9y} ($5$), \texttt{s1\_low\_far\_off0} ($3$), and \texttt{s1\_mid\_far\_off0} ($5$).
+
+Table~\ref{tab:supp_cal_ols} reports exploratory click-level OLS models of $d_c = |e_{\text{planar},c}| - |e_{\text{cylinder},c}|$ for the balanced design ($N=120$) and the raw sensitivity dataset ($N=139$). Coefficients retain their signs across the datasets. The conventional standard errors and $p$ values treat clicks as independent. The camera-station analysis below supports the inferential claims.
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Six-term OLS fixed-effects model on paired error reduction $d_c = |e_{\text{planar}}| - |e_{\text{cylinder}}|$ (mm). Positive coefficients indicate conditions where cylinder-aware grounding achieves a larger error reduction relative to planar raycasting.}\label{tab:supp_cal_ols}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l rrrr c rrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{Primary balanced ($N=120$, $R^2=0.4340$, adj.\ $R^2=0.4092$)} & & \multicolumn{4}{c}{Raw sensitivity ($N=139$, $R^2=0.3540$, adj.\ $R^2=0.3297$)} \\
+\cmidrule{2-5}\cmidrule{7-10}
+Term & Coef & SE & $t$ & $p$ & & Coef & SE & $t$ & $p$ \\
+\midrule
+Intercept & $-3.3646$ & 1.6824 & $-2.000$ & 0.0479 & & $-3.5459$ & 1.7375 & $-2.041$ & 0.0432 \\
+\texttt{elev\_deg} (deg) & $+0.1291$ & 0.0192 & $+6.707$ & $8.03\times 10^{-10}$ & & $+0.1208$ & 0.0198 & $+6.089$ & $1.14\times 10^{-8}$ \\
+\texttt{dist\_cm} (cm) & $+0.0493$ & 0.0199 & $+2.477$ & 0.0147 & & $+0.0556$ & 0.0204 & $+2.732$ & 0.0072 \\
+\texttt{offset\_9mm} (1 vs.\ 0) & $-1.3309$ & 0.4234 & $-3.143$ & 0.0021 & & $-1.2000$ & 0.4287 & $-2.799$ & 0.0059 \\
+\texttt{h\_true\_mm} (mm) & $-0.0281$ & 0.0130 & $-2.163$ & 0.0326 & & $-0.0278$ & 0.0130 & $-2.136$ & 0.0345 \\
+\texttt{session\_2} (1 vs.\ 0) & $+1.5180$ & 0.4301 & $+3.529$ & 0.0006 & & $+1.6262$ & 0.4375 & $+3.717$ & 0.0003 \\
+\midrule
+Model $F$ test & \multicolumn{4}{c}{$F(5,114)=17.48$, $p=8.06\times 10^{-13}$} & & \multicolumn{4}{c}{$F(5,133)=14.57$, $p=2.22\times 10^{-11}$} \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+Table~\ref{tab:supp_cal_opencv} compares the deployed browser pinhole pipeline ($c_x=400.0$, $c_y=300.0$, zero distortion) against four offline OpenCV re-projections incorporating the calibrated principal point ($c_x=403.66$, $c_y=305.29$) and radial/tangential lens undistortion ($k_1=+0.295$). Applying the calibrated principal point and pincushion undistortion shifts both estimators upward by approximately $+0.8$ to $+1.15\text{ mm}$: because the physical phantom carries a $\approx +3\text{ mm}$ positive residual in cylinder-aware estimates (versus $-4.2\text{ mm}$ negative parallax bias in planar), this upward shift partially cancels planar bias while adding to the cylinder residual. For cylinder grounding the count of absolute errors above 2.5~mm in the low holdout-RMS subset ranges from $40/61$ for the browser to $54/80$--$92/104$ for OpenCV. The subset changes with the camera pipeline, so each fraction describes its own set of clicks.
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Offline OpenCV principal-point and lens-undistortion sensitivity check on the primary balanced dataset ($N=120$).}\label{tab:supp_cal_opencv}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c c c r c c@{}}
+\toprule
+Pipeline variant & \shortstack{Planar (mm)\\Bias / MAE / RMSE} & \shortstack{Cylinder (mm)\\Bias / MAE / RMSE} & \shortstack{$d_c$\\(mm)} & \shortstack{Wilcoxon\\$p$} & \shortstack{PnP / HO\\(px)} & \shortstack{HO $\le 2$ px $>2.5$ mm\\(Cyl / Pl)} \\
+\midrule
+\texttt{online\_browser\_pinhole} & $-4.20$ / $4.28$ / $5.48$ & $+3.07$ / $3.23$ / $3.74$ & $+1.05$ & 0.0021 & 0.86 / 3.77 & 40/61 / 51/61 \\
+\texttt{opencv\_calibrated\_K\_0dist} & $-3.98$ / $4.06$ / $5.25$ & $+3.34$ / $3.50$ / $4.00$ & $+0.56$ & 0.2040 & 0.86 / 1.87 & 54/80 / 61/80 \\
+\texttt{opencv\_2param\_truncated} & $-3.72$ / $3.82$ / $4.98$ & $+3.66$ / $3.82$ / $4.28$ & $+0.00$ & 0.2961 & 0.85 / 1.82 & 73/86 / 59/86 \\
+\texttt{opencv\_2param\_refit} & $-3.30$ / $3.47$ / $4.65$ & $+4.11$ / $4.26$ / $4.71$ & $-0.79$ & 0.0002 & 0.83 / 1.63 & 85/98 / 56/98 \\
+\texttt{opencv\_5param\_full} & $-3.20$ / $3.39$ / $4.58$ & $+4.22$ / $4.37$ / $4.82$ & $-0.99$ & $2.45\times 10^{-5}$ & 0.83 / 1.56 & 92/104 / 55/104 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+Table~\ref{tab:supp_cal_stations} reports the camera-station cluster analysis grouping the 10 clicks sharing each $(\text{session}, \text{elevation\_band}, \text{distance\_band})$ placement into $n=12$ independent stations, together with the exact two-sided $2^{12}=4{,}096$ sign-flip permutation $p$ values across all five camera-model pipeline variants. Under the deployed browser pinhole workflow, mean $d_{\text{station}}=+1.05\text{ mm}$ ($95\%$ station bootstrap CI $[-0.19,+2.47]$, exact sign-flip $p=0.1714$, station $t=+1.47, p=0.1686$, station Wilcoxon $p=0.2036$; Session~1 $+0.07\text{ mm}$ vs.\ Session~2 $+2.02\text{ mm}$). Under full five-parameter OpenCV undistortion, the 12-station mean reverses to $-0.99\text{ mm}$ (CI $[-1.81,+0.06]$, exact sign-flip $p=0.0771$; Session~1 $-1.83$ vs.\ Session~2 $-0.14\text{ mm}$).
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Twelve-station camera-placement cluster analysis ($N=120$ balanced clicks grouped into $12$ stations $\times 10$ clicks per station). Top: per-station means under the deployed browser pinhole pipeline. Bottom: 12-station cluster summary and exact two-sided $2^{12}$ sign-flip permutation $p$ across all five projection pipelines.}\label{tab:supp_cal_stations}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{Panel A: Per-station summary (deployed browser pinhole, $n=10$ clicks/station)}} \\
+\midrule
+Station & Clicks & Mean elev ($^\circ$) & Mean dist (cm) & Planar MAE (mm) & Cyl MAE (mm) & Mean $d_c$ (mm) \\
+\midrule
+\texttt{s1\_low\_near} & 10 & 27.5 & 30.5 & 0.63 & 2.43 & $-1.80$ \\
+\texttt{s1\_low\_far} & 10 & 26.5 & 53.8 & 3.31 & 3.03 & $+0.29$ \\
+\texttt{s1\_mid\_near} & 10 & 30.6 & 34.4 & 1.56 & 2.35 & $-0.79$ \\
+\texttt{s1\_mid\_far} & 10 & 31.9 & 55.7 & 4.13 & 1.94 & $+2.18$ \\
+\texttt{s1\_high\_near} & 10 & 46.9 & 35.2 & 3.99 & 5.74 & $-1.75$ \\
+\texttt{s1\_high\_far} & 10 & 48.9 & 53.7 & 7.45 & 5.18 & $+2.28$ \\
+\texttt{s2\_low\_near} & 10 & 22.6 & 33.9 & 0.73 & 1.18 & $-0.45$ \\
+\texttt{s2\_low\_far} & 10 & 22.9 & 61.0 & 1.05 & 2.55 & $-1.50$ \\
+\texttt{s2\_mid\_near} & 10 & 37.8 & 38.2 & 4.12 & 2.57 & $+1.55$ \\
+\texttt{s2\_mid\_far} & 10 & 34.8 & 55.8 & 5.12 & 1.91 & $+3.21$ \\
+\texttt{s2\_high\_near} & 10 & 53.5 & 37.8 & 9.87 & 3.81 & $+6.06$ \\
+\texttt{s2\_high\_far} & 10 & 53.8 & 55.7 & 9.38 & 6.11 & $+3.26$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Panel B: 12-station cluster inference across projection pipelines (exact $2^{12}=4{,}096$ two-sided sign-flip)}} \\
+\midrule
+Pipeline variant & Stations & Mean $d_{\text{station}}$ (mm) & Station 95\% CI (mm) & Exact sign-flip $p$ & Cyl better & s1 / s2 mean (mm) \\
+\midrule
+\texttt{online\_browser\_pinhole} & 12 & $+1.05$ & $[-0.19, +2.47]$ & 0.1714 & 7/12 & $+0.07$ / $+2.02$ \\
+\texttt{opencv\_calibrated\_K\_0dist} & 12 & $+0.56$ & $[-0.57, +1.85]$ & 0.4116 & 6/12 & $-0.34$ / $+1.45$ \\
+\texttt{opencv\_2param\_truncated} & 12 & $+0.00$ & $[-0.87, +1.04]$ & 0.9937 & 4/12 & $-0.95$ / $+0.96$ \\
+\texttt{opencv\_2param\_refit} & 12 & $-0.79$ & $[-1.62, +0.20]$ & 0.1304 & 3/12 & $-1.63$ / $+0.04$ \\
+\texttt{opencv\_5param\_full} & 12 & $-0.99$ & $[-1.81, +0.06]$ & 0.0771 & 3/12 & $-1.83$ / $-0.14$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\FloatBarrier
+
+\section{Eight-arm attribution contrasts and unseen-layout recovery selection}\label{sec:supp_attribution}
+This section preserves the seed-level archival tests accompanying the main manuscript's eight-configuration attribution experiment (24 seeds 200--223, 23 rack-slot pairs, 2,304 rollouts) and the archived five-arm breakdown (12 seeds 300--311, ten rack-slot pairs, 2,160 rollouts). The following rack-pair reanalysis accounts for repeated rack geometry.
+
+Table~\ref{tab:supp_table7_contrasts} reports the 11 distinct paired contrasts across the eight arms for \emph{Standard Placement Success} (noting that \texttt{Planar 48/84} $\to$ \texttt{RGB+geom + WM} is numerically identical to \texttt{Planar 512} $\to$ \texttt{RGB+geom + WM} at $0 \to 13$, $p=0.000244$) and the corresponding 9 non-degenerate contrasts for \emph{Body-Zone Compliant Placement Success} ($\texttt{grasp\_height} < 107.25\text{ mm}$), using two-sided exact McNemar tests at the layout level ($n=24$) and exact $2^k$ dynamic-programming sign-flip enumeration over non-zero layout differences at the trial level ($288$ rollouts/arm), with Holm adjustment across the five primary sequential attribution steps (\texttt{pure\_grounding\_no\_wm}, \texttt{pure\_wm\_cylinder}, \texttt{handcrafted\_constraints\_no\_llm}, \texttt{llm\_vs\_handcrafted}, and \texttt{impact\_increment}). Across all $2{,}304$ executed rollouts, realized finger-pad contact modes confirm that the $37.5\text{ mm}$ Robotiq~2F-85 pad height ($\pm 18.75\text{ mm}$) causes \texttt{body\_zone} grasps near the $112\text{ mm}$ click to realize \texttt{mixed} barrel+cap contact ($58/60$ of \texttt{Compiled + Impact}, $41/45$ of \texttt{Compiled, no Impact}, and $29/30$ of \texttt{Hand-crafted} \texttt{body\_zone} successes are \texttt{mixed}; $0/288$ isolated pure \texttt{body} contacts in every arm).
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Archived seed-level eight-arm contrasts on 24 seeds (23 rack-slot pairs, 288 rollouts per arm). Body zone is a height criterion. Trial-rate contrasts use seed-clustered intervals and tests. The Holm column adjusts the trial-level DP tests across five sequential attribution steps.}\label{tab:supp_table7_contrasts}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c r c r r@{}}
+\toprule
+Contrast & Comparator $\to$ Treatment & \shortstack{Solved\\($\text{C}\to\text{T}$)} & \shortstack{Gains /\\Losses} & \shortstack{Exact\\McNemar $p$} & \shortstack{Trial diff [95\% CI]\\(pp)} & \shortstack{Exact $2^k$\\DP $p$} & \shortstack{Attr.\\Holm $p$} \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{Panel A: Standard Placement Success}} \\
+\midrule
+\texttt{pool\_control} & Planar 48/84 $\to$ Planar 512 & $0 \to 0$ & 0/0 & 1.0000 & $+0.0\,[+0.0,+0.0]$ & 1.0000 & --- \\
+\texttt{pure\_grounding\_no\_wm} & Planar 512 $\to$ Cylinder (no WM) & $0 \to 2$ & 2/0 & 0.5000 & $+1.0\,[+0.0,+2.8]$ & 0.5000 & 1.0000 \\
+\texttt{pure\_wm\_cylinder} & Cylinder (no WM) $\to$ Cylinder + WM & $2 \to 11$ & 10/1 & 0.0117 & $+13.9\,[+6.9,+21.5]$ & 0.0015 & 0.0059 \\
+\texttt{grounding\_under\_wm} & Cylinder + WM $\to$ RGB+geom + WM & $11 \to 13$ & 4/2 & 0.6875 & $0.0\,[-9.4,+8.3]$ & 1.0000 & --- \\
+\texttt{handcrafted\_no\_llm} & Cylinder + WM $\to$ Hand-crafted (0 LLM) & $11 \to 22$ & 11/0 & 0.000977 & $+23.3\,[+13.2,+33.3]$ & 0.00036 & 0.0018 \\
+\texttt{llm\_vs\_handcrafted} & Hand-crafted $\to$ Compiled, no Impact & $22 \to 21$ & 1/2 & 1.0000 & $+0.7\,[-8.3,+10.4]$ & 0.9447 & 1.0000 \\
+\texttt{semlang\_vs\_rgb\_wm} & RGB+geom + WM $\to$ Compiled, no Impact & $13 \to 21$ & 9/1 & 0.0215 & $+24.0\,[+14.6,+33.3]$ & 0.000143 & --- \\
+\texttt{impact\_increment} & Compiled, no Impact $\to$ Compiled + Impact & $21 \to 23$ & 3/1 & 0.6250 & $+5.6\,[-1.7,+13.5]$ & 0.2227 & 0.6680 \\
+\texttt{full\_vs\_rgb\_wm} & RGB+geom + WM $\to$ Compiled + Impact & $13 \to 23$ & 10/0 & 0.0020 & $+29.5\,[+20.1,+38.9]$ & $1.05\times 10^{-5}$ & --- \\
+\texttt{rgb\_wm\_vs\_planar512} & Planar 512 $\to$ RGB+geom + WM & $0 \to 13$ & 13/0 & 0.000244 & $+14.9\,[+8.3,+21.9]$ & 0.000244 & --- \\
+\texttt{full\_vs\_handcrafted} & Hand-crafted $\to$ Compiled + Impact & $22 \to 23$ & 2/1 & 1.0000 & $+6.2\,[-2.4,+15.3]$ & 0.2115 & --- \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{Panel B: Body-Zone Compliant Placement Success ($\texttt{grasp\_height} < 107.25\text{ mm}$)}} \\
+\midrule
+\texttt{pure\_grounding\_no\_wm} & Planar 512 $\to$ Cylinder (no WM) & $0 \to 0$ & 0/0 & 1.0000 & $+0.0\,[+0.0,+0.0]$ & 1.0000 & 1.0000 \\
+\texttt{pure\_wm\_cylinder} & Cylinder (no WM) $\to$ Cylinder + WM & $0 \to 3$ & 3/0 & 0.2500 & $+3.1\,[+0.0,+8.0]$ & 0.2500 & 0.6562 \\
+\texttt{grounding\_under\_wm} & Cylinder + WM $\to$ RGB+geom + WM & $3 \to 4$ & 3/2 & 1.0000 & $-1.4\,[-6.6,+2.4]$ & 0.8125 & --- \\
+\texttt{handcrafted\_no\_llm} & Cylinder + WM $\to$ Hand-crafted (0 LLM) & $3 \to 11$ & 9/1 & 0.0215 & $+7.3\,[-0.7,+16.0]$ & 0.1187 & 0.5367 \\
+\texttt{llm\_vs\_handcrafted} & Hand-crafted $\to$ Compiled, no Impact & $11 \to 13$ & 5/3 & 0.7266 & $+5.2\,[0.0,+10.8]$ & 0.1073 & 0.5367 \\
+\texttt{semlang\_vs\_rgb\_wm} & RGB+geom + WM $\to$ Compiled, no Impact & $4 \to 13$ & 9/0 & 0.0039 & $+13.9\,[+6.6,+21.5]$ & 0.000977 & --- \\
+\texttt{impact\_increment} & Compiled, no Impact $\to$ Compiled + Impact & $13 \to 15$ & 3/1 & 0.6250 & $+5.2\,[-1.0,+12.8]$ & 0.2188 & 0.6562 \\
+\texttt{full\_vs\_rgb\_wm} & RGB+geom + WM $\to$ Compiled + Impact & $4 \to 15$ & 11/0 & 0.000977 & $+19.1\,[+10.8,+27.8]$ & 0.000366 & --- \\
+\texttt{full\_vs\_handcrafted} & Hand-crafted $\to$ Compiled + Impact & $11 \to 15$ & 6/2 & 0.2891 & $+10.4\,[+3.5,+18.1]$ & 0.0125 & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+Table~\ref{tab:supp_recovery_unseen12} provides the complete five-arm overall, per-regime, token-accounting, and exact paired statistical test results underlying Figure~\ref{fig:supp_recovery_action_selection} (held-out AutoBio seeds 300--311 $\times$ 3 fault regimes $=36$ episodes/arm, 180 episodes, $2{,}160$ MuJoCo~3.3.0 rollouts, $B=12$, $H=1$, $0$ runtime errors). All $36/36$ live \texttt{Qwen3.8-27B} calls in \texttt{full\_policy} returned valid structured responses with $0$ fallbacks, $0$ API errors, and $0$ schema downgrades ($84{,}823$ prompt tokens and $9{,}101$ completion tokens total). The single-cue ceilings are $12/36$ (33.3\%) for residual-only, utterance-only, and joint lookup, and the conditional regime distribution is uniform for both residual levels; this establishes only that these two cues are uninformative in this design. Three audited execution notes accompany Table~\ref{tab:supp_recovery_unseen12}: (1)~in \texttt{false\_alarm}, 7/12 layouts grasped the tube and hit the 192~mm barrier (300, 303, 305, 306, 307, 310, 311); both the stage gate and \texttt{full\_policy} scored 7/7 \texttt{PHYSICAL\_REFINE} and 6/7 completion there, while the other 5/12 (301, 302, 304, 308, 309) failed earlier at \texttt{grasp} with 0.0~N air-grasp and 21.6--87.3~mm \texttt{APPROACH\_Z\_ERR\_HIGH}; (2)~all nine \texttt{full\_policy} losses to \texttt{stage\_gated\_rule} occur on \texttt{wrong\_click} (eight \texttt{REALIGN}, one \texttt{PHYSICAL\_REFINE} on \texttt{lift}), whereas the stage gate chooses \texttt{REPICK} in all twelve; and (3)~post-recovery updates are matched by canonical action and, for \texttt{PHYSICAL\_REFINE}, by target stage; the language policy's raw bound and trust adjustments are logged on the recovery event but not executed. The earlier four-arm preliminary benchmark (1,728 rollouts, fixed residual/utterance templates, language-policy bounds/trust executed) reported \texttt{full\_policy} 30/36 versus \texttt{simple\_rule} 23/36, with a post-hoc stage gate tying at 30/36; because cue design and post-recovery mechanics both changed, those numbers are not directly comparable with the v2 table and are retained only as a preliminary result.
+
+\begin{scaledtable}[!htbp]
+\centering
+\caption{Archived five-arm recovery-action results on 12 seeds (300--311, ten rack-slot pairs). Three faults per seed yield 36 paired episodes per arm and 2,160 physical rollouts in total. Panel C preserves the original seed-level tests.}\label{tab:supp_recovery_unseen12}
+\footnotesize
+\renewcommand{\arraystretch}{0.92}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c c c@{}}
+\toprule
+\multicolumn{9}{@{}l}{\textbf{Panel A: Overall Summary ($n=36$ paired episodes/arm, $432$ trials/arm; non-drift $n=24$)}} \\
+\midrule
+Arm & \shortstack{1st-Action Acc.\\(/36)} & \shortstack{False Realigns\\(Non-drift /24)} & \shortstack{Completion\\($B=12$)} & \shortstack{Body-Zone\\($B=12$)} & \shortstack{Trial Succ.\\(/432)} & \shortstack{1st Succ.\\(Capped)} & \shortstack{LLM Calls (FB)\\Prompt / Compl.\ Tok.} & \shortstack{Wall\\(s)} \\
+\midrule
+\texttt{fixed\_realign} & 12/36 (33.3\%) & 24/24 (100.0\%) & 26/36 (72.2\%) & 13/36 (36.1\%) & 144 (33.3\%) & 5.50 (7.58) & 0 (0) / 0 / 0 & 3062.6 \\
+\texttt{fixed\_repick} & 12/36 (33.3\%) & 0/24 (0.0\%) & 22/36 (61.1\%) & 7/36 (19.4\%) & 96 (22.2\%) & 5.86 (8.64) & 0 (0) / 0 / 0 & 2373.0 \\
+\texttt{simple\_rule} & 27/36 (75.0\%) & 6/24 (25.0\%) & 31/36 (86.1\%) & 17/36 (47.2\%) & 160 (37.0\%) & 4.87 (6.00) & 0 (0) / 0 / 0 & 2939.0 \\
+\textbf{\texttt{stage\_gated\_rule} (0 LLM)} & 31/36 (86.1\%) & 2/24 (8.3\%) & 31/36 (86.1\%) & 16/36 (44.4\%) & 157 (36.3\%) & 5.13 (6.22) & 0 (0) / 0 / 0 & 2927.5 \\
+\texttt{full\_policy} (Qwen3.8-27B) & 22/36 (61.1\%) & 13/24 (54.2\%) & 28/36 (77.8\%) & 13/36 (36.1\%) & 154 (35.6\%) & 5.50 (7.17) & 36 (0) / 84,823 / 9,101 & 3149.9 \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Panel B: Per-Regime Breakdown ($n=12$ layouts/regime, $144$ trials/regime; Action Hist = \texttt{REALIGN}/\texttt{REPICK}/\texttt{REFINE})}} \\
+\midrule
+Regime (Oracle) & Arm & \shortstack{1st-Action Acc.\\(/12)} & \shortstack{Action Hist\\(\texttt{RA}/\texttt{RP}/\texttt{RF})} & \shortstack{False Realigns\\(/12)} & \shortstack{Completion\\($B=12$)} & \shortstack{Body-Zone\\($B=12$)} & \shortstack{1st Succ.\\(Capped)} & \shortstack{Trial Succ.\\(/144)} \\
+\midrule
+\texttt{true\_drift} & (REALIGN) \texttt{fixed\_realign} & 12/12 (100.0\%) & 12/0/0 & 0 (drift) & 12/12 (100.0\%) & 9/12 (75.0\%) & 4.42 (4.42) & 72 (50.0\%) \\
+ &  \texttt{fixed\_repick} & 0/12 (0.0\%) & 0/12/0 & 0 (drift) & 2/12 (16.7\%) & 0/12 (0.0\%) & 6.00 (11.83) & 7 (4.9\%) \\
+ &  \texttt{simple\_rule} & 12/12 (100.0\%) & 12/0/0 & 0 (drift) & 12/12 (100.0\%) & 9/12 (75.0\%) & 4.42 (4.42) & 72 (50.0\%) \\
+ &  \texttt{stage\_gated\_rule} & 12/12 (100.0\%) & 12/0/0 & 0 (drift) & 12/12 (100.0\%) & 9/12 (75.0\%) & 4.42 (4.42) & 72 (50.0\%) \\
+ &  \texttt{full\_policy} & 12/12 (100.0\%) & 12/0/0 & 0 (drift) & 12/12 (100.0\%) & 9/12 (75.0\%) & 4.42 (4.42) & 72 (50.0\%) \\
+\midrule
+\texttt{wrong\_click} & (REPICK) \texttt{fixed\_realign} & 0/12 (0.0\%) & 12/0/0 & 12/12 (100.0\%) & 9/12 (75.0\%) & 2/12 (16.7\%) & 5.89 (7.67) & 52 (36.1\%) \\
+ &  \texttt{fixed\_repick} & 12/12 (100.0\%) & 0/12/0 & 0/12 (0.0\%) & 12/12 (100.0\%) & 6/12 (50.0\%) & 4.17 (4.17) & 61 (42.4\%) \\
+ &  \texttt{simple\_rule} & 12/12 (100.0\%) & 0/12/0 & 0/12 (0.0\%) & 12/12 (100.0\%) & 6/12 (50.0\%) & 4.17 (4.17) & 61 (42.4\%) \\
+ &  \texttt{stage\_gated\_rule} & 12/12 (100.0\%) & 0/12/0 & 0/12 (0.0\%) & 12/12 (100.0\%) & 6/12 (50.0\%) & 4.17 (4.17) & 61 (42.4\%) \\
+ &  \texttt{full\_policy} & 3/12 (25.0\%) & 8/3/1 & 8/12 (66.7\%) & 10/12 (83.3\%) & 3/12 (25.0\%) & 5.60 (6.83) & 60 (41.7\%) \\
+\midrule
+\texttt{false\_alarm} & (PHYSICAL\_REFINE) \texttt{fixed\_realign} & 0/12 (0.0\%) & 12/0/0 & 12/12 (100.0\%) & 5/12 (41.7\%) & 2/12 (16.7\%) & 7.40 (10.67) & 20 (13.9\%) \\
+ &  \texttt{fixed\_repick} & 0/12 (0.0\%) & 0/12/0 & 0/12 (0.0\%) & 8/12 (66.7\%) & 1/12 (8.3\%) & 8.38 (9.92) & 28 (19.4\%) \\
+ &  \texttt{simple\_rule} & 3/12 (25.0\%) & 6/3/3 & 6/12 (50.0\%) & 7/12 (58.3\%) & 2/12 (16.7\%) & 6.86 (9.42) & 27 (18.8\%) \\
+ &  \texttt{stage\_gated\_rule} & 7/12 (58.3\%) & 2/3/7 & 2/12 (16.7\%) & 7/12 (58.3\%) & 1/12 (8.3\%) & 8.00 (10.08) & 24 (16.7\%) \\
+ &  \texttt{full\_policy} & 7/12 (58.3\%) & 5/0/7 & 5/12 (41.7\%) & 6/12 (50.0\%) & 1/12 (8.3\%) & 7.50 (10.25) & 22 (15.3\%) \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Panel C: Exact Paired Statistical Contrasts (two-sided exact McNemar $p$ and exact $2^{12}$ layout-clustered permutation $p$)}} \\
+\midrule
+Treatment vs.\ Comparator & Metric & Pairs & \multicolumn{2}{c}{Gains / Losses} & Net & \multicolumn{2}{c}{Exact McNemar $p$} & \shortstack{Exact $2^{12}$\\Layout Perm $p$} \\
+\midrule
+\texttt{full\_policy} vs.\ \texttt{stage\_gated\_rule} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+0 / $-$9} & -9 & \multicolumn{2}{c}{\textbf{0.0039}} & \textbf{0.0039} \\
+\texttt{full\_policy} vs.\ \texttt{stage\_gated\_rule} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+0 / $-$11} & -11 & \multicolumn{2}{c}{\textbf{$9.77\times10^{-4}$}} & \textbf{0.0078} \\
+\texttt{full\_policy} vs.\ \texttt{stage\_gated\_rule} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+0 / $-$3} & -3 & \multicolumn{2}{c}{0.2500} & 0.2500 \\
+\texttt{full\_policy} vs.\ \texttt{stage\_gated\_rule} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+1 / $-$4} & -3 & \multicolumn{2}{c}{0.3750} & 0.3750 \\
+\texttt{full\_policy} vs.\ \texttt{simple\_rule} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+4 / $-$9} & -5 & \multicolumn{2}{c}{0.2668} & 0.0625 \\
+\texttt{full\_policy} vs.\ \texttt{simple\_rule} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+4 / $-$11} & -7 & \multicolumn{2}{c}{0.1185} & 0.1250 \\
+\texttt{full\_policy} vs.\ \texttt{simple\_rule} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+0 / $-$3} & -3 & \multicolumn{2}{c}{0.2500} & 0.2500 \\
+\texttt{full\_policy} vs.\ \texttt{simple\_rule} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+2 / $-$6} & -4 & \multicolumn{2}{c}{0.2891} & 0.3125 \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_realign} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+10 / $-$0} & +10 & \multicolumn{2}{c}{\textbf{0.0020}} & \textbf{0.0156} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_realign} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+11 / $-$0} & +11 & \multicolumn{2}{c}{\textbf{$9.77\times10^{-4}$}} & \textbf{0.0156} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_realign} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+2 / $-$0} & +2 & \multicolumn{2}{c}{0.5000} & 1.0000 \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_realign} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+2 / $-$2} & +0 & \multicolumn{2}{c}{1.0000} & 1.0000 \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_repick} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+19 / $-$9} & +10 & \multicolumn{2}{c}{0.0872} & \textbf{0.0156} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_repick} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+0 / $-$13} & -13 & \multicolumn{2}{c}{\textbf{$2.44\times10^{-4}$}} & \textbf{0.0078} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_repick} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+10 / $-$4} & +6 & \multicolumn{2}{c}{0.1796} & \textbf{0.0312} \\
+\texttt{full\_policy} vs.\ \texttt{fixed\_repick} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+11 / $-$5} & +6 & \multicolumn{2}{c}{0.2101} & 0.1094 \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{simple\_rule} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+4 / $-$0} & +4 & \multicolumn{2}{c}{0.1250} & 0.1250 \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{simple\_rule} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+4 / $-$0} & +4 & \multicolumn{2}{c}{0.1250} & 0.1250 \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{simple\_rule} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+0 / $-$0} & +0 & \multicolumn{2}{c}{1.0000} & 1.0000 \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{simple\_rule} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+1 / $-$2} & -1 & \multicolumn{2}{c}{1.0000} & 1.0000 \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{fixed\_realign} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+19 / $-$0} & +19 & \multicolumn{2}{c}{\textbf{$3.81\times10^{-6}$}} & \textbf{$4.88\times10^{-4}$} \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{fixed\_realign} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+22 / $-$0} & +22 & \multicolumn{2}{c}{\textbf{$4.80\times10^{-7}$}} & \textbf{$4.88\times10^{-4}$} \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{fixed\_realign} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+5 / $-$0} & +5 & \multicolumn{2}{c}{0.0625} & 0.1250 \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{fixed\_realign} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+6 / $-$3} & +3 & \multicolumn{2}{c}{0.5078} & 0.5312 \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{fixed\_repick} & 1st-Action Acc. & 36 & \multicolumn{2}{c}{+19 / $-$0} & +19 & \multicolumn{2}{c}{\textbf{$3.81\times10^{-6}$}} & \textbf{$4.88\times10^{-4}$} \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{fixed\_repick} & False Realigns ($\downarrow$) & 24 & \multicolumn{2}{c}{+0 / $-$2} & -2 & \multicolumn{2}{c}{0.5000} & 0.5000 \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{fixed\_repick} & Completion $B=12$ & 36 & \multicolumn{2}{c}{+10 / $-$1} & +9 & \multicolumn{2}{c}{\textbf{0.0117}} & \textbf{0.0039} \\
+\texttt{stage\_gated\_rule} vs.\ \texttt{fixed\_repick} & Body-Zone $B=12$ & 36 & \multicolumn{2}{c}{+10 / $-$1} & +9 & \multicolumn{2}{c}{\textbf{0.0117}} & \textbf{0.0078} \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\FloatBarrier
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig_recovery_action_selection_v2.pdf}
+\caption{Archived recovery-action comparison. Figure annotations use the original exact McNemar tests. Rack-pair-clustered tests are reported in the text.}
+\label{fig:supp_recovery_action_selection}
+\end{figure}
+\FloatBarrier
+
+\subsection{Post-hoc comparison of the two recovery prompts}\label{sec:supp_recovery_prompt}
+We revised the recovery prompt after inspecting errors in the original five-arm benchmark and reran only the Qwen3.8-27B arm on the same 36 conditions (432 MuJoCo rollouts). The two logged pre-recovery rollouts, the displayed residual, the operator utterance, and the post-recovery execution rules matched condition by condition. Both variants recorded 36 live calls with zero fallbacks, API errors, schema downgrades, or simulator runtime errors. The revision removed repeated grasp misses as a substitute for a positive world-model drift flag in the realignment rule. It required a positive flag from the latest rollout in that rule and added an instruction to re-pick on a grasp bottleneck when the latest flag was negative. These edits were applied together.
+
+\begin{table}[!htbp]
+\centering
+\caption{Post-hoc prompt comparison on the original 12 layouts. The first four rows report correct first recovery choices. The stage-gated rule was evaluated in the original benchmark.}
+\label{tab:supp_recovery_prompt}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X c c c@{}}
+\toprule
+Outcome & \shortstack{Qwen\\original prompt} & \shortstack{Qwen\\revised prompt} & \shortstack{Stage-gated\\rule} \\
+\midrule
+Correct first choice, all conditions & 22/36 & 27/36 & 31/36 \\
+\quad True drift & 12/12 & 9/12 & 12/12 \\
+\quad Wrong click & 3/12 & 11/12 & 12/12 \\
+\quad False alarm & 7/12 & 7/12 & 7/12 \\
+False realignment, non-drift conditions & 13/24 & 2/24 & 2/24 \\
+Placement within 12 rollouts & 28/36 & 28/36 & 31/36 \\
+Body-zone compliant placement & 13/36 & 14/36 & 16/36 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For first-action correctness, the revised prompt gained eight and lost three episode pairs against the original prompt (two-sided exact McNemar $p=0.227$, exact layout sign-flip $p=0.0625$). It gained zero and lost four pairs against the stage gate (both $p=0.125$). For non-drift false realignments, the revised prompt avoided 12 original errors and introduced one new error (McNemar $p=0.00342$, layout sign-flip $p=0.0234$). Both prompts chose the wrong action on the five false-alarm episodes that failed before reaching the barrier, although four decisions changed from realign to re-pick. The revised prompt introduced one wrong-click realignment on layout 307, where the original prompt had chosen a downstream refinement. All tests are exploratory and unadjusted. The layout test sums paired differences within each layout and enumerates all $2^{12}$ joint sign flips.
+
+The three newly missed true drifts (302, 304, 309) had negative latest-rollout drift flags. Layouts 302 and 304 had positive flags in the preceding rollout, which the stage gate considered. Both flags were negative on 309. There the stage gate used the 4.2~mm residual, the grasp bottleneck, and the absence of a world-model indication of a bad suggestion. This comparison quantifies the trade-off of the prompt edits taken together on the layouts that motivated them.
+
+\FloatBarrier
+
+\backmatter
+\FloatBarrier
+\input{sections/v9_matched_observation}
+\FloatBarrier
+\input{sections/v11_tool_recovery}
+\FloatBarrier
+\input{sections/v7_mechanism_evidence}
+\FloatBarrier
+\input{sections/v9_operator_protocol}
+\FloatBarrier
+\bibliography{references_revised}
+
+\end{document}

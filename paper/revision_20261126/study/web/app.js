@@ -10,7 +10,7 @@
  *     before entering app state or DOM. Fields such as correct_action,
  *     oracle, scenario, vignette_id, true_height_mm, or drift_mm are dropped.
  *   - No recommendation, star, ranking, or best-action highlight is ever shown.
- *   - Stage bars explicitly report probability of feasibility (PoF, higher = safer).
+ *   - Both presentations show the same stage probabilities and uncertainty.
  */
 
 (function () {
@@ -112,7 +112,7 @@
           desc: "当当前抓取位置与配准状态均合理、失败属于偶发扰动时，保持当前设置直接继续重试。",
         },
       ],
-      consentLabel: "我已阅读上述流程（约 15 分钟），知晓实验部分轮次可能包含模拟的偏差或误报反馈（实验结束后将完整说明），并自愿参加本次匿名实验。",
+      consentLabel: "我已阅读上述流程（约 15 分钟），知晓部分模拟预览或练习告警可能误导，实验结束后将完整说明，并自愿参加本次匿名实验。",
       codeLabel: "请输入被试编号",
       codePlaceholder: "P001",
       codeHint: "格式：P000–P999 或 R000–R999（断线刷新可输入同一编号继续）",
@@ -160,35 +160,28 @@
       },
 
       // Right column top: Evidence Card (C1 vs C2)
-      c1Title: "系统摘要（基础界面）",
-      c1Sub: "仅呈现失败状态与基础场景信息",
-      c1Tag: "基础模式",
-      c1BoxTitle: "本组不展示信念视图",
-      c1BoxDesc: "请直接结合左侧桌面仿真视图、失败阶段、显示抓取高度与系统反馈，判断并选择恢复动作。",
-      c1NoticeTitle: "界面对照说明",
-      c1NoticeDesc: "本模式下不提供分阶段可行概率、高度可行带标尺或反事实变化估计，以保持与实验条件的严格对照。",
+      c1Title: "模型证据数值表",
+      c1Tag: "数值表",
+      pofColumn: "可行概率",
+      uncertaintyColumn: "不确定性",
+      stageColumn: "阶段",
 
       c2Title: "信念视图（模型证据）",
       c2Sub: "分阶段可行概率、高度带与反事实变化估计",
       c2Tag: "信念视图",
-      c2UnavailableTitle: "暂无信念视图数据",
+      c2UnavailableTitle: "暂无模型证据",
       c2UnavailableDesc: "服务器未返回本轮的模型证据面板。",
-      pofHeading: "分阶段可行概率 (PoF，越高越安全)",
-      pofHint: "数值越高越安全 · ± 不确定性",
+      pofHeading: "分阶段可行概率 (PoF)",
+      pofHint: "概率 · ± 不确定性",
       bandHeading: "管身可行高度带 (70–82 mm)",
-      bandHint: (lo, hi) => `安全管身区间 ${lo}–${hi} mm`,
+      bandHint: (lo, hi) => `管身可行区间 ${lo}–${hi} mm`,
       bandAxis: (lo, hi) => `可行带 ${lo}–${hi} mm`,
-      bandOutsideScale: "超出 50–120 mm 标尺范围",
-      bandInsideNote: (lo, hi) => `位于 ${lo}–${hi} mm 管身可行带内`,
-      bandAboveNote: (lo, hi) => `高于 ${lo}–${hi} mm 管身可行带`,
-      bandBelowNote: (lo, hi) => `低于 ${lo}–${hi} mm 管身可行带`,
       deltaHeading: "反事实预期 PoF 变化 (Δ)",
-      deltaHint: "客观模型估计 · 不做动作推荐",
+      deltaHint: "模型预测",
       deltaRealign: "重新标定 REALIGN Δ",
       deltaRepick: "重选参数 REPICK Δ",
       deltaSub: "预期可行概率变化",
       deltaCaution: "提示：反事实预测 Δ 可能受单通道噪声影响，请结合左侧实景放大镜、阶段可行概率与配准残差综合判断。",
-      notesHeading: "客观证据说明",
 
       // Right column bottom: Decision Panel & Ready Card (pre-start blinding)
       decisionTitle: "恢复决策",
@@ -199,7 +192,7 @@
       hintBlockRating: "本组 3 轮已完成，请完成弹窗中的本组评分。",
       btnStartRound: "▶ 开始本轮（显示题目并开始计时）",
       btnStarting: "正在开始…",
-      readyCondC1: "基础界面模式",
+      readyCondC1: "数值表模式",
       readyCondC2: "信念视图模式",
       readyEyebrowPractice: "练习轮（不计分）",
       readyEyebrowScored: (bNum, nBlocks, bRound, bSize) => `第 ${bNum} / ${nBlocks} 计分组 · 本组第 ${bRound} / ${bSize} 轮`,
@@ -280,7 +273,7 @@
       ],
       commentLabel: "简短开放反馈（必填，一句话）",
       commentPlaceholder: "例如：您主要依据哪些信息做出恢复判断？对两种界面有什么感受？",
-      debriefCheckLabel: "我已知晓本实验包含部分模拟的偏差或误报反馈，并确认提交我的匿名实验数据。",
+      debriefCheckLabel: "我已知晓部分模拟预览或练习告警可能误导，并确认提交我的匿名实验数据。",
       postProgressDone: "全部必填项已完成，可以提交。",
       postProgressMissing: (count, parts) => `已评 ${count}/12 题${parts.length ? " · 待填：" + parts.join("、") : ""}`,
       postMissingComment: "简短反馈",
@@ -294,7 +287,7 @@
       debriefTitle: "实验完成与说明",
       debriefThanks: (code) => `非常感谢您的参与！被试编号 ${code} 的全部 14 轮任务记录、分组评分与问卷均已安全保存。`,
       debriefBoxTitle: "关于本研究的重要说明（Debrief）",
-      debriefBoxBody: "本实验旨在评估透明的模型证据面板（信念视图：包含分阶段可行概率、高度可行带与反事实变化量）相比传统基础失败摘要，能否帮助操作员在机械臂操作失败后更准确地辨别故障原因。为检验操作员在面对误导性告警时的判断能力，部分轮次中刻意设置了模拟的“误报配准漂移”文字告警（实际抓点位于安全带内）或模拟的配准偏移画面。所有数据均仅以匿名编号存储用于学术分析。",
+      debriefBoxBody: "本实验比较同一份证据以数值表和信念视图呈现时，对首次恢复选择的影响。部分预览按脚本与评分键冲突，练习包含模拟告警。系统记录您对这些固定场景的选择，所选动作不驱动机械臂。数据以匿名编号存储，用于学术分析。",
       debriefCloseHint: "如您对实验有任何疑问，欢迎随时联系实验人员。您现在可以关闭此窗口，或点击下方按钮进入下一位被试。",
 
       // Errors & announcements
@@ -384,7 +377,7 @@
           desc: "Retry with the current setup when grasp position and registration are valid and the failure looks transient.",
         },
       ],
-      consentLabel: "I understand the ~15-minute study procedure, acknowledge that some rounds may include simulated misleading or false-alarm feedback (fully explained in the debrief), and consent to participate anonymously.",
+      consentLabel: "I understand the approximately 15-minute procedure, acknowledge that some simulated previews or practice alerts may be misleading and will be explained in the debrief, and consent to participate anonymously.",
       codeLabel: "Participant Code",
       codePlaceholder: "P001",
       codeHint: "Format: P000–P999 or R000–R999 (re-enter the same code to resume)",
@@ -432,35 +425,28 @@
       },
 
       // Right column top: Evidence Card (C1 vs C2)
-      c1Title: "Failure Summary (Baseline)",
-      c1Sub: "Baseline view without Belief View panel",
-      c1Tag: "Baseline",
-      c1BoxTitle: "Belief View not shown in this block",
-      c1BoxDesc: "Use the simulated tabletop image, failed stage, displayed grasp height, and system feedback on the left to choose your recovery action.",
-      c1NoticeTitle: "Controlled comparison",
-      c1NoticeDesc: "Stage feasibility probabilities, feasible barrel band gauge, and counterfactual deltas are omitted in this condition.",
+      c1Title: "Model Evidence Table",
+      c1Tag: "Numeric table",
+      pofColumn: "Feasibility",
+      uncertaintyColumn: "Uncertainty",
+      stageColumn: "Stage",
 
       c2Title: "Belief View (Model Evidence)",
       c2Sub: "Stage feasibility, height band & counterfactual deltas",
       c2Tag: "Belief View",
-      c2UnavailableTitle: "Belief View unavailable",
+      c2UnavailableTitle: "Model evidence unavailable",
       c2UnavailableDesc: "The study server did not return model evidence for this round.",
-      pofHeading: "Stage probability of feasibility (higher = safer)",
-      pofHint: "Higher = safer · ± std",
+      pofHeading: "Stage probability of feasibility",
+      pofHint: "Probability · ± uncertainty",
       bandHeading: "Feasible barrel band (70–82 mm)",
-      bandHint: (lo, hi) => `Safe barrel range ${lo}–${hi} mm`,
+      bandHint: (lo, hi) => `Feasible barrel range ${lo}–${hi} mm`,
       bandAxis: (lo, hi) => `band ${lo}–${hi} mm`,
-      bandOutsideScale: "outside 50–120 mm scale",
-      bandInsideNote: (lo, hi) => `Inside ${lo}–${hi} mm feasible band`,
-      bandAboveNote: (lo, hi) => `Above ${lo}–${hi} mm feasible band`,
-      bandBelowNote: (lo, hi) => `Below ${lo}–${hi} mm feasible band`,
       deltaHeading: "Counterfactual expected PoF Δ",
-      deltaHint: "Objective estimate · no recommendation",
+      deltaHint: "Model estimate",
       deltaRealign: "REALIGN Δ",
       deltaRepick: "REPICK Δ",
       deltaSub: "Expected PoF change",
       deltaCaution: "Note: Counterfactual Δ estimates can be noisy; cross-check against the scene magnifier, stage PoFs, and registration residual.",
-      notesHeading: "Objective evidence note",
 
       // Right column bottom: Decision Panel & Ready Card (pre-start blinding)
       decisionTitle: "Recovery Decision",
@@ -471,7 +457,7 @@
       hintBlockRating: "Block complete. Please submit the block rating dialog.",
       btnStartRound: "▶ Start Round (Reveal Task & Start Timer)",
       btnStarting: "Starting…",
-      readyCondC1: "Baseline Interface",
+      readyCondC1: "Numeric Table",
       readyCondC2: "Belief View",
       readyEyebrowPractice: "Practice Round (Not Scored)",
       readyEyebrowScored: (bNum, nBlocks, bRound, bSize) => `Block ${bNum} of ${nBlocks} · Round ${bRound} of ${bSize}`,
@@ -552,7 +538,7 @@
       ],
       commentLabel: "Short open comment (required, one line)",
       commentPlaceholder: "e.g., What information did you mainly rely on when choosing recovery actions?",
-      debriefCheckLabel: "I understand that some rounds contained simulated false-alarm or biased feedback, and confirm submitting my anonymous responses.",
+      debriefCheckLabel: "I understand that some simulated previews or practice alerts may have been misleading, and confirm submitting my anonymous responses.",
       postProgressDone: "All required fields are complete.",
       postProgressMissing: (count, parts) => `${count}/12 items rated${parts.length ? " · remaining: " + parts.join(", ") : ""}`,
       postMissingComment: "open comment",
@@ -566,7 +552,7 @@
       debriefTitle: "Study Complete & Debrief",
       debriefThanks: (code) => `Thank you for participating! All 14 rounds, block ratings, and questionnaire responses for ${code} have been saved.`,
       debriefBoxTitle: "Scientific Debrief",
-      debriefBoxBody: "This study evaluates whether presenting transparent model evidence (Belief View: stage feasibility probabilities, barrel height band, and counterfactual deltas) helps operators diagnose failures more accurately than a baseline failure summary. To test resilience against misleading cues, some rounds intentionally included simulated false-alarm drift alerts (where the grasp was already inside the safe 70–82 mm band) or simulated registration offsets. All responses are stored strictly under your anonymous code for academic research.",
+      debriefBoxBody: "This study compares first recovery choices when the same evidence is shown as a numeric table or a belief view. Some previews were scripted to disagree with the scoring key, and the practice included a simulated alert. The study records how you interpret these fixed scenes. Your actions do not control a robot. Responses are stored under your anonymous code for academic research.",
       debriefCloseHint: "Please let the experimenter know if you have any questions. You may close this tab or start a new participant session below.",
 
       // Errors & announcements
@@ -1171,7 +1157,7 @@
     status.scene = sanitizeScene(raw.scene);
     status.stimulus_url = sanitizeStimulusUrl(raw.stimulus_url)
       || (status.scene ? status.scene.stimulus_url : null);
-    status.panel = (status.condition === "C2"
+    status.panel = (status.condition
       && raw.panel && typeof raw.panel === "object" && !Array.isArray(raw.panel))
       ? sanitizePanel(raw.panel)
       : null;
@@ -1266,8 +1252,6 @@
         REALIGN: realignDelta,
         REPICK: repickDelta,
       },
-      notes: textValue(raw.notes, 2000),
-      notes_zh: textValue(raw.notes_zh, 2000),
     };
   }
 
@@ -2169,7 +2153,7 @@
     const head = h("div", { class: "card-head" }, [
       h("div", {}, [
         h("h2", { id: "evidence-card-title", text: isBelief ? t.c2Title : t.c1Title }),
-        h("p", { text: isBelief ? t.c2Sub : t.c1Sub }),
+        h("p", { text: t.c2Sub }),
       ]),
       h("span", {
         class: `tag ${isBelief ? "tag--belief" : "tag--muted"}`,
@@ -2179,39 +2163,12 @@
 
     const body = h("div", { class: "card-body" });
 
-    if (!isBelief) {
-      // C1 Baseline: clean failure summary + matching-height neutral placeholder
-      const scene = status.scene;
-      const stageText = scene ? stageLabel(scene.failure_stage, false) : t.notReported;
-      const heightText = scene && scene.displayed_height_mm !== null
-        ? `${fmt(scene.displayed_height_mm, 1)} mm`
-        : "—";
-
-      body.append(h("div", { class: "c1-summary" }, [
-        h("div", { class: "fact-strip" }, [
-          h("div", { class: "fact" }, [
-            h("span", { class: "fact-label", text: t.factStage }),
-            h("span", { class: "fact-value", text: stageText }),
-          ]),
-          h("div", { class: "fact" }, [
-            h("span", { class: "fact-label", text: t.factHeight }),
-            h("span", { class: "fact-value", text: heightText }),
-          ]),
-        ]),
-        h("div", { class: "c1-placeholder" }, [
-          h("strong", { text: t.c1BoxTitle }),
-          h("span", { text: t.c1BoxDesc }),
-          h("strong", { text: t.c1NoticeTitle, style: { marginTop: "8px" } }),
-          h("span", { text: t.c1NoticeDesc }),
-        ]),
-      ]));
-    } else if (!status.panel) {
+    if (!status.panel) {
       body.append(h("div", { class: "c1-placeholder" }, [
         h("strong", { text: t.c2UnavailableTitle }),
         h("span", { text: t.c2UnavailableDesc }),
       ]));
     } else {
-      // C2 Belief View: 4-stage PoF + uncertainty, 70-82 mm gauge, neutral counterfactual deltas, objective notes
       const panel = status.panel;
       const scale = probabilityScale(panel.stage_pof);
 
@@ -2227,7 +2184,22 @@
           h("h3", { text: t.pofHeading }),
           h("span", { class: "panel-hint", text: t.pofHint }),
         ]),
-        h("div", { class: "pof-list", role: "group", "aria-label": t.pofHeading }, pofRows),
+        isBelief
+          ? h("div", { class: "pof-list", role: "group", "aria-label": t.pofHeading }, pofRows)
+          : h("table", { class: "evidence-table", "aria-label": t.pofHeading }, [
+            h("thead", {}, [h("tr", {}, [t.stageColumn, t.pofColumn, t.uncertaintyColumn].map(
+              (text) => h("th", { scope: "col", text })
+            ))]),
+            h("tbody", {}, STAGE_KEYS.map((key) => {
+              const pct = probabilityPercent(panel.stage_pof[key], scale);
+              const uncertainty = toNumber(panel.stage_uncertainty[key]);
+              return h("tr", {}, [
+                h("th", { scope: "row", text: stageLabel(key, true) }),
+                h("td", { text: pct === null ? "—" : `${Math.round(pct)}%` }),
+                h("td", { text: uncertainty === null ? "—" : `± ${fmtFixed(uncertainty, 2)}` }),
+              ]);
+            })),
+          ]),
       ]));
 
       const rawBand = panel.band_mm && panel.band_mm.length === 2 ? panel.band_mm : [70, 82];
@@ -2239,7 +2211,9 @@
           h("h3", { text: t.bandHeading }),
           h("span", { class: "panel-hint", text: t.bandHint(fmt(lo, 0), fmt(hi, 0)) }),
         ]),
-        buildHeightGauge(panel, status.scene, lo, hi),
+        isBelief
+          ? buildHeightGauge(panel, status.scene, lo, hi)
+          : h("p", { text: `${t.factHeight} · ${panel.height_mm === null ? "—" : fmt(panel.height_mm, 1) + " mm"}` }),
       ]));
 
       const cfRealign = panel.cf && panel.cf.REALIGN !== undefined
@@ -2254,24 +2228,22 @@
           h("h3", { text: t.deltaHeading }),
           h("span", { class: "panel-hint", text: t.deltaHint }),
         ]),
-        h("div", { class: "deltas" }, [
-          buildDeltaTile(t.deltaRealign, cfRealign, t.deltaSub),
-          buildDeltaTile(t.deltaRepick, cfRepick, t.deltaSub),
-        ]),
+        isBelief
+          ? h("div", { class: "deltas" }, [
+            buildDeltaTile(t.deltaRealign, cfRealign, t.deltaSub),
+            buildDeltaTile(t.deltaRepick, cfRepick, t.deltaSub),
+          ])
+          : h("table", { class: "evidence-table", "aria-label": t.deltaHeading }, [
+            h("tbody", {}, [[t.deltaRealign, cfRealign], [t.deltaRepick, cfRepick]].map(
+              ([label, value]) => h("tr", {}, [
+                h("th", { scope: "row", text: label }),
+                h("td", { text: fmtSigned(value) }),
+              ])
+            )),
+          ]),
         h("p", { class: "delta-caution", id: "delta-caution", text: t.deltaCaution }),
       ]));
 
-      const noteText = (app.lang === "zh" ? panel.notes_zh : panel.notes)
-        || panel.notes
-        || panel.notes_zh;
-      if (noteText) {
-        body.append(h("section", { class: "panel-section" }, [
-          h("div", { class: "panel-heading" }, [
-            h("h3", { text: t.notesHeading }),
-          ]),
-          h("p", { class: "notes", id: "belief-notes", text: noteText }),
-        ]));
-      }
     }
 
     card.append(head, body);
@@ -2328,14 +2300,6 @@
       ? null
       : Math.max(0, Math.min(100, ((height - HEIGHT_MIN) / (HEIGHT_MAX - HEIGHT_MIN)) * 100));
 
-    let relNote = "";
-    if (height !== null) {
-      if (height < HEIGHT_MIN || height > HEIGHT_MAX) relNote = t.bandOutsideScale;
-      else if (height < lo) relNote = t.bandBelowNote(fmt(lo, 0), fmt(hi, 0));
-      else if (height > hi) relNote = t.bandAboveNote(fmt(lo, 0), fmt(hi, 0));
-      else relNote = t.bandInsideNote(fmt(lo, 0), fmt(hi, 0));
-    }
-
     const heightMain = h("span", {
       class: "height-main",
       text: height === null ? "—" : fmt(height, 1),
@@ -2377,10 +2341,7 @@
     ]);
 
     return h("div", { class: "height-block" }, [
-      h("div", { class: "height-top" }, [
-        heightMain,
-        h("span", { class: "height-note", text: relNote }),
-      ]),
+      h("div", { class: "height-top" }, [heightMain]),
       ribbon,
     ]);
   }

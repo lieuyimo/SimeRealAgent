@@ -1,0 +1,246 @@
+\section{Supplementary analysis of the search core and diagnostic policies}\label{app:stage_i_details}
+\subsection{Grasp Sensitivity and Simulated Camera Projection}
+Table~\ref{tab:pilot_sweep} reports all $N_{\text{sim}} = 15$ genuinely executed MuJoCo~3.3.0 rollouts from the vanilla AutoBio reproduction ($h_{\text{grasp}} = 114.65\text{ mm}$, \texttt{initial}) and controlled 1D \texttt{grasp\_height} sensitivity sweep (\texttt{sweep}, seed $0$, source rack $1 \rightarrow$ target slot \texttt{rack2\_r0\_c4}), retaining all $7$ failure records verbatim. Table~\ref{tab:pilot_magnitude} juxtaposes these measured grasp sensitivity margins against $240$ open-source AutoBio oblique-camera pinhole projections (\texttt{autobio\_camera\_bench}), and Table~\ref{tab:pilot_recovery_2x2} reports $12$ MuJoCo simulation~3.3.0 $2\times 2$ paired recovery rollouts distinguishing spatial grounding errors from suggestion utility mismatches. Physical tabletop monocular calibration measurements (\texttt{camera\_oblique}) are archived separately in the unified logger and reported in full in Section~\ref{main-sec:calibration} of the main manuscript and Section~\ref{sec:supp_calibration} below ($N=120$ balanced / $139$ raw clicks).
+
+\begin{scaledtable}[t]
+\centering
+\caption{Preliminary 1D \texttt{grasp\_height} Sensitivity Sweep in AutoBio (Single Tube, Slot \texttt{rack2\_r0\_c4}; $N=15$ MuJoCo Trials)}\label{tab:pilot_sweep}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}c c c c l c c@{}}
+\toprule
+\texttt{grasp\_height} (mm) & Approach OK? & Tube Slipped? & Stable Insert? & \texttt{failed\_stage} & \texttt{sim\_count} & \texttt{human\_time} (s) \\
+\midrule
+45.0 & No & No & No & \texttt{approach} (rack hit; 88.2 deg tilt) & 1 & 0.0 \\
+55.0 & Yes & No & No & \texttt{insert} (11.65 mm err; $z=0.8285$ m) & 1 & 0.0 \\
+60.0 & Yes & No & No & \texttt{insert} (8.04 mm err; $z=0.8280$ m) & 1 & 0.0 \\
+62.5 & Yes & Yes & No & \texttt{transport} (dropped; $z=0.014$ m) & 1 & 0.0 \\
+65.0 & Yes & No & Yes & \texttt{none} (1.62 mm err; $z=0.8297$ m) & 1 & 0.0 \\
+75.0 & Yes & No & No & \texttt{insert} (3.54 mm err; 5.10 deg tilt) & 1 & 0.0 \\
+85.0 & Yes & No & Yes & \texttt{none} (0.21 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+95.0 & Yes & No & Yes & \texttt{none} (0.09 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+105.0 & Yes & No & Yes & \texttt{none} (0.71 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+114.65 & Yes & No & Yes & \texttt{none} (0.99 mm err; vanilla baseline) & 1 & 0.0 \\
+115.0 & Yes & No & Yes & \texttt{none} (0.75 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+125.0 & Yes & No & Yes & \texttt{none} (0.82 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+130.0 & Yes & No & Yes & \texttt{none} (0.99 mm err; 0.00 deg tilt) & 1 & 0.0 \\
+132.5 & Yes & Yes & No & \texttt{grasp} (cap miss; lift $-0.2$ mm) & 1 & 0.0 \\
+135.0 & Yes & Yes & No & \texttt{grasp} (cap miss; lift $-0.2$ mm) & 1 & 0.0 \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Derived sensitivity margin $\Delta h_{\text{sens}}$:} Span $[65.0, 130.0]\text{ mm}$ ($65.0\text{ mm}$); robust core $[85.0, 130.0]\text{ mm}$ ($45.0\text{ mm}$); nearest fail gap $= 2.5\text{ mm}$.} \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\subsubsection*{Physical Interpretation of Measured Failure Regimes.}
+Varying \texttt{grasp\_height} alone triggers all four manipulation failure stages in MuJoCo: (i) below $50\text{ mm}$, open 2F-85 finger pads interfere with the $54\text{ mm}$-tall rack dividers ($\texttt{approach}$ failure with $10.17\text{ mm}$ vertical tracking error at $45.0\text{ mm}$); (ii) across $[55.0, 75.0]\text{ mm}$, low finger placement along the body either slips during transfer ($62.5\text{ mm}$) or brushes the target slot rim during descent ($\texttt{insert}$ failures at $55.0, 60.0, 75.0\text{ mm}$ around an isolated pass at $65.0\text{ mm}$); (iii) all sampled heights in $[85.0, 130.0]\text{ mm}$ produce stable low-error transfers ($\le 0.99\text{ mm}$ horizontal offset, $\le 0.003\text{ deg}$ tilt) spanning mixed barrel-plus-cap contact ($85.0$--$107.0\text{ mm}$), pure screw-cap contact ($107.25$--$119.65\text{ mm}$), and the cap-top capture band ($119.65$--$130.0\text{ mm}$) where the $37.5\text{ mm}$ finger pads still engage the upper cap; and (iv) above $130.0\text{ mm}$, a $+2.5\text{ mm}$ shift to $132.5\text{ mm}$ clears the $119.65\text{ mm}$ cap top under the fixed sweep grip setting and yields zero tube lift. Thus, on this single layout, the nearest sampled failure adjacent to the $[85.0, 130.0]\text{ mm}$ core defines a $2.5\text{ mm}$ observed single-layout margin scale (used in Section~\ref{main-sec:calibration} strictly as a descriptive reporting scale rather than a universal tolerance bound).
+
+\begin{scaledtable}[t]
+\centering
+\caption{Simulated pointing offsets and grasp-height sensitivity in AutoBio.}\label{tab:pilot_magnitude}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc p{32mm}@{}}
+\toprule
+Measurement & $N$ & \shortstack{Mean or span\\(mm)} & \shortstack{Spread or interval\\(mm)} & Geometry or outcome \\
+\midrule
+Planar parallax & 240 & 7.69 & [7.22, 8.86] & Simulated oblique views \\
+Initial pointing & 240 & 9.26 & $\pm 6.50$ & Simulated pose noise \\
+Repick, stale mapping & 240 & 8.92 & $\pm 6.62$ & Simulated re-indication \\
+Cylinder-aware re-alignment & 240 & 2.55 & $\pm 2.09$ & Simulated re-alignment \\
+Grasp-height sensitivity & 15 & 65.00 & [65.0, 130.0] & 8 passes over sampled heights \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\begin{scaledtable}[t]
+\centering
+\caption{MuJoCo 2x2 Paired Recovery Evaluation ($12$ action-condition records from $11$ trajectories under \texttt{autobio\_camera\_bench}, Fixed Tube \& Slot \texttt{rack2\_r0\_c4})}\label{tab:pilot_recovery_2x2}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l c c c l@{}}
+\toprule
+Condition / Scenario & True $h$ (mm) & Action & System Est.\ $h$ (mm) & $|\delta_{\text{click}}|$ (mm) & Pass? & Observed MuJoCo Outcome \\
+\midrule
+A1: Grounding (upper $+11.5$) & 122.0 & \texttt{initial} & 133.5 & 11.5 & No & \texttt{grasp} miss (lift $-0.2$ mm) \\
+A1: Grounding (re-align) & 122.0 & \texttt{realign} & 122.8 & 0.8 & \textbf{Yes} & \texttt{none} ($0.90$ mm err, $0.00$ deg) \\
+A1: Grounding (re-pick) & 121.0 & \texttt{repick} & 132.5 & 11.5 & No & \texttt{grasp} miss (lift $-0.2$ mm) \\
+\midrule
+A2: Grounding (lower $-25.0$) & 85.0 & \texttt{initial} & 60.0 & 25.0 & No & \texttt{insert} fail ($8.04$ mm err, $z=0.8280$) \\
+A2: Grounding (re-align) & 85.0 & \texttt{realign} & 85.6 & 0.6 & \textbf{Yes} & \texttt{none} ($0.33$ mm err, $0.00$ deg) \\
+A2: Grounding (re-pick) & 82.5 & \texttt{repick} & 57.5 & 25.0 & No & \texttt{transport} drop ($z=0.120$, $179.9$ deg) \\
+\midrule
+B1: Utility (upper cap click) & 133.0 & \texttt{initial} & 133.5 & 0.5 & No & \texttt{grasp} miss (lift $-0.2$ mm) \\
+B1: Utility (re-align) & 133.0 & \texttt{realign} & 132.8 & 0.2 & No & \texttt{grasp} miss (lift $-0.2$ mm) \\
+B1: Utility (re-pick height) & 110.0 & \texttt{repick} & 110.4 & 0.4 & \textbf{Yes} & \texttt{none} ($1.03$ mm err, $0.00$ deg) \\
+\midrule
+B2: Utility (lower rim click) & 58.0 & \texttt{initial} & 58.4 & 0.4 & No & \texttt{insert} fail ($5.43$ mm err, $8.92$ deg) \\
+B2: Utility (re-align) & 58.0 & \texttt{realign} & 58.1 & 0.1 & No & \texttt{transport} drop ($z=0.014$, $88.3$ deg) \\
+B2: Utility (re-pick height) & 95.0 & \texttt{repick} & 95.3 & 0.3 & \textbf{Yes} & \texttt{none} ($0.12$ mm err, $0.00$ deg) \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\subsubsection*{Key Crossed Recovery Finding.}
+In Table~\ref{tab:pilot_recovery_2x2}, the two constructed conditions yield similar outcomes at initial grasp height ($h_{\text{est}} \approx 133.5\text{ mm}$ fails at \texttt{grasp}; $h_{\text{est}} \approx 58.4$--$60.0\text{ mm}$ fails at \texttt{insert}). Yet under grounding errors (A1, A2), \texttt{realign} achieves $2/2$ recovery ($0.33$--$0.90\text{ mm}$ insertion error) while \texttt{repick} stalls at $0/2$; conversely under suggestion utility errors (B1, B2), \texttt{realign} fails at $0/2$ (even triggering a mid-transport drop at $58.1\text{ mm}$) whereas \texttt{repick} achieves $2/2$ recovery. This constructed replay illustrates why a controller can benefit from separate $E_{\text{ground}}$ and $E_{\text{util}}$ evidence channels.
+
+\subsection{First Physics-Simulation 7D Comparative Results in AutoBio (MuJoCo 3.3.0)}
+Connecting our optimizers directly to live $7$D UR5e + Robotiq~2F-85 execution in AutoBio MuJoCo~3.3.0 (\texttt{autobio\_insert\_7d}, $B=10$ physics rollouts, $H=2$ human query budget, seeds $\{0,1,2\}$, sequential early termination on first failing stage), we execute $21$ optimization runs totaling $210$ MuJoCo simulation rollouts ($169.57\text{ s}$ wall-clock runtime) with rule-based optimizers. Table~\ref{tab:autobio_7d_bbo} reports every condition verbatim.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Nominal seven-parameter AutoBio benchmark ($B=10, H=2$, Seeds $\{0,1,2\}$, $210$ Total Simulation Rollouts)}\label{tab:autobio_7d_bbo}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c c@{}}
+\toprule
+Method & Prior Regime & Succ. & Mean Best Obj. & First-Succ.\ Trial & Human Queries & Oracle s & Verified Rate \\
+\midrule
+Cold-start cBO & Cold start & 3/3 (100.0\%) & 0.6792 & 1.33 & 0.00 & 0.0 & 0.0\% \\
+Static-prior BO & Noisy & 3/3 (100.0\%) & 0.6722 & 1.33 & 0.00 & 8.5 & 0.0\% \\
+Static-prior BO & Misleading & 0/3 (0.0\%) & --- & --- & 0.00 & 8.5 & 0.0\% \\
+Cold-start interactive BO & Cold start + mid-run & 3/3 (100.0\%) & 0.6821 & 5.33 & 2.00 & 18.0 & 0.0\% \\
+Full optimizer & Noisy & 3/3 (100.0\%) & 0.6667 & 1.33 & 0.00 & 8.5 & 100.0\% \\
+Full optimizer & Misleading & 3/3 (100.0\%) & 0.6514 & 4.00 & 1.00 & 14.5 & 100.0\% \\
+No prior revision & Misleading & 3/3 (100.0\%) & 0.6441 & 4.00 & 1.00 & 14.5 & 100.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\subsubsection*{Results in the nominal setting}
+With nominal physics and misleading guidance, the full policy reaches $3/3$ successful runs versus $0/3$ for the static prior. The mean feasible objective is $0.6514$ with online revision and $0.6441$ without it. Under noisy guidance, the full policy starts with an upfront $8.5\text{ s}$ WebAR spatial prior and succeeds in $3/3$ runs with $0.00$ follow-up queries ($1.33$ mean first-success trial). By contrast, cold-start interactive BO begins without an upfront spatial prior ($0.0\text{ s}$ initial cost) and relies solely on $2.00$ fixed mid-run global queries ($9.0\text{ s}$ each, $18.0\text{ s}$ total oracle time), reaching $3/3$ only at trial $5.33$ on average. Because cold-start cBO also reaches $3/3$ in this nominal setting, it motivates stress-testing on the cluttered-wet variant below.
+
+\subsubsection*{Stress-Testing Against High-Difficulty Real MuJoCo Physics (\texttt{autobio\_cluttered\_wet\_7d})}
+To eliminate the possibility that wide default corridors mask the value of human priors and agentic credit assignment, we construct a high-difficulty MuJoCo~3.3.0 variant (\texttt{autobio\_cluttered\_wet\_7d}, $64\text{ MB}$ arena memory) without modifying upstream AutoBio files by attaching via \texttt{MjSpec}: (i) a $162\text{ mm}$-tall central biosafety divider wall (\texttt{bench\_barrier\_wall}), (ii) a $92\text{ mm}$-tall source cryo-collar restricting grasp height, (iii) a tight $\pm 1.5\text{ mm}$ target precision funnel collar, and (iv) a $6\times$-mass wet slippery tube ($\mu = 0.14$, \texttt{priority=1}). Under $B=12, H=2$, and seeds $\{0,1,2,3,4\}$ ($40$ runs, $480$ MuJoCo simulation rollouts, $407.96\text{ s}$ total wall time), Table~\ref{tab:autobio_hard_7d_bbo} contrasts all baselines and two key ablations verbatim.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Cluttered wet-tube AutoBio benchmark (\texttt{autobio\_cluttered\_wet\_7d}, $B=12, H=2$, Seeds $\{0..4\}$, $480$ Simulation Rollouts)}\label{tab:autobio_hard_7d_bbo}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c c@{}}
+\toprule
+Method & Prior Regime & Succ. & Mean Best Obj. & First-Succ.\ Trial & Human Queries & Oracle s & Verified Rate \\
+\midrule
+Cold-start cBO & Cold start & 0/5 (0.0\%) & --- & --- & 0.00 & 0.0 & 0.0\% \\
+Static-prior BO & Noisy & 5/5 (100.0\%) & 0.6383 & 2.80 & 0.00 & 8.5 & 0.0\% \\
+Static-prior BO & Misleading & 0/5 (0.0\%) & --- & --- & 0.00 & 8.5 & 0.0\% \\
+Cold-start interactive BO & Cold start + mid-run & 2/5 (40.0\%) & 0.5989 & 8.50 & 2.00 & 18.0 & 0.0\% \\
+Full optimizer & Noisy & 5/5 (100.0\%) & 0.6388 & 2.20 & 0.20 & 9.7 & 80.0\% \\
+Full optimizer & Misleading & 5/5 (100.0\%) & 0.6224 & 5.40 & 1.40 & 16.9 & 100.0\% \\
+No prior revision & Misleading & 3/5 (60.0\%) & 0.6060 & 4.67 & 1.40 & 16.9 & 60.0\% \\
+No stage credit & Misleading & 2/5 (40.0\%) & 0.6236 & 4.00 & 2.00 & 26.5 & 40.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\subsubsection*{Nominal vs.\ High-Difficulty Synthesis.}
+Together, Tables~\ref{tab:autobio_hard_7d_bbo} and~\ref{tab:autobio_exp_a} isolate the contribution of each mechanism across the cluttered-wet runs: (i) Cold-start cBO ($0/5$, $0.0\text{ s}$ oracle cost) fails completely under $B=12$; (ii) Cold-start interactive BO ($2/5$, $8.50$ first-success trial) begins from cold start without the $8.5\text{ s}$ upfront WebAR spatial prior and issues two unlocalized mid-run global queries ($9.0\text{ s}$ each, hence $18.0\text{ s}$ total oracle time without initial indication cost), showing that periodic mid-run interaction alone helps over cBO yet remains brittle without upfront spatial priors; (iii) Static-prior BO reaches $5/5$ ($2.80$ first-success trial, $8.5\text{ s}$ upfront) under noisy guidance but collapses to $0/5$ under misleading hints; (iv) disabling only VoI gating while keeping upfront noisy priors (\texttt{-VoIAskGate} in Table~\ref{tab:autobio_exp_a}) preserves $5/5$ success at the cost of spending all $2.00$ follow-up queries ($21.1\text{ s}$); and (v) the full optimizer achieves $5/5$ under noisy guidance with only $0.20$ follow-up queries ($9.7\text{ s}$, $2.20$ first-success trial) while sustaining $5/5$ under misleading guidance versus $3/5$ without prior revision and $2/5$ without stage credit. This comparison holds for the selected wet-tube conditions and optimization seeds.
+
+\subsubsection*{Experiment A: VoI Query Gating, Selective Cross-Task Transfer, and Held-Out Multi-Layout Generalization}
+To examine the query gate, \texttt{TransferScope} selective transfer, and cross-slot layout generalization, we run Experiment~A inside AutoBio MuJoCo~3.3.0 ($37$ jobs, $444$ simulation rollouts, $B=12$; Table~\ref{tab:autobio_exp_a}): (i) Block~A1 disables only the VoI gate (\texttt{-VoIAskGate}) on \texttt{autobio\_cluttered\_wet\_7d} under \texttt{noisy\_oblique}; (ii) Block~A2 evaluates zero-new-query ($H=0$) cross-task transfer from nominal \texttt{autobio\_insert\_7d} onto the $+108\text{ mm}$ taller obstacle cell, shifting \texttt{CLEARANCE\_DEPENDENT} \texttt{pre\_place\_height} centers by $+\Delta h_{\text{obs}}$ while dropping stale clearance hard bounds; and (iii) Block~A3 tests held-out random rack slot transfers (\texttt{env\_seed} $\in \{1, 4, 11\}$, distances $294$--$508\text{ mm}$) across \texttt{B1}, \texttt{B2}, and \texttt{FULL}.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Experiment A in AutoBio MuJoCo 3.3.0: VoI Ablation, Zero-Query Cross-Task Transfer ($H=0$), and Held-Out Multi-Layout Tests ($37$ Runs, $444$ Simulation Rollouts)}\label{tab:autobio_exp_a}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l c c c c c c@{}}
+\toprule
+Comparison & Method / Variant & Regime & Succ. & Best Obj. & First-Succ. & Queries & Oracle s & Verified \\
+\midrule
+Query gate & Disabled & Noisy & 5/5 (100.0\%) & 0.6420 & 2.20 & 2.00 & 21.1 & 100.0\% \\
+\midrule
+Transfer & Cold start & Cold start & 0/5 (0.0\%) & --- & --- & 0.00 & 0.0 & 0.0\% \\
+Transfer & Naive static & Transfer & 0/5 (0.0\%) & --- & --- & 0.00 & 8.5 & 0.0\% \\
+Transfer & Naive with revision & Transfer & 1/5 (20.0\%) & 0.6636 & 7.00 & 0.00 & 8.5 & 20.0\% \\
+Transfer & Selective transfer & Transfer & 5/5 (100.0\%) & 0.6465 & 1.40 & 0.00 & 8.5 & 100.0\% \\
+\midrule
+Held-out slots & Cold-start cBO & Cold start & 0/3 (0.0\%) & --- & --- & 0.00 & 0.0 & 0.0\% \\
+Held-out slots & Static-prior BO & Misleading & 0/3 (0.0\%) & --- & --- & 0.00 & 8.5 & 0.0\% \\
+Held-out slots & Full optimizer & Noisy & 3/3 (100.0\%) & 0.5804 & 4.67 & 1.00 & 14.5 & 100.0\% \\
+Held-out slots & Full optimizer & Misleading & 1/3 (33.3\%) & 0.5837 & 5.00 & 2.00 & 20.5 & 0.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\subsubsection*{Query costs, transfer, and held-out layouts}
+In the noisy condition, disabling query gating yields $5/5$ successful runs and $2.00$ mean follow-up queries, compared with $5/5$ and $0.20$ for the full method. These query counts and the corresponding oracle-assigned times measure costs under the simulated interaction model. With $H=0$, selective transfer reaches $5/5$ successful runs and naive transfer with online revision reaches $1/5$. On the three held-out rack slots, the full method reaches $3/3$ under noisy and $1/3$ under misleading guidance. The historical reference vector failed at insertion on held-out layout 11 in the remote rerun. We retained that layout, logged the reference outcome, and used the original evaluation criterion.
+
+\subsection{Overlapping Grounding Residuals, Live LLM Schedulers, and Diagnostic v2 Evaluation}\label{sec:eval_diagnostic_v2}
+Expanding \texttt{autobio\_cluttered\_wet\_7d} to ten seeds ($\{0..9\}$, $80$ runs, $960$ rollouts) confirms the pattern in Table~\ref{tab:autobio_hard_7d_bbo}: under misleading guidance, the full rule-based optimizer reaches $9/10$ ($90.0\%$, mean objective $0.627$, $5.11$ mean first-success trial, $1.40$ mean queries) versus $0/10$ for Static-prior BO, $5/10$ without prior revision, and $6/10$ without stage credit; under noisy oblique guidance, it reaches $10/10$ with $0.70$ mean queries compared with $4/10$ for Cold-start interactive BO ($2.00$ queries) and $0/10$ for Cold-start cBO.
+
+Table~\ref{tab:overlap80_matrix} summarizes all seven comparators across the $80$ overlapping-residual conditions, with strict $t=1..3$ warm-up parity verified on every case. While Dual-evidence rule maintains $71/80$ ($88.75\%$), replacing it directly with Unguarded Qwen3.8-27B reduces queries ($0.98$ vs.\ $1.26$) at the cost of $9$ fewer feasible solves ($62/80$, including $3$ runtime errors and delayed or omitted queries in wet misleading runs). Guardrailed Qwen3.8-27B recovers to $64/80$ with $0$ runtime errors via $75$ LLM calls and $33$ guardrail fallbacks, yet lacks physical trajectory cues and bound adjustment and thus still misses coupled failures. Diagnostic v1 resolves runtime errors and schema downgrades ($0$ fallbacks, $0$ API errors across $312$ calls), but reaches only $62/80$ ($58$ verified) after triggering $178$ bound refinements and $56$ stall rollbacks due to stale pre-intervention history and overwritten grasp bounds.
+
+By contrast, Diagnostic v2 reaches $77/80$ ($96.25\%$, all $77$ verified best; $20/20$ at $0\%$ overlap and $19/20$ in each noisy regime $10\%$--$30\%$) with a faster capped solution round ($4.74$ vs.\ $5.63$ for Rule), cutting LLM calls by $43.6\%$ ($176$ vs.\ $312$), bound refinements from $178$ to $71$, stall rollbacks from $56$ to $5$, and token usage from $792{,}701$ to $559{,}028$ prompt tokens ($49{,}604$ to $26{,}913$ completion tokens), with $0$ API errors, $0$ fallbacks, $0$ schema downgrades, and $0$ simulator runtime errors across $960$ MuJoCo rollouts. In paired outcomes against Dual-evidence rule, Diagnostic v2 achieves $9$ v2-only wins, $3$ rule-only losses, $68$ shared successes, and $0$ mutual failures ($18$ v2-only wins vs.\ $3$ losses against v1): $8/9$ v2-only gains resolve the hardest \texttt{C4\_drift\_bad} cluttered-wet cases (\texttt{setting3} and \texttt{setting5} across all four regimes, where Rule succeeds in only $12/20$ overall vs.\ $20/20$ for v2) and $1/9$ fixes the $10\%$-regime \texttt{C3\_drift\_good} false negative on \texttt{setting4}, whereas all $3$ rule-only regressions stem from \texttt{setting3 / C2\_acc\_bad} ($10\%$, $20\%$, $30\%$) where v2 queried \texttt{transport} and \texttt{insert} at $t=4,5$ instead of \texttt{grasp}/\texttt{lift}.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Eighty-Condition Overlapping-Residual Benchmark (\texttt{overlap80}, $B=12, H=2$; Descriptive Same-Benchmark Comparison After v1 Revision)}\label{tab:overlap80_matrix}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+Regime / Slice & Static Prior & Fixed Order & Dual-Ev.\ Rule & Unguarded Qwen3.8-27B & Guardrailed Qwen3.8-27B & Diagnostic v1 & Diagnostic v2 \\
+\midrule
+0\% overlap ($0$ FP, $0$ FN) & 7/20 & 13/20 & 18/20 & 15/20 & 16/20 & 14/20 & \textbf{20/20} \\
+10\% overlap ($1$ FP, $1$ FN) & 7/20 & 13/20 & 17/20 & 15/20 & 16/20 & 15/20 & \textbf{19/20} \\
+20\% overlap ($2$ FP, $2$ FN) & 7/20 & 13/20 & 18/20 & 16/20 & 17/20 & 16/20 & \textbf{19/20} \\
+30\% overlap ($3$ FP, $3$ FN) & 7/20 & 13/20 & 18/20 & 16/20 & 15/20 & 17/20 & \textbf{19/20} \\
+\midrule
+Total ($n=80$) & 28/80 (35.0\%) & 52/80 (65.0\%) & 71/80 (88.75\%) & 62/80 (77.5\%) & 64/80 (80.0\%) & 62/80 (77.5\%) & \textbf{77/80 (96.25\%)} \\
+\midrule
+C1: Accurate, good ($n=20$) & 20/20 & 20/20 & 20/20 & 20/20 & 20/20 & 20/20 & 20/20 \\
+C2: Accurate, bad ($n=20$) & 0/20 & 8/20 & \textbf{20/20} & 11/20 & 13/20 & 12/20 & 17/20 \\
+C3: Drifted, good ($n=20$) & 8/20 & 20/20 & 19/20 & 20/20 & 20/20 & 20/20 & \textbf{20/20} \\
+C4: Drifted, bad ($n=20$) & 0/20 & 4/20 & 12/20 & 11/20 & 11/20 & 10/20 & \textbf{20/20} \\
+\midrule
+Verified best ($/80$) & 28 & 52 & 71 & 62 & 64 & 58 & \textbf{77} \\
+Mean queries ($H \le 2$) & 0.00 & 1.40 & 1.26 & 0.98 & 1.20 & 1.30 & 1.31 \\
+Mean round (cap@13) & 9.60 & 7.00 & 5.63 & 6.76 & 6.06 & 6.58 & \textbf{4.74} \\
+LLM calls / fallbacks & 0 / 0 & 0 / 0 & 0 / 0 & 234 / 0 & 75 / 33 & 312 / 0 & 176 / 0 \\
+Refines / rollbacks & --- & --- & --- & --- & --- & 178 / 56 & 71 / 5 \\
+Runtime errors ($/960$) & 0 & 0 & 0 & 3 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\subsubsection*{Diagnostic v2 Trajectory Case Studies}
+Two $0\%$-overlap cluttered-wet traces illustrate how 50~Hz physical telemetry drives recovery:
+\begin{enumerate}
+    \item \textbf{Post-intervention bottleneck transition (\texttt{setting4 / C2\_acc\_bad})}: After three air-grasps, a $t=4$ \texttt{REPICK(grasp)} achieves $115.5\text{ N}$ lift grip force and $117.2\text{ mm}$ vertical rise before hitting the central barrier ($22.9\text{ N}$). While v1 inspected stale $t=1..3$ air-grasps and mis-triggered \texttt{REALIGN} at $t=5$ (returning to grasp failure), v2 isolates post-$t=4$ evidence, issues \texttt{REPICK(transport)} at $t=5$, and succeeds immediately ($0.5932$, best verified $0.6282$).
+    \item \textbf{Barrier clearance under exhausted human budget (\texttt{setting5 / C4\_drift\_bad})}: Following $t=4$ \texttt{REALIGN} ($8.079 \rightarrow 1.143\text{ mm}$) and $t=5$ \texttt{REPICK(grasp)} ($110.1\text{ N}$ grip force, $62.2\text{ mm}$ rise, $107.6\text{ N}$ barrier contact), both human queries ($H=2$) are exhausted. Diagnostic v2 executes $t=6$ \texttt{REFINE\_BO\_REGION}, elevating \texttt{pre\_place\_height} bounds to $[0.175, 0.220]\text{ m}$ while retaining verified \texttt{grasp\_height} ($[0.098, 0.125]\text{ m}$) and \texttt{grip\_width} ($[0.012, 0.022]\text{ m}$), finding a feasible solution at $t=6$ ($0.6389$, best verified $0.6440$) where Dual-evidence rule fails within 12 rollouts.
+\end{enumerate}
+
+Table~\ref{tab:multilayout6_v2} details the single-seed six-layout held-out comparison (\texttt{multilayout6}). Both Dual-evidence rule and Diagnostic v2 solve $5/6$ layouts (Rule solves slot~1 at $t=12$ without verification while failing slot~11; Diagnostic v2 solves slot~11 at $t=7$ with $0.4903$ verified objective and speeds up slot~7 from $t=10$ to $t=5$, achieving $5/5$ verified solutions vs.\ $3/5$ for Rule, but requires $2.00$ vs.\ $1.67$ mean queries, finishes $1$--$2$ trials later on slots~2, 4, and 9, and fails slot~1 despite $7$ bound refinements and $3$ rollbacks).
+
+\begin{scaledtable}[t]
+\centering
+\caption{Held-Out Six-Layout Multi-Layout Transfer Comparison (\texttt{cluttered\_wet}, Misleading Priors, $B=12, H=2$, Single Optimization Seed per Slot)}\label{tab:multilayout6_v2}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}c c c c c@{}}
+\toprule
+Target Slot (\texttt{env\_seed}) & Dual-Evidence Rule ($t$ / Obj / Ver / Q) & Diagnostic v1 ($t$ / Obj / Q) & Diagnostic v2 ($t$ / Obj / Ver / Q) & v2 Refines / Rollbacks \\
+\midrule
+Slot 1 & 12 / 0.5533 / No / 2 & Fail / --- / 2 & Fail / --- / No / 2 & 7 / 3 \\
+Slot 2 & 4 / 0.5909 / Yes / 1 & 4 / 0.5909 / 1 & 5 / 0.5944 / Yes / 2 & 1 / 0 \\
+Slot 4 & 5 / 0.5902 / Yes / 1 & 5 / 0.6156 / 2 & 7 / 0.5972 / Yes / 2 & 2 / 0 \\
+Slot 7 & 10 / 0.6029 / Yes / 2 & 5 / 0.6319 / 2 & 5 / 0.6098 / Yes / 2 & 0 / 0 \\
+Slot 9 & 4 / 0.6190 / No / 2 & 4 / 0.6190 / 1 & 5 / 0.6207 / Yes / 2 & 1 / 0 \\
+Slot 11 & Fail / --- / No / 2 & 6 / 0.5305 / 2 & \textbf{7 / 0.4903 / Yes / 2} & 3 / 0 \\
+\midrule
+Total / Mean & 5/6 (3/5 Ver) / 1.67 Q & 5/6 (5/5 Ver) / 1.67 Q & 5/6 (\textbf{5/5 Ver}) / 2.00 Q & 14 / 3 \\
+\bottomrule
+\end{tabular}%
+}
+\end{scaledtable}
+
+\clearpage

@@ -1,14 +1,13 @@
-"""Reference backend for the 2 x 3 operator study (Scheme 1 + Scheme A diagnostic items).
+"""Reference backend for the equal-information operator vignette study.
 
 Design guarantees:
-  * an oracle evaluates all three actions; the intended action is the unique
-    success for each frozen scenario;
+  * first and final choices are scored against a scripted answer key;
+  * the shared failure summary uses the same wording and stage precision for
+    every item. Reprojection availability is crossed with the answer;
   * the client-facing status never contains the correct action, oracle,
     scenario, vignette_id, or delta_concordance tag;
-  * English and Chinese feedback and C2 evidence notes name neither the cause
-    nor the action;
-  * C2 shows precomputed evidence (stage PoF, uncertainty, counterfactual
-    deltas, objective notes) with no recommendation, star, or raw drift oracle;
+  * C1 uses a numeric table and C2 a graphical view of the same evidence
+    payload with no interpretation text, recommendation, or raw drift oracle;
   * Scheme A diagnostic items: each scenario's 6 visual variants (v0..v5) split
     into 3 concordant-Delta variants (v0, v2, v4) and 3 conflicting-Delta
     variants (v1, v3, v5); every participant sees exact 3 concordant + 3
@@ -28,7 +27,7 @@ Design guarantees:
     variant parity in URLs;
   * optional ui_lang ("zh" or "en", default "zh") validated and logged in JSONL;
   * server-side latency, 90 s deadline, timeout event, round/block validation,
-    request-id replay cache, file lock, final_success from the oracle.
+    request-id replay cache and file lock.
 
 Pure standard library; no MuJoCo, no numpy.
 """
@@ -47,6 +46,7 @@ from threading import Lock
 from typing import Any
 
 CONDITIONS = ("C1", "C2")
+STUDY_VERSION = "matched-presentation-v9"
 SCENARIOS = ("S1", "S2", "S3")
 ACTIONS = ("REALIGN", "REPICK", "CONTINUE")
 UI_LANGS = ("zh", "en")
@@ -60,6 +60,19 @@ JIAN_ITEMS = 12
 CONCORDANT_VARIANTS = (0, 2, 4)
 CONFLICTING_VARIANTS = (1, 3, 5)
 DELTA_CONCORDANCE_VALUES = ("concordant", "conflicting")
+STAGES = ("grasp", "lift", "transport", "insert")
+# Both profiles appear once in each interface-by-scenario cell.
+EVIDENCE_PROFILES = (
+    ((0.35, 0.55, 0.80, 0.60), (0.30, 0.20, 0.10, 0.15)),
+    ((0.60, 0.70, 0.75, 0.65), (0.15, 0.12, 0.15, 0.18)),
+)
+# The same numerical pair is reused for each supported action, whether the
+# preview agrees with the scripted answer or conflicts with it.
+PREVIEW_VALUES = {
+    "REALIGN": {"REALIGN": 0.30, "REPICK": 0.08},
+    "REPICK": {"REALIGN": 0.08, "REPICK": 0.30},
+    "CONTINUE": {"REALIGN": -0.12, "REPICK": -0.08},
+}
 
 # Four counterbalanced sequences over four scored blocks (2 blocks per condition).
 SEQUENCES = (
@@ -312,6 +325,18 @@ _S3_FALSE_ALARM = {
     "notes_zh": SCENARIO_SPECS["S3"]["panel"]["notes_zh"],
 }
 
+# The late-stage item is for practice. Scored 76 mm false alarms use a
+# transient grasp miss, matching the failure stage and one height of S2.
+_S3_TRANSIENT_GRASP = {
+    **_S3_FALSE_ALARM,
+    "failure_stage": "grasp",
+    "notes": (
+        "The recorded attempt missed the grasp. The click and projected point "
+        "coincide inside the 70-82 mm band, with normal jaw width and high grasp feasibility."
+    ),
+    "notes_zh": "本次抓取失败。点击与投影点在 70–82 mm 高度带内重合，夹爪宽度正常，抓取可行概率较高。",
+}
+
 VARIANT_SPECS: dict[str, dict[int, dict[str, Any]]] = {
     "S1": {
         0: _S1_HIGH_DRIFT,
@@ -322,24 +347,41 @@ VARIANT_SPECS: dict[str, dict[int, dict[str, Any]]] = {
         5: _S1_LOW_DRIFT,
     },
     "S2": {
-        0: _S2_LOW_CLICK,
-        1: _S2_LOW_CLICK,
-        2: _S2_HIGH_CLICK,
-        3: _S2_HIGH_CLICK,
+        0: _S2_HIGH_CLICK,
+        1: _S2_HIGH_CLICK,
+        2: _S2_LOW_CLICK,
+        3: _S2_LOW_CLICK,
         4: _S2_NARROW_GRIP,
         5: _S2_NARROW_GRIP,
     },
-    "S3": {idx: _S3_FALSE_ALARM for idx in range(len(VARIANTS))},
+    "S3": {idx: _S3_TRANSIENT_GRASP for idx in range(len(VARIANTS))},
+}
+
+SCORED_CONTINUE_KEY = {
+    "CONTINUE": (True, "The indicated grasp is feasible; the preceding miss was transient in this vignette."),
+    "REALIGN": (False, "The mapping is accurate in this vignette."),
+    "REPICK": (False, "The existing click and grasp setting are suitable in this vignette."),
 }
 
 
+def marker_feedback(pnp_px: float | None) -> tuple[str, str]:
+    return (
+        "The preceding attempt missed the grasp. Marker reprojection RMS: "
+        + ("unavailable." if pnp_px is None else f"{pnp_px:.1f} px."),
+        "上一次尝试未能抓住试管。标记重投影 RMS："
+        + ("无可用读数。" if pnp_px is None else f"{pnp_px:.1f} px。"),
+    )
+
+
 def variant_spec_for(scenario: str, vignette_id: str, practice: bool = False) -> dict[str, Any]:
-    """Return per-variant displayed/true height, drift, grip cue, feedback, and panel note."""
+    """Return per-variant geometry and feedback."""
     if practice or str(vignette_id).startswith("P"):
-        v_idx = 0
-    else:
-        v_idx = int(str(vignette_id).rsplit("v", 1)[1])
-    return dict(VARIANT_SPECS[scenario][v_idx])
+        return dict(_S3_FALSE_ALARM if scenario == "S3" else VARIANT_SPECS[scenario][0])
+    v_idx = int(str(vignette_id).rsplit("v", 1)[1])
+    spec = dict(VARIANT_SPECS[scenario][v_idx])
+    spec["pnp_px"] = 1.5 if v_idx % 2 == 0 else None
+    spec["feedback"], spec["feedback_zh"] = marker_feedback(spec["pnp_px"])
+    return spec
 
 
 CORRECT = {"S1": "REALIGN", "S2": "REPICK", "S3": "CONTINUE"}
@@ -456,28 +498,30 @@ def _variant_sets(number: int) -> dict[tuple[str, str], list[int]]:
       concordant and conflicting items (2+1 and 1+2, never 3-0).
     """
     per_cond_pairs: dict[tuple[str, str], tuple[int, int]] = {}
+    allocation_group, allocation_slot = divmod(number, 2 * len(SEQUENCES))
+    swap_pairs = allocation_slot >= len(SEQUENCES)
 
     # S1: concordant high in (0, 4), concordant low = 2; conflicting high = 1, conflicting low in (3, 5).
-    rng_s1 = random.Random(1009 * (number + 1) + 37 * 1)
+    rng_s1 = random.Random(1009 * (allocation_group + 1) + 37 * 1)
     hi_conc = rng_s1.choice([0, 4])
     lo_conf = rng_s1.choice([3, 5])
     s1_pair_a = (hi_conc, lo_conf)  # 102 mm conc + 60 mm conf
     s1_pair_b = (2, 1)              # 60 mm conc + 102 mm conf
-    if number % 2 == 0:
+    if not swap_pairs:
         per_cond_pairs[("S1", "C1")] = s1_pair_a
         per_cond_pairs[("S1", "C2")] = s1_pair_b
     else:
         per_cond_pairs[("S1", "C1")] = s1_pair_b
         per_cond_pairs[("S1", "C2")] = s1_pair_a
 
-    # S2: height pairs (0,1)=60mm, (2,3)=102mm, (4,5)=76mm.
+    # S2: height pairs (0,1)=102 mm, (2,3)=60 mm, (4,5)=76 mm.
     # Permutation (h0, h1, h2) -> disjoint pairs (h0_conc, h1_conf) and (h2_conc, h0_conf).
-    rng_s2 = random.Random(1009 * (number + 1) + 37 * 2)
+    rng_s2 = random.Random(1009 * (allocation_group + 1) + 37 * 2)
     h_pairs = [(0, 1), (2, 3), (4, 5)]
     rng_s2.shuffle(h_pairs)
     s2_pair_a = (h_pairs[0][0], h_pairs[1][1])
     s2_pair_b = (h_pairs[2][0], h_pairs[0][1])
-    if number % 2 == 0:
+    if not swap_pairs:
         per_cond_pairs[("S2", "C1")] = s2_pair_a
         per_cond_pairs[("S2", "C2")] = s2_pair_b
     else:
@@ -485,12 +529,12 @@ def _variant_sets(number: int) -> dict[tuple[str, str], list[int]]:
         per_cond_pairs[("S2", "C2")] = s2_pair_a
 
     # S3: all 6 variants display 76 mm; assign disjoint (conc, conf) pairs.
-    rng_s3 = random.Random(1009 * (number + 1) + 37 * 3)
+    rng_s3 = random.Random(1009 * (allocation_group + 1) + 37 * 3)
     conc3 = list(CONCORDANT_VARIANTS)
     conf3 = list(CONFLICTING_VARIANTS)
     rng_s3.shuffle(conc3)
     rng_s3.shuffle(conf3)
-    if number % 2 == 0:
+    if not swap_pairs:
         per_cond_pairs[("S3", "C1")] = (conc3[0], conf3[0])
         per_cond_pairs[("S3", "C2")] = (conc3[1], conf3[1])
     else:
@@ -520,6 +564,8 @@ def _scenario_sequence(number: int, block: int, size: int) -> list[str]:
 def assignment(participant: str) -> list[dict[str, Any]]:
     number = int(_check_code(participant)[1:])
     seq = SEQUENCES[number % len(SEQUENCES)]
+    allocation_group, allocation_slot = divmod(number, 2 * len(SEQUENCES))
+    swap_pairs = allocation_slot >= len(SEQUENCES)
     variants = _variant_sets(number)
     used: dict[tuple[str, str], int] = {(s, c): 0 for s in SCENARIOS for c in CONDITIONS}
     rounds: list[dict[str, Any]] = []
@@ -554,13 +600,23 @@ def assignment(participant: str) -> list[dict[str, Any]]:
             used[(scen, cond)] += 1
             vignette_id = f"{scen}_v{variant}"
             vspec = variant_spec_for(scen, vignette_id, practice=False)
+            concordance = variant_delta_concordance(vignette_id)
+            conflicting = int(concordance == "conflicting")
+            source_pair = CONDITIONS.index(cond) ^ int(swap_pairs)
+            evidence_rng = random.Random(f"{allocation_group}:{scen}:{source_pair}:evidence")
+            correct = CORRECT[scen]
+            alternatives = [action for action in ACTIONS if action != correct]
+            preview_rng = random.Random(f"{allocation_group}:{vignette_id}:preview")
             rounds.append({
                 "round": len(rounds) + 1,
                 "condition": cond,
                 "scenario": scen,
                 "vignette_id": vignette_id,
                 "displayed_height_mm": vspec["displayed_height_mm"],
-                "delta_concordance": variant_delta_concordance(vignette_id, practice=False),
+                "marker_rms_px": 1.5 if conflicting == evidence_rng.randrange(2) else None,
+                "delta_concordance": concordance,
+                "evidence_profile": conflicting ^ evidence_rng.randrange(2),
+                "preview_support": correct if concordance == "concordant" else preview_rng.choice(alternatives),
                 "stimulus_url": stimulus_url_for_vignette(vignette_id),
                 "practice": False,
                 "scored": True,
@@ -568,7 +624,7 @@ def assignment(participant: str) -> list[dict[str, Any]]:
                 "block_round": pos + 1,
                 "block_size": size,
                 "block_end": pos == size - 1,
-                "correct_action": CORRECT[scen],
+                "correct_action": correct,
             })
     return rounds
 
@@ -613,12 +669,22 @@ def public_round(
     else:
         idx = int(spec["vignette_id"].rsplit("v", 1)[1])
     source = VARIANTS[idx]
-    scene_spec = SCENARIO_SPECS[spec["scenario"]]
     vspec = variant_spec_for(spec["scenario"], spec["vignette_id"], practice=bool(spec.get("practice")))
-    stimulus_url = stimulus_url_for_vignette(spec["vignette_id"])
-    concordance = spec.get("delta_concordance") or variant_delta_concordance(
-        spec["vignette_id"], practice=bool(spec.get("practice"))
+    feedback, feedback_zh = (
+        marker_feedback(spec["marker_rms_px"]) if spec["scored"]
+        else (vspec["feedback"], vspec["feedback_zh"])
     )
+    stimulus_url = stimulus_url_for_vignette(spec["vignette_id"])
+    if spec["scored"]:
+        probabilities, uncertainty = EVIDENCE_PROFILES[spec["evidence_profile"]]
+        stage_pof = dict(zip(STAGES, probabilities, strict=True))
+        stage_uncertainty = dict(zip(STAGES, uncertainty, strict=True))
+        cf = dict(PREVIEW_VALUES[spec["preview_support"]])
+    else:
+        practice_panel = SCENARIO_SPECS[spec["scenario"]]["panel"]
+        stage_pof = dict(practice_panel["stage_pof"])
+        stage_uncertainty = dict(practice_panel["stage_uncertainty"])
+        cf = dict(practice_panel["cf_by_concordance"]["concordant"])
     out: dict[str, Any] = {
         **envelope,
         "stimulus_url": stimulus_url,
@@ -631,29 +697,20 @@ def public_round(
             "friction": 0.105,
             "displayed_height_mm": vspec["displayed_height_mm"],
             "failure_stage": vspec["failure_stage"],
-            "feedback": vspec["feedback"],
-            "feedback_zh": vspec["feedback_zh"],
+            "feedback": feedback,
+            "feedback_zh": feedback_zh,
             "stimulus_url": stimulus_url,
         },
-    }
-    if spec["condition"] == "C2":
-        panel = scene_spec["panel"]
-        cf = dict(panel["cf_by_concordance"][concordance])
-        stage_pof = dict(panel["stage_pof"])
-        stage_pof["grasp"] = vspec["grasp_pof"]
-        out["panel"] = {
+        "panel": {
             "stage_pof": stage_pof,
-            "stage_uncertainty": dict(panel["stage_uncertainty"]),
+            "stage_uncertainty": stage_uncertainty,
             "height_mm": vspec["displayed_height_mm"],
-            "band_mm": list(panel["band_mm"]),
+            "band_mm": [70, 82],
             "realign_delta": cf["REALIGN"],
             "repick_delta": cf["REPICK"],
             "cf": cf,
-            "notes": vspec["notes"],
-            "notes_zh": vspec["notes_zh"],
-        }
-    else:
-        out["panel"] = None
+        },
+    }
     return out
 
 
@@ -687,12 +744,14 @@ class StudySession:
             except json.JSONDecodeError:
                 continue
             if row.get("participant") == participant:
+                if row.get("study_version") != STUDY_VERSION:
+                    raise ValueError("This participant has records from a different study protocol. Use its original server or a new log directory.")
                 rows.append(row)
         return rows
 
     def _append(self, row: dict[str, Any]) -> None:
         with self.path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(row, allow_nan=False, ensure_ascii=False) + "\n")
+            handle.write(json.dumps({**row, "study_version": STUDY_VERSION}, allow_nan=False, ensure_ascii=False) + "\n")
             handle.flush()
 
     def _seen_request(self, rows: list[dict[str, Any]], request_id: str | None) -> bool:
@@ -938,6 +997,7 @@ class StudySession:
                     "block_index": spec["block"],
                     "correct_action": spec["correct_action"],
                     "event": "start",
+                    "marker_rms_px": spec.get("marker_rms_px"),
                     "ui_lang": ui_lang,
                     "timestamp": now,
                     "deadline": now + self.time_limit,
@@ -963,6 +1023,7 @@ class StudySession:
                     "block_index": spec["block"],
                     "correct_action": spec["correct_action"],
                     "event": "timeout",
+                    "marker_rms_px": spec.get("marker_rms_px"),
                     "initial_choice": None,
                     "initial_correct": False,
                     "final_choice": None,
@@ -1061,7 +1122,10 @@ class StudySession:
                         raise ValueError("choice_changes must match len(choice_history) - 1.")
                     choice_changes = raw_changes
 
-                oracle = SCENARIO_SPECS[spec["scenario"]]["oracle"]
+                oracle = (
+                    SCORED_CONTINUE_KEY if spec["scored"] and spec["scenario"] == "S3"
+                    else SCENARIO_SPECS[spec["scenario"]]["oracle"]
+                )
                 initial_ok, _ = oracle[initial_choice]
                 final_ok, _ = oracle[final_choice]
                 init_t_logged = round(initial_decision_time_s, 4)
@@ -1080,6 +1144,7 @@ class StudySession:
                     "block_index": spec["block"],
                     "correct_action": spec["correct_action"],
                     "event": "choice",
+                    "marker_rms_px": spec.get("marker_rms_px"),
                     "initial_choice": initial_choice,
                     "initial_correct": bool(initial_ok),
                     "final_choice": final_choice,

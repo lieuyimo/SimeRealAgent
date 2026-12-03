@@ -1,0 +1,69 @@
+{
+  "experiment": "live_tool_loop_12scene",
+  "started": "2026-12-02 13:15:19",
+  "cases": [
+    {
+      "case_id": "live_01",
+      "seed": 422,
+      "cause": "true_drift",
+      "note": "skill_422",
+      "oracle": "REALIGN",
+      "rule_action": "REALIGN",
+      "offline_action": "REALIGN"
+    },
+    {
+      "case_id": "live_02",
+      "seed": 463,
+      "cause": "wrong_click",
+      "note": "skill_463",
+      "oracle": "REPICK",
+      "rule_action": "REPICK",
+      "offline_action": "REPICK"
+    },
+    {
+      "case_id": "live_03",
+      "seed": 426,
+      "cause": "wrong_click",
+      "note": "skill_426",
+      "oracle": "REPICK",
+      "rule_action": "REPICK",
+      "offline_action": "REPICK"
+    }
+  ],
+  "model": "qwen38 (Qwen3.8-27B)",
+  "runtime": {
+    "python": "3.15.2",
+    "pydantic_ai": "2.77.0"
+  },
+  "remote": {
+    "host": "webar4070",
+    "repo": "/home/yimo/Proj/VR-webAR",
+    "script": "/tmp/webar_live_agent_full48/run_action_once.py",
+    "data": "/tmp/webar_live12/physical_pairs.jsonl"
+  },
+  "code_hashes": {
+    "run_live_agent.py": "03c41fd7157c64720f8b34eb1f1a3111619574612739b9aebc1aa9c8cee649ff",
+    "run_action_once.py": null
+  },
+  "data_hashes": {
+    "recorded_physical_pairs": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+    "offline_free48": "e5b6e03be7c9b56d4d829cbb5c1612af5500f3a3f0d6d3f35b929f02d53ffecd"
+  },
+  "ended": "2026-12-02 13:21:00",
+  "summary": {
+    "n": 3,
+    "correct": 3,
+    "live_completed": 3,
+    "live_body": 1,
+    "matches_recorded": 3,
+    "errors": 0,
+    "invalid": 0,
+    "check_calls": 3,
+    "reacq_calls": 0,
+    "fallback_calls": 0,
+    "apply_calls": 3,
+    "mean_latency_s": 113.62,
+    "input_tokens": 20249,
+    "output_tokens": 3037
+  }
+}

@@ -1,0 +1,91 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\small,
+    node distance=8mm and 10mm,
+    box/.style={
+        draw=blue!60!black,
+        fill=blue!4,
+        rounded corners=3pt,
+        thick,
+        align=center,
+        minimum width=36mm,
+        minimum height=11mm,
+        inner sep=4pt
+    },
+    stage/.style={
+        draw=teal!65!black,
+        fill=teal!6,
+        rounded corners=2pt,
+        thick,
+        align=center,
+        minimum width=31mm,
+        minimum height=10mm,
+        inner sep=3pt,
+        font=\footnotesize
+    },
+    gate/.style={
+        draw=orange!75!black,
+        fill=orange!7,
+        rounded corners=3pt,
+        thick,
+        align=center,
+        minimum width=46mm,
+        minimum height=12mm,
+        inner sep=4pt,
+        font=\footnotesize
+    },
+    arrow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!80}
+]
+
+% Top: Evaluation feedback
+\node[box, minimum width=72mm] (eval) {
+    \textbf{Black-Box Trial Evaluation} $(\theta_t) \rightarrow (y_t, \text{failed\_stage}, \{m_s\}_{s=1}^4)$
+};
+
+% Four Stage Credit Subspaces
+\node[stage, below left=10mm and 20mm of eval] (s1) {\textbf{Stage 1: \texttt{grasp}}\\$(h_{\text{grasp}}, \Delta_{\text{app}}, w_{\text{grip}})$\\GP Margin $\hat{m}_{\text{grasp}}$};
+\node[stage, right=5mm of s1] (s2) {\textbf{Stage 2: \texttt{lift}}\\ $(h_{\text{grasp}}, w_{\text{grip}}, v_{\text{lift}})$\\GP Margin $\hat{m}_{\text{lift}}$};
+\node[stage, right=5mm of s2] (s3) {\textbf{Stage 3: \texttt{transport}}\\ $(\Delta_{\text{app}}, h_{\text{pre}})$\\GP Margin $\hat{m}_{\text{transport}}$};
+\node[stage, right=5mm of s3] (s4) {\textbf{Stage 4: \texttt{insert}}\\ $(h_{\text{pre}}, v_{\text{ins}}, h_{\text{rel}})$\\GP Margin $\hat{m}_{\text{insert}}$};
+
+% Middle row: Revision + VoI Coordinator
+\node[gate, below=12mm of s1, xshift=18mm] (rev) {
+    \textbf{Per-Hint Reliability Revision}\\
+    Match active hint $k$ to failed stage:\\
+    Fail near $\pi_k \Rightarrow w_k \leftarrow 0.45 w_k$\\
+    Pass near $\pi_k \Rightarrow w_k \leftarrow \min(1, 1.15 w_k)$
+};
+
+\node[gate, right=14mm of rev, draw=violet!65!black, fill=violet!5] (voi) {
+    \textbf{VoI Decision Coordinator}\\
+    $\text{EI}(\theta)\cdot\prod_s \Phi(\hat{m}_s/\hat{\sigma}_s)\cdot\prod_k \pi_k(\theta)^{w_k}$\\
+    Stagnation on stage $s^*$ \& $H_{\text{rem}} > 0$?\\
+    $\Rightarrow$ \texttt{ASK\_HUMAN}($s^*$) else \texttt{EXPLORE}/\texttt{VERIFY}
+};
+
+% Bottom: Selective Cross-Task Transfer
+\node[box, below=14mm of rev, xshift=38mm, minimum width=124mm, fill=gray!6, draw=gray!65!black] (xfer) {
+    \textbf{Selective Cross-Task Transfer Gate (\texttt{TransferScope} Filter)}\\[2pt]
+    \footnotesize \texttt{FRAME\_RELATIVE\_INVARIANT}: retain ($w_k$) $\mid$
+    \texttt{OBJECT\_GEOMETRY\_DEPENDENT}: drop if tube $\Delta D > 2\text{ mm}$\\
+    \footnotesize \texttt{CLEARANCE\_DEPENDENT}: shift $+\Delta h_{\text{obs}}$, drop bounds, $\sigma_k \leftarrow 2\sigma_k$ $\mid$
+    \texttt{TASK\_SPECIFIC}: discard
+};
+
+% Arrows
+\draw[arrow] (eval.south) -- ++(0,-3.5mm) -| (s1.north);
+\draw[arrow] (eval.south) -- ++(0,-3.5mm) -| (s2.north);
+\draw[arrow] (eval.south) -- ++(0,-3.5mm) -| (s3.north);
+\draw[arrow] (eval.south) -- ++(0,-3.5mm) -| (s4.north);
+
+\draw[arrow] (s1.south) -- (rev.north west);
+\draw[arrow] (s2.south) -- (rev.north east);
+\draw[arrow] (s3.south) -- (voi.north west);
+\draw[arrow] (s4.south) -- (voi.north east);
+
+\draw[arrow] (rev.east) -- (voi.west);
+\draw[arrow] (rev.south) -- ++(0,-4mm) -| (xfer.north west);
+\draw[arrow] (voi.south) -- ++(0,-4mm) -| (xfer.north east);
+
+\end{tikzpicture}%
+}

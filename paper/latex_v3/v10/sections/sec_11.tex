@@ -1,0 +1,64 @@
+\section{Supplementary world-model and feedback results}\label{app:model_figures}
+\subsection{Archived three-arm tube-transfer benchmark}
+The earlier run used the same layouts and checkpoint hashes. Its Impact implementation retained historical residual targets after a change in trust. The full arm added four successes over the WM and vision arm with zero losses (paired $p=0.125$). Two of those recoveries occurred before any Impact decision. The full arm logged nine fallbacks among 35 calls, including two compiler and seven Impact calls. Mean time including compilation was 201.4 seconds. The ledger records seven cap-only and four mixed first-success contacts in the full arm.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Archival three-arm tube-transfer recovery on the same 12 layouts with 12 trials and zero follow-up queries per layout. Unsolved episodes count as trial 13 for the first-success mean. Episode times exclude the initial compiler call.}\label{tab:cumulative_tube_archived}
+\footnotesize
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+Configuration & Solved & First trial & Calls & Fallbacks & Episode s \\
+\midrule
+Stage~I core & $0/12$ & 13.00 & 0 & 0 & 40.7 \\
+Stage~I+II & $7/12$ & 9.50 & 0 & 0 & 79.3 \\
+Stage~I+II+III & $11/12$ & 5.33 & 35 & 9 & 167.2 \\
+\bottomrule
+\end{tabular}
+\end{scaledtable}
+
+Figures~\ref{fig:stage_ii_wm}--\ref{fig:stage_iii_impact} provide the phase diagnostics and scenario-level visualizations for the corresponding comparisons in the main text.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig1_world_model_stage_eval.pdf}
+\caption{Stage~II 4-Stage Structured World Model evaluation on unseen OOD rollouts ($n=300$): per-stage PoF AUROC, stage-margin MAE reductions vs.\ \texttt{scalar\_wm}, and vectorized NumPy screening throughput.}\label{fig:stage_ii_wm}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig2_vision_grounding_parallax.pdf}
+\caption{Height error for planar raycasting, the direct cylinder input and the RGB-plus-geometry network on rendered validation and OOD clicks (240 each). The right panel reports drift AUROC and recall on the low-residual shifted subset for the released model.}\label{fig:stage_ii_vision}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig3_closed_loop_ood_comparison.pdf}
+\caption{Stage~II closed-loop results across the misleading-prior and hidden-drift regimes on 12 layouts, $n=18$ multi-seed misleading conditions, Bio-Lab CAD prop scenes ($n=6$), and end-to-end rendered vision-to-world-model transfer ($n=6$).}\label{fig:stage_ii_ood}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig4_hidden_drift_realign.pdf}
+\caption{Stage~II with injected vertical drift. The left plot reports success, the center reports realignment calls divided by episodes, and the right reports first-success trial among solved episodes. The two cohorts use different layouts, and the first uses three optimization seeds per layout.}\label{fig:stage_ii_drift}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig5_stage_iii_semlang_compilation.pdf}
+\caption{Stage~III Suite~1 (\texttt{suite1\_semlang}, $n=18$, $H=0$): SemLang compilation of scripted instructions across tall dividers, icy frost vials, and nested negations vs.\ regex keyword and no-language click+WM baselines.}\label{fig:stage_iii_semlang}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig6_stage_iii_spoken_conflict_verify.pdf}
+\caption{Stage~III Suite~2 (\texttt{suite2\_spoken\_conflict}, $n=18$, $H=2$): 50~Hz/WM conflict verification across consistent instructions (\texttt{2A}), human drift denial (\texttt{2B}), and false recalibration requests (\texttt{2C}). Panel (c) counts layouts for the verified policy. Its first-feedback denominator excludes the layout that succeeded before feedback.}\label{fig:stage_iii_conflict}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig7_stage_iii_ood_physics_impact.pdf}
+\caption{Stage~III Suite~3 (\texttt{suite3\_ood\_impact}, $n=18$, $H=0$): interaction-to-impact world-model mismatch reshaping under unannounced out-of-support barriers, icy friction, and heavy tube mass.}\label{fig:stage_iii_impact}
+\end{figure}
+
+\clearpage

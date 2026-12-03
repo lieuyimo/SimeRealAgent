@@ -965,16 +965,6 @@ def run_opencv_undistortion_sensitivity(
     return out
 
 
-def _sig_stars(p_val: float) -> str:
-    if p_val < 1e-3:
-        return "***"
-    if p_val < 1e-2:
-        return "**"
-    if p_val < 0.05:
-        return "*"
-    return "n.s."
-
-
 def _fmt_sci(val: float) -> str:
     if val == 0.0:
         return "0"
@@ -1173,12 +1163,7 @@ def make_publication_figure(
     bar_w = 0.36
 
     p_maes = np.array([g["planar"]["mae_mm"] for _, g in group_specs])
-    p_lo = np.array([g["planar"]["mae_mm"] - g["planar"]["mae_ci95_mm"][0] for _, g in group_specs])
-    p_hi = np.array([g["planar"]["mae_ci95_mm"][1] - g["planar"]["mae_mm"] for _, g in group_specs])
-
     c_maes = np.array([g["cylinder"]["mae_mm"] for _, g in group_specs])
-    c_lo = np.array([g["cylinder"]["mae_mm"] - g["cylinder"]["mae_ci95_mm"][0] for _, g in group_specs])
-    c_hi = np.array([g["cylinder"]["mae_ci95_mm"][1] - g["cylinder"]["mae_mm"] for _, g in group_specs])
 
     ax_b.axhline(CLIFF_MM, color="#64748B", linestyle="--", linewidth=0.9, label="2.5 mm margin scale", zorder=1)
     ax_b.axvline(2.61, color="#CBD5E1", linestyle="--", linewidth=0.95, zorder=1)
@@ -1204,20 +1189,14 @@ def make_publication_figure(
         zorder=3,
     )
 
-    eb_kw = {"fmt": "none", "ecolor": "#1E293B", "elinewidth": 0.95, "capsize": 2.4, "capthick": 0.9, "zorder": 4}
-    ax_b.errorbar(x_pos - bar_w / 2, p_maes, yerr=[p_lo, p_hi], **eb_kw)
-    ax_b.errorbar(x_pos + bar_w / 2, c_maes, yerr=[c_lo, c_hi], **eb_kw)
-
-    for i, (_, grp) in enumerate(group_specs):
+    for i in range(len(group_specs)):
         xp = x_pos[i] - bar_w / 2
         xc = x_pos[i] + bar_w / 2
-        top_p = p_maes[i] + p_hi[i]
-        top_c = c_maes[i] + c_hi[i]
-        # Nudge the low-elevation pair slightly outward so 1.43 never crowds the 2.30 bar/CI
+        # Nudge the low-elevation pair slightly outward to separate the labels.
         dx = 0.045 if i == 0 else 0.0
         ax_b.text(
             xp - dx,
-            top_p + 0.24,
+            p_maes[i] + 0.24,
             f"{p_maes[i]:.2f}",
             ha="center",
             va="bottom",
@@ -1228,7 +1207,7 @@ def make_publication_figure(
         )
         ax_b.text(
             xc + dx,
-            top_c + 0.24,
+            c_maes[i] + 0.24,
             f"{c_maes[i]:.2f}",
             ha="center",
             va="bottom",
@@ -1238,22 +1217,6 @@ def make_publication_figure(
             zorder=5,
         )
 
-        # Wilcoxon significance bracket strictly above the taller bar label
-        wp = float(grp["paired"]["wilcoxon_p"])
-        sig = _sig_stars(wp)
-        y_brk = max(top_p, top_c) + 1.08
-        ax_b.plot([xp, xp, xc, xc], [y_brk - 0.18, y_brk, y_brk, y_brk - 0.18], color="#334155", linewidth=0.75, zorder=5)
-        ax_b.text(
-            x_pos[i],
-            y_brk + (0.05 if sig != "n.s." else 0.09),
-            sig,
-            ha="center",
-            va="bottom",
-            fontsize=7.8 if sig != "n.s." else 7.0,
-            fontweight="bold" if sig != "n.s." else "normal",
-            color="#1E293B",
-        )
-
     ax_b.text(1.0, 11.75, "Elevation band", ha="center", va="top", fontsize=7.3, color="#475569", fontweight="bold")
     ax_b.text(3.72, 11.75, "Fixture offset", ha="center", va="top", fontsize=7.3, color="#475569", fontweight="bold")
 
@@ -1261,8 +1224,8 @@ def make_publication_figure(
     ax_b.set_ylim(0.0, 12.10)
     ax_b.set_xticks(x_pos)
     ax_b.set_xticklabels([lbl for lbl, _ in group_specs], fontsize=7.3)
-    ax_b.set_ylabel("MAE with 95% bootstrap CI (mm)")
-    ax_b.set_title("(b) Paired MAE by stratum ($N=120$)", loc="left", fontweight="bold", pad=7)
+    ax_b.set_ylabel("Descriptive MAE (mm)")
+    ax_b.set_title("(b) MAE by stratum ($N=120$ clicks)", loc="left", fontweight="bold", pad=7)
     handles_b = [
         mpatches.Patch(facecolor=col_planar, edgecolor="#7C2D12", linewidth=0.5, label="Planar raycast"),
         mpatches.Patch(facecolor=col_cyl, edgecolor="#0C4A6E", linewidth=0.5, label="Cylinder-aware"),
@@ -1374,14 +1337,11 @@ def make_publication_figure(
 
     rq2 = report["primary_balanced_n120"]["rq2"]
     dz = rq2["danger_zone"]
-    sp_c = rq2["correlations"]["holdout_rms_vs_abs_cyl"]
 
     callout = (
         f"Holdout $\\leq 2.0$ px ($n={dz['holdout_le_2px_n']}$):\n"
         f"• {dz['holdout_le_2px_cyl_gt_2p5mm']}/{dz['holdout_le_2px_n']} cyl $>2.5$ mm\n"
-        f"• {dz['holdout_le_2px_planar_gt_2p5mm']}/{dz['holdout_le_2px_n']} planar $>2.5$ mm\n"
-        f"Spearman $r={sp_c['spearman_r']:.2f}$\n"
-        f"  ($p={_fmt_sci(sp_c['spearman_p'])}$, cyl)"
+        f"• {dz['holdout_le_2px_planar_gt_2p5mm']}/{dz['holdout_le_2px_n']} planar $>2.5$ mm"
     )
     ax_c.text(
         0.97,

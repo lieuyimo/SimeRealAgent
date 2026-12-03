@@ -1,0 +1,49 @@
+                 pydantic-ai v2.77.0 • Python 3.15.2
+
+      / \        agent: agent • model: openai:qwen38 • output: RecoveryDecision • tools: 8
+     /   \         capabilities: 0
+   /___.___\
+  /    |    \    observability: off — see every model and tool call live, with cost
+/      |      \    set it up free with Pydantic Logfire: uvx logfire-cli wizard --task pydantic-ai
+`---.._|_..---'    or use any OpenTelemetry backend: https://pydantic.dev/docs/ai/logfire/#otel
+
+                 goes away once observability is on — or PYDANTIC_AI_NO_BANNER=1
+{"case_id": "free_02", "seed": 424, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 75.37, "error": null}
+{"case_id": "free_01", "seed": 424, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 98.03, "error": null}
+{"case_id": "free_03", "seed": 426, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 27.33, "error": null}
+{"case_id": "free_04", "seed": 426, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 54.66, "error": null}
+{"case_id": "free_05", "seed": 431, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 69.64, "error": null}
+{"case_id": "free_07", "seed": 436, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 42.99, "error": null}
+{"case_id": "free_06", "seed": 431, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 84.67, "error": null}
+{"case_id": "free_09", "seed": 437, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 28.06, "error": null}
+{"case_id": "free_08", "seed": 436, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 55.7, "error": null}
+{"case_id": "free_11", "seed": 453, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 25.87, "error": null}
+{"case_id": "free_10", "seed": 437, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 40.26, "error": null}
+{"case_id": "free_12", "seed": 453, "cause": "wrong_click", "action": null, "correct": false, "reacq_calls": null, "fallback_calls": null, "latency_s": 13.45, "error": "RuntimeError('<asyncio.locks.Event object at 0x7fbd14b01e50 [unset]> is bound to a different event loop')"}
+
+SUMMARY
+{
+  "n": 12,
+  "free": {
+    "correct": 11,
+    "completed": 10,
+    "body": 6
+  },
+  "rule_check": {
+    "correct": 9,
+    "completed": 8
+  },
+  "qwen_check": {
+    "correct": 6,
+    "completed": 5
+  },
+  "check_calls": 11,
+  "reacq_calls": 6,
+  "fallback_calls": 0,
+  "apply_calls": 11,
+  "errors": 1,
+  "invalid": 0,
+  "mean_latency_s": 51.34,
+  "input_tokens": 103256,
+  "output_tokens": 17494
+}

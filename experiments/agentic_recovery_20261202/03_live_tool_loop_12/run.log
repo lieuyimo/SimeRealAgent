@@ -1,0 +1,40 @@
+                 pydantic-ai v2.77.0 • Python 3.15.2
+
+      / \        agent: agent • model: openai:qwen38 • output: RecoveryDecision • tools: 8
+     /   \         capabilities: 0
+   /___.___\
+  /    |    \    observability: off — see every model and tool call live, with cost
+/      |      \    set it up free with Pydantic Logfire: uvx logfire-cli wizard --task pydantic-ai
+`---.._|_..---'    or use any OpenTelemetry backend: https://pydantic.dev/docs/ai/logfire/#otel
+
+                 goes away once observability is on — or PYDANTIC_AI_NO_BANNER=1
+{"case_id": "live_01", "seed": 424, "cause": "true_drift", "action": "REALIGN", "correct": true, "live_completion": false, "matches_recorded": true, "latency_s": 123.43, "error": null}
+{"case_id": "live_02", "seed": 424, "cause": "wrong_click", "action": "REPICK", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 117.24, "error": null}
+{"case_id": "live_03", "seed": 434, "cause": "true_drift", "action": "REALIGN", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 122.03, "error": null}
+{"case_id": "live_04", "seed": 437, "cause": "wrong_click", "action": "REPICK", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 111.07, "error": null}
+{"case_id": "live_05", "seed": 443, "cause": "wrong_click", "action": "REPICK", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 125.06, "error": null}
+{"case_id": "live_06", "seed": 447, "cause": "true_drift", "action": "REALIGN", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 130.22, "error": null}
+{"case_id": "live_07", "seed": 453, "cause": "wrong_click", "action": "REPICK", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 138.96, "error": null}
+{"case_id": "live_08", "seed": 456, "cause": "true_drift", "action": "REALIGN", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 139.06, "error": null}
+{"case_id": "live_09", "seed": 463, "cause": "true_drift", "action": "REALIGN", "correct": true, "live_completion": false, "matches_recorded": true, "latency_s": 229.95, "error": null}
+{"case_id": "live_10", "seed": 466, "cause": "true_drift", "action": "REALIGN", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 128.07, "error": null}
+{"case_id": "live_11", "seed": 468, "cause": "true_drift", "action": "REALIGN", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 134.9, "error": null}
+{"case_id": "live_12", "seed": 469, "cause": "true_drift", "action": "REALIGN", "correct": true, "live_completion": true, "matches_recorded": true, "latency_s": 124.31, "error": null}
+
+SUMMARY
+{
+  "n": 12,
+  "correct": 12,
+  "live_completed": 10,
+  "live_body": 7,
+  "matches_recorded": 12,
+  "errors": 0,
+  "invalid": 0,
+  "check_calls": 12,
+  "reacq_calls": 10,
+  "fallback_calls": 0,
+  "apply_calls": 12,
+  "mean_latency_s": 135.36,
+  "input_tokens": 117599,
+  "output_tokens": 20560
+}

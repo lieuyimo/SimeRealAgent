@@ -1,0 +1,275 @@
+\documentclass[pdflatex,sn-mathphys-ay]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{hypertexnames=false}
+\newenvironment{scaledtable}[1][t]{\begin{tableorg}[#1]}{\end{tableorg}}
+\newcommand{\pending}[1]{\textcolor{red}{[PENDING: #1]}}
+
+\begin{document}
+
+\title[Recovery from Unreliable Spatial Guidance]{Recovering from Unreliable Spatial Guidance in Simulated Robot Manipulation: A WebAR Belief-View System for Stage-Decomposed Skill Adaptation}
+\author*[1]{\fnm{Author} \sur{Names Pending}}
+\affil*[1]{\orgname{Affiliations to be confirmed}}
+
+\abstract{A failed grasp after a Web-based augmented reality (WebAR) indication can arise from a biased spatial mapping or an unsuitable grasp point. These causes call for different interventions. We study a WebAR belief-view system for stage-decomposed skill adaptation using tabletop measurements and matched robot simulations. Across 120 tabletop clicks at 12 camera stations, low held-out marker reprojection error coexisted with grasp-height errors above 2.5~mm under both camera pipelines. In simulation, each of 24 rack-slot pairs supplied a drift case and a misclick case with identical observations before recovery. A stage-gated rule and a Qwen3.8-27B policy each chose the prescribed intervention in 24 of 48 cases without an independent reference measurement. With the same simulated measurement, the rule completed 35 of 48 transfers within 12 attempts and Qwen completed 28 of 48 (paired difference 14.6 percentage points, 95\% rack-pair bootstrap interval 6.3 to 25.0). Seven within-tolerance misclick cases accounted for the net difference: re-picking completed all seven and re-alignment completed none. Paired physical replays also linked downstream failures to divider clearance and release speed. Physical camera validation used a printed cylinder, robot execution was simulated, and the effect of the belief view on operators awaits a controlled study.}
+
+\keywords{Web-based augmented reality, Spatial registration, Robot manipulation, Failure diagnosis, Skill recovery}
+\maketitle
+
+\begin{quote}\small\textbf{Advisor review draft v8, 30 November 2026.} The operator study awaits institutional review and data collection. Author declarations await confirmation.\end{quote}
+
+\section{Introduction}\label{sec:intro}
+An operator can use a WebAR display to indicate where a robot should grasp an object in a shared workspace. The click provides a useful spatial prior while the physical controller still has to approach, grasp, and transport the object. A grasp miss is ambiguous. A well-chosen point can be mapped to the wrong height after camera registration changes, or the mapping can be accurate and the point can be unsuitable. Re-aligning the frame addresses the first problem. Re-indicating a point addresses the second. Contact failures after a stable grasp can instead require revision of the motion parameters (Fig.~\ref{fig:intro_contrast}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_intro_same_failure_contrast.pdf}
+\caption{The WebAR overlay can lead to similar failed attempts through registration error or an unsuitable user indication. The corresponding interventions affect different parts of the system. The panels illustrate simulated scenes.}
+\label{fig:intro_contrast}
+\end{figure}
+
+We study how an interface and its recovery policy can distinguish these cases under an attempt budget. Three questions organize the evaluation.
+
+\begin{enumerate}
+\item \textbf{Which observations diagnose the fault?} We measure task-space height error and held-out reprojection error on a physical tabletop. In simulation, we construct drift and misclick pairs with identical pre-decision evidence and different prescribed interventions.
+\item \textbf{Does better evidence improve the choice and its outcome?} A rule and a frozen language policy receive matched inputs with or without the same simulated reference measurement. We execute both interventions in every scene and measure which choices actually recover placement.
+\item \textbf{How can an appropriate intervention become an executable correction?} We measure tube and divider geometry, then change one physical parameter at a time to test why known failures persist. We test the resulting correction rules in the adaptive loop with the original attempt budget.
+\end{enumerate}
+
+We score first-action agreement against the injected cause and use physical execution to assess recovery. A placement meets the endpoint whenever the executed candidate satisfies the physical criteria within the budget. This separation lets us identify failures of diagnosis and failures of execution.
+
+\section{Related Work}
+AR interaction and programming systems exploit spatial annotation and shared visualizations to teach robotic actions and inspection procedures~\citep{azuma1997survey,weisz2017argrasp,kaarlela2023xr,ikeda2024programar,monteiro2023teachable}. Registration research distinguishes fit at reference points from error at the task target~\citep{fitzpatrick1998registration}. Here we examine this distinction in the height inferred from a WebAR grasp click and test how an independent observation changes simulated recovery decisions. The belief view exposes the corresponding model estimates to an operator.
+
+Prior-guided and preference-guided black-box optimization formalize the use of human advice or queries when observations are expensive~\citep{hvarfner2022pibo,mayr2022userpriors,feith2024ibo,adachi2024coexbo,ungredda2022bico}. Constrained Bayesian optimization models feasibility and objective together~\citep{gardner2014cbo}. In our setting, advice can be unreliable because the coordinate frame is biased even when the operator's intended target is useful. We keep mapping evidence distinct from physical evidence that is local to the reached phases.
+
+Grounded language agents and calibrated assistance motivate evaluating language-based decisions in the same action space as simpler rules~\citep{szot2024grounding,ren2023knowno,liu2024llambo}. Language can express constraints and diagnoses, while execution on the shared controller determines their practical effect. AutoBio supplies a testbed for this distinction~\citep{lan2025autobio,mujoco}. Robot laboratory transfer also provides a meaningful example of contact-sensitive placement, including the contribution of tactile feedback~\citep{butterworth2023vial,chen2024tuberack}. The supplement contains a broader comparison with adjacent systems and the exploratory runs inherited from earlier development.
+
+\section{System and Intervention Model}\label{sec:system}
+\subsection{Task and shared execution}\label{sec:problem}
+A browser or Viser interface maps a click to a grasp-height prior on a centrifuge tube. The AutoBio scene uses a simulated UR5e and parallel gripper to move the tube from a source rack to a target slot. The common controller executes grasp, lift, transport, and insertion in sequence. Each attempt reports the first failed stage, margins for reached stages, and 50~Hz summaries of contact, slip, lift rise, and placement. The evaluation uses MuJoCo 3.3.0. Runtimes and outcomes depend on the controller and scene parameters.
+
+The controller accepts seven bounded parameters (Table~\ref{tab:params}). Inverse kinematics and joint trajectory planning execute all arms. The decision policies choose whether to revise the mapping, the grasp prior, or a stage-specific search region. A decision carries a target stage and may carry search constraints outside the frozen matched evaluation. The matched evaluation normalizes decisions to common interventions and applies the same bounds, hint revisions, and model-trust updates for the same action and stage. Parameters that are shared by multiple phases, such as lift distance, can affect downstream outcomes.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Controller parameters and bounds. Speed inputs scale trajectory-planner limits. Tool or tube speed is measured separately.}\label{tab:params}
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Parameter & Command range & Role \\
+\midrule
+Grasp height & 20--140 mm & Vertical grasp point relative to the tube base \\
+Approach offset & 20--160 mm & Distance above the grasp goal during approach \\
+Grip width & 12--55 mm & Commanded closure \\
+Lift speed input & 0.05--0.60 & Lift and transport trajectory limits \\
+Pre-placement height & 30--220 mm & Vertical lift distance before horizontal transfer \\
+Insertion speed input & 0.02--0.45 & Insertion trajectory limits \\
+Release height & 2--50 mm & Tool height increment relative to the grasp pose \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+Each attempted rollout consumes one of $B$ evaluations, including verification. Requests for external feedback have a separate budget $H$. The attribution experiment uses $B=12$ and $H=0$. The recovery policy comparisons use $B=12$ and permit one scripted recovery decision after warm-up. Scripted feedback substitutes for human responses in the simulation. Body-zone placement is additionally recorded using the commanded and observed grasp-height zones. The separate contact audit evaluates whether the finger pads actually contact the tube body or cap. A height-zone pass can occur with mixed contact.
+
+\subsubsection*{Execution objective and reporting}
+The optimizer searches normalized vectors $u\in[0,1]^7$ within current hint and global bounds. For a feasible trial it scores $1-0.03t_{\rm exec}-1.8\tau_{\max}-30 e_{\rm pos}$, where $t_{\rm exec}$ is in seconds, $\tau_{\max}$ is the maximum tube tilt in radians, and $e_{\rm pos}$ is final horizontal deviation in metres. A failed trial receives $-1+0.5\min_{s\in\mathcal{S}_{\rm reached}}m_s-0.1(4-|\mathcal{S}_{\rm reached}|)$. The optimization score and the endpoint are recorded separately. A placement counts when any attempt meets the same physical acceptance criteria. For the time-to-first-placement endpoint, an unsuccessful episode is coded as trial 13. We retain both counts so that repeated successes and late successes remain distinguishable.
+
+The difficult simulated transfer accepts a final horizontal error below 4~mm, final tilt below $3^{\circ}$, peak insertion speed below 0.42~m/s, and peak speed after release below 0.30~m/s, together with the simulator placement check. A policy can reach the insertion phase and still fail on any one of these constraints. A transport failure may come from an offset at the target, tube drop, or tilt. We attribute the failed trial only to the phases reached and preserve the actual contact and motion evidence rather than inferring that every transport failure is a divider collision.
+
+\subsection{Spatial grounding and execution evidence}\label{sec:architecture}
+The browser estimates a camera ray from a planar marker configuration. Intersecting the ray with a vertical plane through the tube gives the planar estimate. Intersecting with a cylinder of known pose and radius yields a cylinder-aware estimate. Oblique viewing means that the same pixel ray intersects the near tube surface at a different height from the plane. The reprojection error of a planar marker measures image fit. The component of mapping error along the tube axis is measured separately using a known target height. The tabletop experiment reports both quantities.
+
+The policy records spatial grounding evidence (marker reprojection, camera geometry, and independent height checks when available) and utility evidence from the physical result of applying a hint. The four-stage world model is an ensemble of five small networks with a shared scene encoding and sequential phase blocks. It predicts phase feasibility and margin, phase uncertainty, and summary observables such as grip force and barrier contact. A candidate is specified by the nominal scene geometry and its normalized control vector. Stage-specific residual Gaussian processes update the feasible region after attempts. If $m_s$ is an observed margin, $\mu_s$ the world-model mean, and $\tau_s$ its trust weight at stage $s$, the residual target is $m_s-\tau_s\mu_s$. Targets are updated when $\tau_s$ changes. A phase that was never reached provides no residual observation.
+
+The scene vector has 20 features, including rack positions, barrier geometry, friction, mass and camera elevation. Each ensemble member combines the shared scene encoding with phase-local subsets of the seven controls, in execution order. The physics corpus contains 2,394 training, 300 validation, and 300 test rollouts after excluding six upstream inverse-kinematics errors. Fit and test splits use disjoint seeds. The world model supplies priors for candidate screening. Its probabilities and the GP feasibility estimates remain distinct from measured outcomes. The search screens a stratified pool and local perturbations around current proposals. Phase credit narrows local perturbations to the parameters affecting the bottleneck. In the matched attribution study, the controlled candidate pool is 512 to separate a larger search from improved grounding or priors.
+
+The policy can propose three classes of interventions. \emph{Re-align} revises the camera-to-workspace mapping and projects the indication again. \emph{Re-pick} changes the grasp point and its search prior. \emph{Physical refinement} revises the search for a downstream phase. The rule checks recent world-model discrepancies and whether the current bottleneck is grasp; the language policy can additionally interpret ambiguous feedback. Both see a summary of reached phases rather than ground-truth fault labels. In the browser, the belief view exposes phase feasibility and uncertainty and shows predicted changes for two hypothetical interventions. The displayed changes are model estimates, with the subsequent executed trial providing an outcome check.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/belief_web.png}
+\caption{Browser belief view in a scripted scenario. The display links the current spatial indication to phase-level feasibility and alternate recovery actions. The proposed operator study uses a separate frozen interface with the recommendation highlight removed.}
+\label{fig:belief_view}
+\end{figure}
+
+\begin{scaledtable}[t]
+\centering
+\small
+\caption{Evidence available to the recovery system and its role. Reported marker residuals and operator wording are controlled within a seed in the frozen comparison.}\label{tab:evidence_actions}
+\begin{tabularx}{\linewidth}{@{}p{0.19\linewidth}XX@{}}
+\toprule
+Decision & Evidence that can support it & Intervention and outcome check \\
+\midrule
+Re-align & Reference height contradicts the current mapping, or repeated physical observations conflict with a confident grasp prediction & Re-project the existing indication and test the resulting candidate \\
+Re-pick & Mapping check is within tolerance and observations suggest an unsuitable grasp target & Change the grasp mean and admissible region, then test approach and grip \\
+Refine a phase & Grasp or transport observations locate a violated motion constraint & Revise the affected parameter, execute it, and check the same phase and downstream outcomes \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+Calibration residual and world-model surprise are different quantities. An unreliable registration can coexist with a good planar-marker fit. An unexpected physical outcome can also result from geometry, friction, or a poorly chosen target. On the frozen benchmark, the stage-gated rule acts on an accumulated drift check or a high reported residual co-occurring with a grasp bottleneck and no flag for a bad hint. Otherwise it re-picks at grasp or refines a downstream stage. The benchmark records the planned, normalized, and executed actions separately. It can therefore distinguish a language response that proposes a bound from an action that actually changes the bound.
+
+\subsection{Independent registration check}
+Three virtual markers at known heights on a plane separate from the grasp point provide a simulated reference measurement. We project the markers through the camera with zero-mean pixel noise (standard deviation 0.75~px), then intersect rays from the current mapping with the reference plane. The median signed difference between reconstructed and known heights estimates vertical offset. The check requires at least two valid markers and a spread of at most 12~mm. The rule re-aligns when an available offset has magnitude greater than 6~mm, re-picks for a valid offset within tolerance and falls back to its pre-existing rule when the offset is unavailable. The Qwen prompt describes the same threshold as evidence supporting an action. The tabletop calibration uses a separate physical apparatus.
+
+\subsection{Physics-based candidate repairs}\label{sec:physics_method}
+When the tube and divider footprints overlap, positive vertical clearance requires the tube's lowest point to be higher than the divider top. The same test applies to other crossing geometry. For an upright tube translated rigidly, the nominal lower bound on lift distance is
+\begin{equation}
+ h_{\min}=z_{\mathrm{divider,top}}-z_{\mathrm{tube,bottom}}^{(0)}.
+\end{equation}
+Measured pose and contact indicate when rigid translation is a poor approximation. We record the tube and gripper envelopes in the simulated world frame at 50~Hz, checking for horizontal overlap and the corresponding signed vertical separation. Their axis-aligned envelopes give conservative clearances. The simulator's contact force identifies actual collision. The tested correction adds 15~mm to $h_{\min}$ to allow for tilt, slip, and tracking error. It uses the same six other parameters as the failed attempt and is attempted at most once per episode after observed divider contact.
+
+For release we use the free-fall approximation
+\begin{equation}
+ v_{\mathrm{impact}}\simeq\sqrt{v_z^2+2g\max(0,z_{\mathrm{tube,bottom}}-z_{\mathrm{seat}})}.
+\end{equation}
+The benchmark rejects a placement whose peak vertical speed after opening reaches 0.30~m/s. At zero initial speed this corresponds to approximately 4.6~mm of free fall. The controller's release-height command offsets the tool pose, so we also measure the actual tube state immediately before opening. Following a detected release-speed violation, the tested candidate changes only the commanded release height to its 2~mm lower bound. Each correction consumes one of the same 12 attempts. After the first success, the underlying optimizer runs without further forced proposals.
+
+\section{Physical Tabletop Calibration}\label{sec:calibration}
+A nominal 1:1 printed cylinder supplies grasp rings with verified metric heights. A smartphone camera observes the cylinder and a planar ArUco board. The balanced design has 120 clicks at 12 camera stations in two sessions, crossing elevation, distance and fixture offset. The archive retains 139 raw clicks, including retakes. The same 120 clicks are processed by the deployed browser pinhole projection and a calibrated five-parameter OpenCV pipeline~\citep{opencv_aruco}. Marker~3 is held out during the camera fit for the independent reprojection check. The height-error scale of 2.5~mm comes from a single simulator grasp-sensitivity sweep and is used as a descriptive reporting threshold.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Physical tabletop estimates. The last column counts clicks with an absolute height error above 2.5~mm among those with held-out marker RMS of at most 2~px. The same 120 balanced clicks enter each row.}\label{tab:calibration_results}
+\small
+\begin{tabularx}{\linewidth}{@{}X l c c@{}}
+\toprule
+Projection & Estimate & Overall MAE (mm) & Height error under low RMS \\
+\midrule
+Browser pinhole & Planar & 4.28 & 51/61 \\
+Browser pinhole & Cylinder & 3.23 & 40/61 \\
+OpenCV calibrated & Planar & 3.39 & 55/104 \\
+OpenCV calibrated & Cylinder & 4.37 & 92/104 \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+Under both pipelines, low reprojection error coexists with metric errors large enough to matter at the scale of the grasp sweep (Table~\ref{tab:calibration_results}). The mean absolute error order reverses across pipelines. Paired station-level comparisons give $p=0.171$ for the browser and $p=0.077$ for calibrated OpenCV. The clicks within a station share camera pose, so the station is the unit of replication. We therefore use small marker fit as one diagnostic cue and make no general accuracy preference between the two projection methods. The supplement gives the fit specification, station-level contrasts, and retake sensitivity. This experiment uses one printed cylinder, one camera and one lighting setup. It measures spatial grounding without running a physical robot.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_physical_calibration.pdf}
+\caption{Physical tabletop calibration under the deployed browser projection. Panels show descriptive click-level summaries. Panel (c) uses the held-out marker. Camera-station inference is reported in the text and the supplement.}
+\label{fig:physical_calibration}
+\end{figure}
+
+The design interleaves two fixture offsets and five rings at each station. The held-out marker is used for diagnostic scoring. The mean error comparison uses paired station-level summaries. The observation carried into the simulation study is that a low marker error can occur alongside a large error at the grasp target.
+
+\section{Simulation Results}\label{sec:eval}
+\subsection{Contribution of geometric and task constraints}\label{sec:eval_cumulative}
+The eight-configuration attribution study uses 24 seeds (23 distinct rack-slot pairs) with a common controller and 12-attempt budget. At matched cylinder grounding and candidate-pool size, enabling the full stage world model changes placement from 2/24 to 11/24 (rack-pair sign-flip $p=0.0117$). Adding hand-crafted task constraints reaches 22/24 from 11/24 ($p=0.0020$). These contrasts estimate the effect of the world-model package and task constraints. An equally resourced whole-task model would be needed to estimate the incremental contribution of stage decomposition. Compiled constraints reach 21/24 against 22/24 with the hand-crafted constraints. Adding the execution-driven Impact module reaches 23/24, with three gains and one loss and 26.2~s of added mean latency. The supplement reports the full attribution table and the language-policy sensitivity analyses.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Integrated attribution across 24 seeds, 23 rack-slot pairs and 2,304 rollouts. Placement and body-zone counts are per seed. Body zone denotes grasp height, with contact mode audited separately.}\label{tab:cumulative}
+\small
+\begin{tabularx}{\linewidth}{@{}X c c c@{}}
+\toprule
+Configuration & Candidate pool & Placement & Body-zone \\
+\midrule
+Planar click + search & 48/84 & 0/24 & 0/24 \\
+Planar + matched pool & 512 & 0/24 & 0/24 \\
+Cylinder without WM & 512 & 2/24 & 0/24 \\
+Cylinder + WM & 512 & 11/24 & 3/24 \\
+RGB + geometry + WM & 512 & 13/24 & 4/24 \\
+Cylinder + WM + hand-crafted constraints & 512 & 22/24 & 11/24 \\
+Cylinder + WM + compiled constraints & 512 & 21/24 & 13/24 \\
+Compiled constraints + Impact & 512 & 23/24 & 15/24 \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+\subsection{Matched observations and recovery}\label{sec:recovery_selection}
+The primary recovery experiment uses 24 distinct source--target rack-slot pairs and two faults per pair (48 scenes). We produce the same initial world-frame grasp point either by biasing the mapping of a suitable click or by choosing an unsuitable click under accurate mapping. For each pair, two failed grasp attempts yield identical logged trajectories and canonical policy inputs. The two policy factors are the recovery policy (stage-gated rule or frozen Qwen3.8-27B) and access to the same simulated registration check. The check conditions are ordinary pixel noise, near-threshold readouts due to a $\pm5$~mm reference bias, and marker occlusion (eight pairs each). Injected true drift is $+25$ to $+32$~mm. The near-threshold stratum varies the measurement around zero drift.
+
+We execute both re-alignment and re-picking for each scene. Re-alignment preserves the original click and uses a separately acquired calibration with clear reference markers, including when the decision-time reference is occluded. Re-picking uses a scripted second click and preserves the mapping. Both actions constrain the same seven-parameter optimizer to a $\pm2$~mm window around their respective height anchors and share the 12-attempt budget, including the two warm-up attempts. We score each policy using the corresponding executed continuation. Across the 96 continuations we logged 1,152 MuJoCo attempts. The primary endpoint is placement within 12 attempts for the rule and Qwen with the check. We report the paired effect and a percentile bootstrap interval over the 24 rack pairs, with an exact two-sided sign-flip test at the same unit.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Matched-observation recovery across 48 scenes in 24 rack-slot pairs. False re-alignment is counted in the 24 misclick scenes.}\label{tab:matched_observation}
+\small
+\begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+\toprule
+Policy & First action & False re-align & Placement & Body zone \\
+\midrule
+Rule, no check & 24/48 & 8/24 & 22/48 & 15/48 \\
+Qwen, no check & 24/48 & 10/24 & 23/48 & 15/48 \\
+Rule, shared check & 38/48 & 4/24 & 35/48 & 21/48 \\
+Qwen, shared check & 31/48 & 8/24 & 28/48 & 15/48 \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+\subsubsection*{What the measurement changes}\label{sec:reference}
+Without the check, the matched inputs cap first-action agreement at 50\% under the balanced pair design. Both policies reach 24/48 (Table~\ref{tab:matched_observation}). With the check, 15 pairs have distinguishable inputs. In the other nine pairs the reported offset is unavailable. Given the pair identity, the empirical information about the fault rises from zero to $15/24$ bit and yields a maximum of 39/48 prescribed actions under this finite design.
+
+With the same check, the rule completes 35/48 and Qwen 28/48 ($+14.6$ percentage points for the rule, 95\% bootstrap interval $[6.3,25.0]$, exact $p=0.0156$). The rule gains ten placements and loses three against Qwen. Seven net gains come from misclick scenes with usable measurements within the 6~mm tolerance. Qwen re-aligns in those scenes, whereas re-picking succeeds in all seven forced continuations. At seed 431, for example, the response cites a 2.742~mm reading within tolerance and then uses the grasp misses to support re-alignment. Both policies choose re-alignment for all 15 true drifts with usable readings. Against the injected cause, the threshold has one false positive on a near-threshold misclick. With unavailable measurements, the policies each complete nine scenes. Across all scenes the prescribed action completes 45/48 and the other action completes 0/48 under the fixed anchor windows. Three prescribed-action failures predominantly fail at insertion.
+
+The rule gains 13 placements from access to the check (22 to 35), and Qwen gains five (23 to 28). All 63 Qwen requests returned structured decisions without fallback. An exploratory replay that enforces the rule's threshold on available readings and retains Qwen's choices elsewhere reaches 35/48. It isolates the effect of the seven action differences in these logged cases. The result refers to the frozen policies and their observed placement outcomes. The supplement gives stratum counts, acquisition assumptions, and the earlier three-fault comparisons.
+
+\subsection{Isolating and correcting physical failure}\label{sec:physical_results}
+We took the first two observed divider collisions from each of four diagnostic seeds (344, 345, 347 and 349). We reproduced all eight original collisions. The divider top was 1.020~m and the tube's initial lowest point was 0.830~m, yielding a 190~mm difference. At the original lift command, the tube contacted the divider in every replay, while the measured gripper envelope remained above it. Changing the lift to 190~mm still produced seven observed contacts and permitted five transfers to reach insertion. At 205~mm, all eight reached insertion without divider contact, and the sampled minimum tube clearance ranged from 11.2 to 16.5~mm. Removing the divider at unchanged control settings independently produced the same eight transfer passes and the same three complete placements. These paired interventions support the identification of geometric clearance as the cause of the eight original transport failures.
+
+The five subsequent insertion failures exceeded the peak post-opening velocity limit. The measured tube-to-seat gaps at opening were 6.3--40.8~mm. With the divider present and the lift fixed at 205~mm, changing only the release command to 2~mm reduced the largest positive gap to 3.8~mm and capped the observed peak speed at 0.278~m/s in the eight replays. Completion rose from three to eight. The paired comparisons evaluated selected failure trajectories. A separate closed-loop comparison measures whole episodes.
+
+\begin{scaledtable}[t]
+\centering
+\caption{Fixed-budget evaluation of collision- and release-triggered candidate repairs. The second row is a small replication at new seeds. The benchmark uses simulated observations.}\label{tab:physics_loop}
+\small
+\begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+\toprule
+Seed cohort & Rule & Rule + repairs & Gains/Losses & Body-zone change \\
+\midrule
+Four diagnostic seeds & 1/4 & 4/4 & 3/0 & 0/4 to 1/4 \\
+Eight later seeds & 5/8 & 7/8 & 2/0 & 2/8 to 6/8 \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+In the diagnostic cohort, all three shared failures finish within the unchanged 12 attempts after the two corrections are proposed from feedback. In seed 344, an originally unsuccessful trace reaches barrier contact on trial~6, the lift changes on trial~7, and the release update completes the task on trial~8. The first valid placements use cap contact in that cohort. The zone and realized contact results are reported separately. In eight subsequent seeds, the frozen correction adds two completions with no losses (exact slot-pair sign-flip $p=0.50$). The average first-success index, coding failure as trial~13, drops from 8.25 to 5.25. One slot pair also appears in the prior reference-check run. One shared failure remains: despite the 2~mm release command, the tube actually starts 13.65~mm above the seat and is already moving downward at 0.092~m/s. The measured post-opening peak is 0.387~m/s. This observation motivates using measured payload state to govern release.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/v7_physical_mechanism.pdf}
+\caption{Measured conditions for the transport and release interventions. Connected points identify matched commands. In (a), the signed minimum tube clearance is sampled only while the footprints overlap. The geometric floor is the rigid-translation estimate. In (b), circles show the eight fixed-lift release pairs, and diamonds show the subsequent state-gated diagnostic in seed 363. Negative measured height is relative to the nominal seat reference.}
+\label{fig:physical_mechanism}
+\end{figure}
+
+\subsubsection*{Release control using the measured tube state}
+We replayed the remaining failed release candidate (seed 363) with the geometry, optimizer seed and all seven commanded controls held fixed. Using the tube's bottom relative to the nominal seat and its vertical velocity, the gate evaluates the free-fall estimate in Section~\ref{sec:physics_method} before opening. A value above 0.27~m/s triggers bounded slow descent or settling while the gripper stays closed. The gate permits up to ten corrections with descent steps of at most 4~mm. It records an unsuccessful placement without opening if lateral error exceeds 5~mm or the speed condition remains unsatisfied. The benchmark retains the 0.30~m/s measured acceptance threshold after opening and counts the speed of added descent in the insertion-speed check.
+
+One descent brought the tube bottom to the vicinity of the nominal seat and its absolute vertical speed below 0.001~m/s. The peak after opening fell from 0.387 to 0.028~m/s and placement passed, with matched transport clearance and contact history. This was a diagnostic replay of an observed failure. Subsequent trials reached the gate in four of eight scenes and all four opened immediately. Both policies completed 8/8, so this cohort measured pass-through on viable releases. The supplementary ledger gives the per-scene results.
+
+\section{Operator Evaluation Protocol}\label{sec:study}
+The proposed study compares a standard failure panel with a belief view that adds phase probabilities, margin uncertainty and previews of re-alignment and re-picking. Scored vignettes depict a grasp miss after true drift, an unsuitable grasp indication or parameter, or a transient miss after a valid indication. The two interfaces share viewpoint and available actions. The scored items share the same failure stage and feedback wording, and each condition presents a reported marker RMS and a missing reading once per fault for every participant. Matched displayed heights and concordant or conflicting previews further control simple cues. The primary endpoint is first-choice agreement with a scripted answer key. Decision latency and subjective ratings are secondary. Timing starts when the evidence appears, and the first action is logged separately from the submitted response. \pending{Institutional ethics determination, pilot, registration and participant results.}
+
+The within-participant protocol has two practice items and 12 scored items in counterbalanced three-trial blocks. The target sample is 24 participants. The primary contrast is the participant-level difference in pooled first-choice agreement, with paired sign-flip inference. The interface suppresses action recommendations. After ethics approval, a separate pilot will assess baseline ceiling effects and whether participants use the intended cues. The rendered vignettes, panel summaries and answer key measure interpretation of the interface; the actions are not executed in the operator study. The supplement specifies the assignment, audit and analysis.
+
+\section{Discussion and Conclusion}\label{sec:discussion}
+Small image residuals can coexist with metric height error. The matched trials show what independent registration evidence adds when the causes produce identical recovery inputs and how a policy can lose placements even with useful evidence. The two executed continuations separate the effect of choosing an action from failures after that action. The transport and release cases show how recording contact and object state can test a specific physical explanation.
+
+The world-model and task-constraint ablations quantify their contributions to the tested transfer. The matched study evaluates one language policy in a two-action interface and preserves the action mapping and execution budget across methods. Compiling task instructions and selecting recovery actions are distinct uses of language in this system.
+
+The simulator assumes access to geometric and contact observations. The reference uses well-separated injected vertical offsets, stylized pixel noise, simulated occlusion and a fresh clear measurement at actuation. The results are conditional on the 24 rack pairs, which include three pairs from the earlier attribution benchmark and thirteen from the world-model training corpus, with disjoint seed IDs. The physical camera study concerns one printed cylinder and one camera. Operator outcomes, real acquisition cost and physical-robot recovery await evaluation.
+
+\section*{Supplementary Information}
+The supplement describes matched and exploratory comparisons, calibration, contact-mode audits, the operator protocol and mechanism checks. The accompanying reviewer archive contains key trial-level data, the frozen policy prompt, audit code, and instructions for reproducing the tables.
+
+\section*{Statements and Declarations}
+\begin{itemize}
+\item \textbf{Funding.} \pending{Author and funder statement.}
+\item \textbf{Competing interests.} \pending{Author disclosures.}
+\item \textbf{Ethics and consent.} Simulation and interface checks use scripted inputs. \pending{Institutional determination for tabletop and offline annotation and approval status for the proposed operator study.}
+\item \textbf{Data and code availability.} The companion reviewer evidence archive contains the principal simulation ledgers, calibration records, study implementation and analysis code. \pending{Author-approved public archive identifier.}
+\item \textbf{Author contributions.} \pending{Affiliations and CRediT author contribution statement.}
+\item \textbf{Use of language models.} A language model served as an evaluated recovery policy in the experiments. OpenAI Codex also assisted with substantive draft restructuring, wording, and checks of analysis code during revision. \pending{Author confirmation of the final disclosure and author review.}
+\end{itemize}
+
+\backmatter
+\bibliography{references_revised}
+\end{document}

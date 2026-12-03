@@ -1,0 +1,602 @@
+{
+  "ok": true,
+  "mode": "propose",
+  "tool": "propose_candidates",
+  "result": {
+    "tool": "propose_candidates",
+    "schema_version": 1,
+    "created_utc": "2026-12-01T17:39:05+00:00",
+    "input": {
+      "scene_seed": 300,
+      "top_k": 3,
+      "regime": "true_drift",
+      "n_samples": 512,
+      "sample_seed": 40300,
+      "scene_source": "auto",
+      "beta_decay": 1.0,
+      "has_feasible": false
+    },
+    "world_model": {
+      "path": "/home/yimo/Proj/My/VR-webAR/experiments/stage_ii_virtual_space/models/stage_wm_portable.json",
+      "sha256": "c4efb5e9afd7a0a2ac608820e809829a95dae81864c67706b7f1ce400432df4a",
+      "model_type": "stage_transition_ensemble",
+      "n_ensemble_members": 5,
+      "meta": {
+        "train_count": 2394,
+        "ensemble_k": 5
+      }
+    },
+    "scene": {
+      "scene_seed": 300,
+      "held_out_benchmark_seed": true,
+      "feature_20d": [
+        0.318,
+        -0.2,
+        0.318,
+        0.128,
+        0.0,
+        0.328,
+        0.328,
+        0.82,
+        0.3,
+        0.0,
+        0.036,
+        0.81,
+        1.0,
+        1.0,
+        0.0,
+        1.0,
+        0.14,
+        1.0,
+        0.57387,
+        0.75
+      ],
+      "feature_dim": 20,
+      "source_pos_m": [
+        0.318,
+        -0.2,
+        0.83
+      ],
+      "target_pos_m": [
+        0.318,
+        0.128,
+        0.83
+      ],
+      "barrier_height_m": 0.164,
+      "tube_mass_scale": 6.0,
+      "tube_friction": 0.14,
+      "spec": {
+        "scene_id": "stage3_wm_s300",
+        "split": "ood_test",
+        "env_seed": 300,
+        "variant": "cluttered_wet",
+        "table_z_m": 0.83,
+        "source_pos_m": [
+          0.318,
+          -0.2,
+          0.83
+        ],
+        "target_pos_m": [
+          0.318,
+          0.128,
+          0.83
+        ],
+        "tube": {
+          "radius_m": 0.014,
+          "height_m": 0.11965,
+          "mass_scale": 6.0,
+          "friction": 0.14,
+          "body_rgba": [
+            0.86,
+            0.91,
+            0.96,
+            0.78
+          ],
+          "cap_rgba": [
+            0.12,
+            0.35,
+            0.76,
+            1.0
+          ]
+        },
+        "barrier": {
+          "enabled": true,
+          "x_m": 0.3,
+          "y_m": 0.0,
+          "height_m": 0.164,
+          "half_x_m": 0.18,
+          "half_y_m": 0.012,
+          "include_cryo_collar": true,
+          "include_target_collar": false,
+          "rgba": [
+            0.22,
+            0.32,
+            0.44,
+            1.0
+          ]
+        },
+        "camera": {
+          "name": "webar_studio_cam",
+          "pos_m": [
+            1.2,
+            0.0,
+            1.45
+          ],
+          "lookat_m": [
+            0.318,
+            0.0,
+            0.9
+          ],
+          "fovy_deg": 45.0,
+          "width_px": 256,
+          "height_px": 256
+        },
+        "grounding": {
+          "drift_offset_mm": 0.0,
+          "pnp_reproj_err_px": 1.8,
+          "is_low_residual_fn": false
+        },
+        "lab_props": [],
+        "notes": ""
+      },
+      "provenance": {
+        "kind": "logged_benchmark_episode",
+        "scene_source_requested": "auto",
+        "logged_episode": {
+          "requested_path": "/home/yimo/Proj/My/VR-webAR/experiments/recovery_action_selection/revision_20261128_v2_overlapping/episodes.jsonl",
+          "status": "found",
+          "path": "/home/yimo/Proj/My/VR-webAR/experiments/recovery_action_selection/revision_20261128_v2_overlapping/episodes.jsonl",
+          "sha256": "b29885b2f6469f90d2ee6d588271a8858cdf167e2f16b94fedd691b12c6b2aaa",
+          "record_regime": "true_drift",
+          "record_arm": "fixed_realign",
+          "record_condition_key": "even_1p6mm"
+        },
+        "proxy_comparison": {
+          "proxy_source_pos_m": [
+            0.38156,
+            -0.1113,
+            0.83
+          ],
+          "proxy_target_pos_m": [
+            0.40426,
+            0.296,
+            0.83
+          ],
+          "proxy_feature": [
+            0.38156,
+            -0.1113,
+            0.40426,
+            0.296,
+            0.0227,
+            0.4073,
+            0.40793,
+            0.82,
+            0.3,
+            0.0,
+            0.09235,
+            0.43545,
+            1.0,
+            1.0,
+            0.0,
+            1.0,
+            0.14,
+            1.0,
+            0.61488,
+            0.75
+          ],
+          "feature_l2_delta_vs_proxy": 0.453773,
+          "note": "Logged wm_scene contains the MuJoCo-synced slot coordinates used by the benchmark; the proxy uses estimate_slot_positions_from_seed and is less faithful."
+        }
+      }
+    },
+    "search": {
+      "hint_source": "benchmark._make_initial_hints('true_drift') + 3 extra hint(s)",
+      "hints": [
+        {
+          "hint_id": "hint_grasp_point",
+          "hint_kind": "grasp_point_marker",
+          "target_stage": "grasp",
+          "target_params": [
+            "grasp_height",
+            "grip_width",
+            "approach_offset"
+          ],
+          "prior_center": {
+            "grasp_height": 0.114,
+            "grip_width": 0.015,
+            "approach_offset": 0.06
+          },
+          "prior_std": {
+            "grasp_height": 0.006,
+            "grip_width": 0.0025,
+            "approach_offset": 0.008
+          },
+          "hard_bounds": {
+            "grasp_height": [
+              0.108,
+              0.12
+            ],
+            "grip_width": [
+              0.012,
+              0.02
+            ],
+            "approach_offset": [
+              0.052,
+              0.075
+            ]
+          },
+          "confidence": 0.9,
+          "transfer_scope": "object_geometry_dependent",
+          "source_utterance": "Initial WebAR grasp marker"
+        },
+        {
+          "hint_id": "hint_transport_clear",
+          "hint_kind": "avoid_volume_box",
+          "target_stage": "transport",
+          "target_params": [
+            "pre_place_height"
+          ],
+          "prior_center": {
+            "pre_place_height": 0.195
+          },
+          "prior_std": {
+            "pre_place_height": 0.012
+          },
+          "hard_bounds": {
+            "pre_place_height": [
+              0.178,
+              0.218
+            ]
+          },
+          "confidence": 0.9,
+          "transfer_scope": "clearance_dependent",
+          "source_utterance": "Initial WebAR transport clearance box"
+        },
+        {
+          "hint_id": "semlang_grasp_0",
+          "hint_kind": "grasp_point_marker",
+          "target_stage": "grasp",
+          "target_params": [
+            "grasp_height",
+            "grip_width"
+          ],
+          "prior_center": {
+            "grasp_height": 0.11,
+            "grip_width": 0.014
+          },
+          "prior_std": {
+            "grasp_height": 0.0098,
+            "grip_width": 0.0021
+          },
+          "hard_bounds": {
+            "grasp_height": [
+              0.096,
+              0.124
+            ],
+            "grip_width": [
+              0.012,
+              0.018
+            ]
+          },
+          "confidence": 0.95,
+          "transfer_scope": "task_specific",
+          "source_utterance": "The tube is wet and slippery and the first two grasps failed. Grip the barrel firmly near 0.11 m, lift slowly, and keep clear of the divider while carrying it across."
+        },
+        {
+          "hint_id": "semlang_lift_1",
+          "hint_kind": "speed_caution_tag",
+          "target_stage": "lift",
+          "target_params": [
+            "lift_speed"
+          ],
+          "prior_center": {
+            "lift_speed": 0.08
+          },
+          "prior_std": {
+            "lift_speed": 0.0245
+          },
+          "hard_bounds": {
+            "lift_speed": [
+              0.05,
+              0.12
+            ]
+          },
+          "confidence": 0.9,
+          "transfer_scope": "task_specific",
+          "source_utterance": "The tube is wet and slippery and the first two grasps failed. Grip the barrel firmly near 0.11 m, lift slowly, and keep clear of the divider while carrying it across."
+        },
+        {
+          "hint_id": "semlang_transport_2",
+          "hint_kind": "avoid_volume_box",
+          "target_stage": "transport",
+          "target_params": [
+            "pre_place_height"
+          ],
+          "prior_center": {
+            "pre_place_height": 0.2
+          },
+          "prior_std": {
+            "pre_place_height": 0.014
+          },
+          "hard_bounds": {
+            "pre_place_height": [
+              0.18,
+              0.22
+            ]
+          },
+          "confidence": 0.85,
+          "transfer_scope": "task_specific",
+          "source_utterance": "The tube is wet and slippery and the first two grasps failed. Grip the barrel firmly near 0.11 m, lift slowly, and keep clear of the divider while carrying it across."
+        }
+      ],
+      "effective_bounds": {
+        "grasp_height": [
+          0.108,
+          0.12
+        ],
+        "approach_offset": [
+          0.052,
+          0.075
+        ],
+        "grip_width": [
+          0.012,
+          0.018
+        ],
+        "lift_speed": [
+          0.05,
+          0.12
+        ],
+        "pre_place_height": [
+          0.18,
+          0.218
+        ],
+        "insert_speed": [
+          0.02,
+          0.45
+        ],
+        "release_height": [
+          0.002,
+          0.05
+        ]
+      },
+      "seed_center_unit_7d": [
+        0.766216,
+        0.285714,
+        0.057825,
+        0.054545,
+        0.881203,
+        0.5,
+        0.5
+      ],
+      "trust_map": {
+        "grasp": 0.25,
+        "lift": 0.25,
+        "transport": 0.85,
+        "insert": 0.95
+      }
+    },
+    "top_k": [
+      {
+        "rank": 1,
+        "unit_vector_7d": [
+          0.764868,
+          0.258752,
+          0.133716,
+          0.07372,
+          0.900023,
+          0.146962,
+          0.008625
+        ],
+        "params_m": {
+          "grasp_height": 0.111784,
+          "approach_offset": 0.056225,
+          "grip_width": 0.01775,
+          "lift_speed": 0.090546,
+          "pre_place_height": 0.201004,
+          "insert_speed": 0.083194,
+          "release_height": 0.002414
+        },
+        "score": 0.11423567,
+        "joint_pass_prob": 0.575174,
+        "joint_fail_prob": 0.424826,
+        "stage_pass_prob": {
+          "grasp": 0.822966,
+          "lift": 0.993775,
+          "transport": 0.996956,
+          "insert": 0.70543
+        },
+        "stage_fail_prob": {
+          "grasp": 0.177034,
+          "lift": 0.006225,
+          "transport": 0.003044,
+          "insert": 0.29457
+        },
+        "predicted_objective_mean": -0.274666,
+        "predicted_objective_std": 0.36542,
+        "epistemic_std": 0.101856,
+        "stage_margin_mean": {
+          "grasp": 0.68474,
+          "lift": 0.480473,
+          "transport": 0.78577,
+          "insert": 0.260512
+        },
+        "stage_margin_std": {
+          "grasp": 0.122076,
+          "lift": 0.053954,
+          "transport": 0.010552,
+          "insert": 0.220843
+        },
+        "telemetry_prediction": {
+          "pred_grip_N": 97.3235,
+          "pred_lift_rise_mm": 189.4352,
+          "pred_lift_slip_mm": 1.3826,
+          "pred_barrier_N": 2.8719,
+          "pred_rack_N": 7.5902,
+          "pred_tilt_deg": 9.2222,
+          "pred_horiz_err_mm": 8.3988,
+          "pred_z_dev_mm": 0.0
+        }
+      },
+      {
+        "rank": 2,
+        "unit_vector_7d": [
+          0.75338,
+          0.280168,
+          0.044137,
+          0.050323,
+          0.850712,
+          0.451316,
+          0.115062
+        ],
+        "params_m": {
+          "grasp_height": 0.110406,
+          "approach_offset": 0.059224,
+          "grip_width": 0.013898,
+          "lift_speed": 0.077678,
+          "pre_place_height": 0.191635,
+          "insert_speed": 0.214066,
+          "release_height": 0.007523
+        },
+        "score": 0.10001775,
+        "joint_pass_prob": 0.327025,
+        "joint_fail_prob": 0.672975,
+        "stage_pass_prob": {
+          "grasp": 0.785814,
+          "lift": 0.993944,
+          "transport": 0.995963,
+          "insert": 0.420394
+        },
+        "stage_fail_prob": {
+          "grasp": 0.214186,
+          "lift": 0.006056,
+          "transport": 0.004037,
+          "insert": 0.579606
+        },
+        "predicted_objective_mean": -0.881901,
+        "predicted_objective_std": 0.30327,
+        "epistemic_std": 0.103716,
+        "stage_margin_mean": {
+          "grasp": 0.594706,
+          "lift": 0.482243,
+          "transport": 0.782585,
+          "insert": -0.187242
+        },
+        "stage_margin_std": {
+          "grasp": 0.115849,
+          "lift": 0.041908,
+          "transport": 0.011197,
+          "insert": 0.245909
+        },
+        "telemetry_prediction": {
+          "pred_grip_N": 92.5271,
+          "pred_lift_rise_mm": 191.4713,
+          "pred_lift_slip_mm": 1.8555,
+          "pred_barrier_N": 4.0484,
+          "pred_rack_N": 8.8227,
+          "pred_tilt_deg": 17.1148,
+          "pred_horiz_err_mm": 27.5187,
+          "pred_z_dev_mm": 1.8309
+        }
+      },
+      {
+        "rank": 3,
+        "unit_vector_7d": [
+          0.739526,
+          0.326655,
+          0.075553,
+          0.049429,
+          0.842479,
+          0.307362,
+          0.098383
+        ],
+        "params_m": {
+          "grasp_height": 0.108743,
+          "approach_offset": 0.065732,
+          "grip_width": 0.015249,
+          "lift_speed": 0.077186,
+          "pre_place_height": 0.190071,
+          "insert_speed": 0.152166,
+          "release_height": 0.006722
+        },
+        "score": 0.09300946,
+        "joint_pass_prob": 0.392541,
+        "joint_fail_prob": 0.607459,
+        "stage_pass_prob": {
+          "grasp": 0.83108,
+          "lift": 0.993859,
+          "transport": 0.996124,
+          "insert": 0.477094
+        },
+        "stage_fail_prob": {
+          "grasp": 0.16892,
+          "lift": 0.006141,
+          "transport": 0.003876,
+          "insert": 0.522906
+        },
+        "predicted_objective_mean": -0.743467,
+        "predicted_objective_std": 0.305199,
+        "epistemic_std": 0.106236,
+        "stage_margin_mean": {
+          "grasp": 0.708897,
+          "lift": 0.509883,
+          "transport": 0.785936,
+          "insert": -0.09098
+        },
+        "stage_margin_std": {
+          "grasp": 0.105693,
+          "lift": 0.050977,
+          "transport": 0.014879,
+          "insert": 0.253396
+        },
+        "telemetry_prediction": {
+          "pred_grip_N": 97.0343,
+          "pred_lift_rise_mm": 188.65,
+          "pred_lift_slip_mm": 1.3426,
+          "pred_barrier_N": 3.6052,
+          "pred_rack_N": 7.2483,
+          "pred_tilt_deg": 16.0471,
+          "pred_horiz_err_mm": 17.0215,
+          "pred_z_dev_mm": 2.0418
+        }
+      }
+    ],
+    "ranker_consistency": {
+      "top_k_unit_vectors_match_recomputed_top_k": true,
+      "returned_predictions_match_full_pool_batch": true,
+      "recomputed_scores_non_increasing": true,
+      "max_abs_score_delta": 0.0,
+      "score_formula": "_rank_candidates_trust_weighted branch has_feasible=False recomputed verbatim"
+    },
+    "probability_semantics": {
+      "joint_pass_prob": "WorldModelPrediction.joint_pof = product of per-stage stage_pof. The benchmark ranker treats this field as probability-of-pass (larger score is better); we label it joint_pass_prob.",
+      "joint_fail_prob": "1 - joint_pass_prob",
+      "note": "PoP = probability of pass; PoF = probability of failure."
+    },
+    "latency": {
+      "wall_ms": 1969.88
+    },
+    "compile": {
+      "utterance": "The tube is wet and slippery and the first two grasps failed. Grip the barrel firmly near 0.11 m, lift slowly, and keep clear of the divider while carrying it across.",
+      "click_grasp_height_m": 0.11,
+      "used_fallback": false,
+      "trust_map": {
+        "grasp": 0.25,
+        "lift": 0.25,
+        "transport": 0.85,
+        "insert": 0.95
+      },
+      "n_compiled_hints": 3,
+      "tokens": {
+        "prompt_tokens": 1101,
+        "completion_tokens": 559,
+        "total_tokens": 1660
+      },
+      "latency_wall_ms": 14461.81
+    },
+    "hint_merge": {
+      "policy": "benchmark initial hints + compiled hints",
+      "note": "Hard bounds are intersected by compile_webar_hints_to_prior; compiled wm_stage_trust overrides the benchmark default of 1.0. This is a proposal tool, not a closed-loop recovery policy."
+    }
+  },
+  "wall_ms": 2142.79
+}

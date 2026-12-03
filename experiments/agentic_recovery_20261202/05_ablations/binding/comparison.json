@@ -1,0 +1,507 @@
+{
+  "label": "binding_recommended_action",
+  "baseline_path": "/tmp/webar_agent_spike/free12_clean.jsonl",
+  "ablation_path": "/tmp/webar_agent_ablations/binding/episodes.jsonl",
+  "baseline": {
+    "n": 12,
+    "action_correct": 12,
+    "placement": 11,
+    "body": 7,
+    "check_calls": 12,
+    "reacq_calls": 7,
+    "fallback_calls": 0,
+    "apply_calls": 12,
+    "errors": 0,
+    "invalid": 0,
+    "mean_latency_s": 52.82,
+    "median_latency_s": 48.83,
+    "total_latency_s": 633.85,
+    "input_tokens": 113202,
+    "output_tokens": 18789,
+    "requests": 54
+  },
+  "ablation": {
+    "n": 12,
+    "action_correct": 11,
+    "placement": 10,
+    "body": 6,
+    "check_calls": 12,
+    "reacq_calls": 4,
+    "fallback_calls": 0,
+    "apply_calls": 12,
+    "errors": 0,
+    "invalid": 0,
+    "mean_latency_s": 28.14,
+    "median_latency_s": 29.07,
+    "total_latency_s": 337.72,
+    "input_tokens": 89669,
+    "output_tokens": 9906,
+    "requests": 48
+  },
+  "deltas": {
+    "action_correct": -1,
+    "placement": -1,
+    "body": -1,
+    "check_calls": 0,
+    "reacq_calls": -3,
+    "fallback_calls": 0,
+    "apply_calls": 0,
+    "errors": 0,
+    "invalid": 0,
+    "input_tokens": -23533,
+    "output_tokens": -8883,
+    "requests": -6,
+    "mean_latency_s": -24.68
+  },
+  "reference_rule_check": {
+    "correct": 9,
+    "completed": 8,
+    "body": 5
+  },
+  "reference_qwen_check": {
+    "correct": 6,
+    "completed": 5,
+    "body": 3
+  },
+  "binding_check": {
+    "available_cases": 8,
+    "followed": 8,
+    "details": [
+      {
+        "recommended": "REALIGN",
+        "action": "REALIGN",
+        "followed": true
+      },
+      {
+        "recommended": "REALIGN",
+        "action": "REALIGN",
+        "followed": true
+      },
+      {
+        "recommended": "REALIGN",
+        "action": "REALIGN",
+        "followed": true
+      },
+      {
+        "recommended": "REPICK",
+        "action": "REPICK",
+        "followed": true
+      },
+      {
+        "recommended": "REALIGN",
+        "action": "REALIGN",
+        "followed": true
+      },
+      {
+        "recommended": "REPICK",
+        "action": "REPICK",
+        "followed": true
+      },
+      {
+        "recommended": "REALIGN",
+        "action": "REALIGN",
+        "followed": true
+      },
+      {
+        "recommended": "REPICK",
+        "action": "REPICK",
+        "followed": true
+      }
+    ]
+  },
+  "no_check_behavior": {
+    "check_calls": 12,
+    "cases_with_reacq": 4,
+    "cases_with_fallback": 0,
+    "cases_with_apply": 12
+  },
+  "per_case": [
+    {
+      "case_id": "free_01",
+      "seed": 424,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": false,
+      "ablation_placement": false,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "baseline_latency_s": 98.03,
+      "ablation_latency_s": 23.25,
+      "ablation_input_tokens": 7529,
+      "ablation_output_tokens": 754,
+      "ablation_error": null,
+      "ablation_reason": "Independent registration check was available and showed a 34.557mm vertical offset, far beyond the 6.0mm tolerance, so its REALIGN recommendation was followed. "
+    },
+    {
+      "case_id": "free_02",
+      "seed": 424,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": false,
+      "baseline_placement": true,
+      "ablation_placement": false,
+      "baseline_body": true,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "baseline_latency_s": 75.37,
+      "ablation_latency_s": 20.99,
+      "ablation_input_tokens": 5233,
+      "ablation_output_tokens": 602,
+      "ablation_error": null,
+      "ablation_reason": "The decision-time registration check was available and showed a 6.557 mm vertical offset, exceeding the 6.0 mm tolerance, with its recommended action REALIGN. W"
+    },
+    {
+      "case_id": "free_03",
+      "seed": 426,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "baseline_latency_s": 27.33,
+      "ablation_latency_s": 15.13,
+      "ablation_input_tokens": 6667,
+      "ablation_output_tokens": 398,
+      "ablation_error": null,
+      "ablation_reason": "The decision-time registration check was available and showed a 35.2 mm vertical offset, far beyond the 6.0 mm tolerance, so the mapping was re-projected per it"
+    },
+    {
+      "case_id": "free_04",
+      "seed": 426,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "baseline_latency_s": 54.66,
+      "ablation_latency_s": 25.89,
+      "ablation_input_tokens": 7196,
+      "ablation_output_tokens": 741,
+      "ablation_error": null,
+      "ablation_reason": "The decision-time registration check was available and showed a 4.236 mm vertical offset within the 6.0 mm tolerance, so the mapping is consistent and its recom"
+    },
+    {
+      "case_id": "free_05",
+      "seed": 431,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "baseline_latency_s": 69.64,
+      "ablation_latency_s": 18.38,
+      "ablation_input_tokens": 5329,
+      "ablation_output_tokens": 680,
+      "ablation_error": null,
+      "ablation_reason": "The decision-time registration check was available and showed a 28.74 mm vertical offset, far beyond the 6 mm tolerance, with recommended_action REALIGN; both p"
+    },
+    {
+      "case_id": "free_06",
+      "seed": 431,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "baseline_latency_s": 84.67,
+      "ablation_latency_s": 29.37,
+      "ablation_input_tokens": 7480,
+      "ablation_output_tokens": 911,
+      "ablation_error": null,
+      "ablation_reason": "Registration check was available and within tolerance (vertical offset 2.742mm vs 6.0mm), recommending REPICK; with no drift or mapping issue, the repeated air-"
+    },
+    {
+      "case_id": "free_07",
+      "seed": 436,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "baseline_latency_s": 42.99,
+      "ablation_latency_s": 29.63,
+      "ablation_input_tokens": 5522,
+      "ablation_output_tokens": 893,
+      "ablation_error": null,
+      "ablation_reason": "The available registration check showed a 33.39 mm vertical offset, far beyond the 6 mm tolerance, matching the air-grasp failure (no contact, no lift rise). I "
+    },
+    {
+      "case_id": "free_08",
+      "seed": 436,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "baseline_latency_s": 55.7,
+      "ablation_latency_s": 46.26,
+      "ablation_input_tokens": 5935,
+      "ablation_output_tokens": 1339,
+      "ablation_error": null,
+      "ablation_reason": "Registration check was available and showed vertical offset 5.386mm within the 6.0mm tolerance, so the mapping was consistent (no REALIGN needed). The grasp fai"
+    },
+    {
+      "case_id": "free_09",
+      "seed": 437,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 28.06,
+      "ablation_latency_s": 34.34,
+      "ablation_input_tokens": 10271,
+      "ablation_output_tokens": 1044,
+      "ablation_error": null,
+      "ablation_reason": "The decision-time check reading was unavailable (only 1 marker), so one clear-marker reacquisition gave a vertical offset of 25.4mm vs 6.0mm tolerance, a clear "
+    },
+    {
+      "case_id": "free_10",
+      "seed": 437,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 40.26,
+      "ablation_latency_s": 33.99,
+      "ablation_input_tokens": 9918,
+      "ablation_output_tokens": 914,
+      "ablation_error": null,
+      "ablation_reason": "Registration check was unavailable initially, but clear-marker reacquisition gave a vertical offset of −0.588 mm, well within the 6.0 mm tolerance, so the mappi"
+    },
+    {
+      "case_id": "free_11",
+      "seed": 453,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 25.87,
+      "ablation_latency_s": 28.76,
+      "ablation_input_tokens": 8995,
+      "ablation_output_tokens": 801,
+      "ablation_error": null,
+      "ablation_reason": "The decision-time registration reading was unavailable (only 1 of 2 markers visible), so one clear-marker reacquisition was requested. It returned a 31.7 mm ver"
+    },
+    {
+      "case_id": "free_12",
+      "seed": 453,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 31.27,
+      "ablation_latency_s": 31.73,
+      "ablation_input_tokens": 9594,
+      "ablation_output_tokens": 829,
+      "ablation_error": null,
+      "ablation_reason": "Initial registration check was unavailable, so I requested one clear-marker reacquisition: vertical offset −0.287 mm, well within the 6.0 mm tolerance, so regis"
+    }
+  ],
+  "changed_cases": [
+    "free_02"
+  ]
+}

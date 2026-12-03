@@ -1,0 +1,49 @@
+                 pydantic-ai v2.77.0 • Python 3.15.2
+
+      / \        agent: agent • model: openai:qwen38 • output: RecoveryDecision • tools: 8
+     /   \         capabilities: 0
+   /___.___\
+  /    |    \    observability: off — see every model and tool call live, with cost
+/      |      \    set it up free with Pydantic Logfire: uvx logfire-cli wizard --task pydantic-ai
+`---.._|_..---'    or use any OpenTelemetry backend: https://pydantic.dev/docs/ai/logfire/#otel
+
+                 goes away once observability is on — or PYDANTIC_AI_NO_BANNER=1
+{"case_id": "free_01", "seed": 424, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 23.25, "error": null}
+{"case_id": "free_02", "seed": 424, "cause": "wrong_click", "action": "REALIGN", "correct": false, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 20.99, "error": null}
+{"case_id": "free_03", "seed": 426, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 15.13, "error": null}
+{"case_id": "free_04", "seed": 426, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 25.89, "error": null}
+{"case_id": "free_05", "seed": 431, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 18.38, "error": null}
+{"case_id": "free_06", "seed": 431, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 29.37, "error": null}
+{"case_id": "free_07", "seed": 436, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 29.63, "error": null}
+{"case_id": "free_08", "seed": 436, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 0, "fallback_calls": 0, "latency_s": 46.26, "error": null}
+{"case_id": "free_09", "seed": 437, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 34.34, "error": null}
+{"case_id": "free_10", "seed": 437, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 33.99, "error": null}
+{"case_id": "free_11", "seed": 453, "cause": "true_drift", "action": "REALIGN", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 28.76, "error": null}
+{"case_id": "free_12", "seed": 453, "cause": "wrong_click", "action": "REPICK", "correct": true, "reacq_calls": 1, "fallback_calls": 0, "latency_s": 31.73, "error": null}
+
+SUMMARY
+{
+  "n": 12,
+  "free": {
+    "correct": 11,
+    "completed": 10,
+    "body": 6
+  },
+  "rule_check": {
+    "correct": 9,
+    "completed": 8
+  },
+  "qwen_check": {
+    "correct": 6,
+    "completed": 5
+  },
+  "check_calls": 12,
+  "reacq_calls": 4,
+  "fallback_calls": 0,
+  "apply_calls": 12,
+  "errors": 0,
+  "invalid": 0,
+  "mean_latency_s": 28.14,
+  "input_tokens": 89669,
+  "output_tokens": 9906
+}

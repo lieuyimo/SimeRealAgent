@@ -1,0 +1,101 @@
+{
+  "scenarios": 36,
+  "arms": {
+    "stage_gate": {
+      "completed": 33,
+      "body_zone_completed": 16,
+      "false_realign": 1,
+      "mean_first_success_trial_failure_capped_at_13": 5.472222222222222,
+      "completion_by_regime": {
+        "true_drift": 12,
+        "wrong_click": 12,
+        "false_alarm": 9
+      },
+      "decisions": {
+        "PHYSICAL_REFINE": 10,
+        "REALIGN": 13,
+        "REPICK": 13
+      }
+    },
+    "rule_check": {
+      "completed": 33,
+      "body_zone_completed": 17,
+      "false_realign": 0,
+      "mean_first_success_trial_failure_capped_at_13": 5.638888888888889,
+      "completion_by_regime": {
+        "true_drift": 12,
+        "wrong_click": 12,
+        "false_alarm": 9
+      },
+      "decisions": {
+        "PHYSICAL_REFINE": 10,
+        "REALIGN": 12,
+        "REPICK": 14
+      }
+    },
+    "qwen_check": {
+      "completed": 33,
+      "body_zone_completed": 15,
+      "false_realign": 3,
+      "mean_first_success_trial_failure_capped_at_13": 5.611111111111111,
+      "completion_by_regime": {
+        "true_drift": 12,
+        "wrong_click": 12,
+        "false_alarm": 9
+      },
+      "decisions": {
+        "PHYSICAL_REFINE": 11,
+        "REALIGN": 15,
+        "REPICK": 10
+      }
+    }
+  },
+  "paired_comparisons": {
+    "rule_check_vs_stage_gate": {
+      "gains": [],
+      "losses": [],
+      "earlier_success": [],
+      "later_success": [
+        [
+          345,
+          "false_alarm"
+        ]
+      ],
+      "completion_layout_sign_flip_p": 1.0
+    },
+    "qwen_check_vs_rule_check": {
+      "gains": [],
+      "losses": [],
+      "earlier_success": [
+        [
+          342,
+          "wrong_click"
+        ],
+        [
+          345,
+          "false_alarm"
+        ]
+      ],
+      "later_success": [
+        [
+          345,
+          "wrong_click"
+        ]
+      ],
+      "completion_layout_sign_flip_p": 1.0
+    }
+  },
+  "reference_check": {
+    "requested": 26,
+    "usable": 26,
+    "median_simulation_compute_ms": 0.07824553176760674
+  },
+  "llm": {
+    "calls": 36,
+    "fallback_count": 0,
+    "api_error_count": 0,
+    "downgrade_count": 0
+  },
+  "median_model_wall_ms": 24817.07413145341,
+  "unique_mujoco_rollouts": 480
+}

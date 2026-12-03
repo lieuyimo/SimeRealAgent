@@ -251,3 +251,35 @@
 3. **[P0-3]** Strip `"scenario"` and `"vignette_id"` from `hri_study.py:public_round()`, serve opaque non-semantic stimulus URLs, and add a strict server-payload anti-leakage test before IRB recruitment.
 4. **[P1-1 & P1-6]** Fix colliding bar labels in `Fig. 6` (`plot_recovery_action_selection.py`) and whisker-colliding `7.67`/`1.43` labels in `Fig. 4(b)` (`analyze_camera_calibration.py`), then recompile v5 PDFs and re-verify visually.
 5. **[P1-2, P1-3, P1-4, P1-5, P1-6]** Fix `Fig. 3 -> Fig. 4` in `ADVISOR_REVIEW_BRIEF_v5_20261128.md:15`; add prose citation for orphaned `Fig. 2`; acknowledge the 1-line stage-gated rule tie (`30/36`) in Sec. 6.3/7; add a Scheme A caveat for `hri_operator_training_zh.mp4` in `OPERATOR_TRAINING_GUIDE_ZH.md` and Brief (or re-record); update `1280×800 -> 1360×840` in Sec. 4.3; refresh `SHA256SUMS` after edits.
+
+
+---
+
+## Round 2 Independent Re-Audit Verdict (`380c38e`)
+
+- **Re-Audit Date**: 2026-11-28
+- **Audited Commit**: `380c38e` (`feat(audit): add automated v5 verification loop (audit_v5_package.py) and verify zero P0/P1 regressions`, building on `b433729`)
+- **Final Verdict**: **`PASS (0 P0)`** — **Ready for Advisor Handoff**
+- **Residual Counts**: **`P0: 0, P1: 1, P2: 4`**
+
+### 1. Automated Gate & Visual QA (`audit_v5_package.py --strict --run-tests --render-qa /tmp/v5_r2_qa`)
+- **Automated Gate**: **PASS (`0 P0`, `0 P1`)** across all six gates (`A`–`F`): `webar_bbo_v5_advisor_review.pdf` (`40 pp.`, `9` Tables, `6` Figures; `0 ??`, `0 [?]`, `0 [PENDING]` in Sec. 5–8), `webar_bbo_v5_supplement.pdf` (`28 pp.`, `22` Tables `S1–S22`, `10` Figures `S1–S10`; `0 [PENDING]`), `100%` JSONL-to-PDF parity, `6/6` `SHA256SUMS` manifests (`1,056` files OK), `0` edits to frozen directories (`git diff e8dafcc..HEAD --name-only`), core tests `66/66` OK (`5` dependency-gated skipped in stdlib env), HRI tests `25/25` OK.
+- **Visual Inspection of All 5 Rendered QA Pages**:
+  - `table5_p19.png`: **PASS** — Table 5 sits directly below Sec. 4.6 with `18 × [PENDING: TBD]` (zero empty `[PENDING: ]` colons).
+  - `fig4_p23.png`: **PASS** — Panel (b) numeric labels (`1.43`–`7.67`) all sit cleanly above upper 95% CI caps; Panel (c) danger-zone box clears all scatter points.
+  - `table7_p26.png`: **PASS** — Full-width legible 8-arm table; caption accurately cites `11` placement and `9` body-zone contrasts in Table S21 (`0` `-0.0` signed zeros in Table S21).
+  - `table9_p30.png`: **PASS** — Full-width legible 4-arm table (moving `†`/`‡` footnotes into `\parbox{\textwidth}` eliminated micro-shrinking).
+  - `fig6_p31.png`: **PASS** — Wide dual-panel vector layout with zero bar-label collisions (`91.7`/`91.7`, `100`/`100`/`100`, `33.3`/`33.3`, `83.3`/`83.3` cleanly separated) and clean upper-right callout box with no crossing leader line.
+
+### 2. Closure Verification of Round 1 P0 & P1 Findings
+- **P0-1 (`false_alarm` `7/7` vs. `5/5` split)**: **CLOSED**. `0` occurrences of `"tall-barrier contact"` remain in either PDF. The exact `7/7` barrier-contact (`300, 303, 305, 306, 307, 310, 311`; `7/7 PHYSICAL_REFINE` & completion) vs. `5/5` pre-grasp `0.0 N` air-grasp (`301, 302, 304, 308, 309`; `21.6–87.3 mm APPROACH_Z_ERR_HIGH`) split is accurately reported in Abstract (p. 2), Sec. 6.3 + Table 9 footnote `‡` (pp. 30, 32), Sec. 7 (pp. 34–35), Sec. 8 (p. 36), Table S22 (p. 26), and Brief.
+- **P0-2 (Post-`REPICK` & spurious-`REALIGN` mechanics)**: **CLOSED**. Combined `REPICK` + spoken `[100, 116] mm` (`7/12`; `[95, 120] mm` on `5/12`) + `grasp` trust `0.85` (vs. fixed `[98, 120] mm` at `trust=1.0`) and `_relax_grasp_hints_after_realign()` widening (`[104, 120] → [98, 122] mm` on seeds `300, 307`) are transparently disclosed across Abstract (p. 2), Fig. 6 callout/caption (p. 31), Sec. 6.3 (p. 32), Sec. 7 (p. 34), Sec. 8 (p. 36), Table S22 (p. 26), and Brief.
+- **P0-3 (HRI wire/DOM anti-leakage & F5 persistence)**: **CLOSED** (with 1 non-blocking pre-recruitment server hardening P1 below). Live loopback HTTP walk across all `14` rounds + `4` block ratings confirms `0` leaked `scenario`, `vignette_id`, `delta_concordance`, `oracle`, `correct_action`, `S1–S3`, `v0–v5`, or `/stimuli/` strings in `/api/status`, `/api/start`, `/api/choose`, `/api/rate`, `app.js`, or `index.html`; `14/14` `/api/stimulus/<12-hex>.png` return `200 image/png`; `/stimuli/S1_v1.png`, `/stimuli/P1.png`, `/stimuli/`, `/stimuli`, `HEAD /stimuli/S1_v1.png`, and `/api/stimulus/S1_v1.png` return `404`; `app.js` `sessionStorage` helpers (`saveInitialDecision` / `loadInitialDecision` / `clearInitialDecision` / `clearAllInitialDecisions`) cleanly persist locked first-click state across mid-round F5 reloads.
+- **Round 1 P1-1 through P1-6 & P2-1 through P2-3**: **ALL CLOSED** (`Fig. 6` & `Fig. 4` polished; Brief `Fig. 3 → Fig. 4`; `Fig. 2` cited in Sec. 1.3 p. 4 and `Table 3` cited in Sec. 4.2 p. 14; 1-line stage-gated heuristic tie `30/36` acknowledged in Sec. 6.3/7/8/S22/Brief; `hri_operator_training_zh.mp4` pre-Scheme-A caveat added in `OPERATOR_TRAINING_GUIDE_ZH.md` Sec. 5 & Brief; `1360×840` viewport harmonized across Sec. 4.3, `app.js`, `styles.css`, `web/README.md`, and Brief).
+
+### 3. New / Residual Non-Blocking Findings (`P1: 1, P2: 4`)
+- **P1-1 (New — Pre-Recruitment Server Hardening; Non-Blocking for Advisor Review)**: In `paper/revision_20261126/study/server.py:83-85`, `Handler._handle_get_or_head()` checks raw `self.path.split("?", 1)[0]` before `SimpleHTTPRequestHandler.translate_path()` decodes percent-encoding and normalizes dot segments. Live loopback testing verified that crafted paths `GET /%73timuli/S1_v1.png`, `GET /%73timuli/manifest.json`, `GET /./stimuli/S1_v1.png`, and `GET /stimuli%2fS1_v1.png` return **`HTTP 200`**. Passive wire/DOM traffic leaks nothing (`0` leaks), so this does not block advisor review of the v5 PDFs, but before IRB recruitment begins, normalize with `posixpath.normpath(urllib.parse.unquote(path))` before checking `/stimuli` (and add encoded/dot-segment 404 regression cases in `test_hri_study.py`).
+- **P2-1 (New — Minor Brief Drift)**: `ADVISOR_REVIEW_BRIEF_v5_20261128.md:17` cites `核心 65/65 OK` from before `380c38e` added `tests/test_audit_v5_package.py`; core suite now runs **`66`** tests (`66` OK, `5` dependency-gated skipped in stdlib env; `25/25` HRI tests OK).
+- **P2-2 (Residual R1 P2-4)**: Abstract is ~435 words following P0-1/P0-2 disclosures (trim to journal target length before final Springer *Virtual Reality* submission once Sec. 4 data are inserted), and `Fig. 3` embedded UI text remains small at A4 print width.
+- **P2-3 (Residual R1 P2-5)**: Supplement p. 1 retains `Author Names Pending` / `Affiliations to be completed` (expected pending final metadata completion).
+- **P2-4 (Residual R1 P2-6)**: Keep untracked local workspace items (`.playwright-mcp/`, `codex-session-*.md`, `paper/revision_20261126/study/selftest_logs/`) excluded from submission archives.

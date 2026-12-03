@@ -1,0 +1,315 @@
+{
+  "ok": true,
+  "mode": "compile",
+  "tool": "compile_instruction",
+  "result": {
+    "tool": "compile_instruction",
+    "schema_version": 1,
+    "created_utc": "2026-12-01T17:42:13+00:00",
+    "input": {
+      "utterance": "The tube is wet and slippery and the first two grasps failed. Grip the barrel firmly near 0.11 m, lift slowly, and keep clear of the divider while carrying it across.",
+      "click_grasp_height_m": 0.11
+    },
+    "backend": {
+      "base_url": "http://100.64.0.64:8001/v1",
+      "model": "qwen38",
+      "seed": 811,
+      "timeout_sec": 120.0,
+      "api_key_source": "/tmp/webar_agent_spike/qwen38.key",
+      "api_key_included": false
+    },
+    "raw_structured_output": {
+      "interpreted_conditions": "Wet/slippery tube, prior grasp failures, slow lift, divider clearance.",
+      "stage_hints": [
+        {
+          "target_stage": "grasp",
+          "prior_center_updates": [
+            {
+              "param": "grasp_height",
+              "value": 0.11
+            },
+            {
+              "param": "grip_width",
+              "value": 0.014
+            }
+          ],
+          "hard_bounds": [
+            {
+              "param": "grasp_height",
+              "low": 0.096,
+              "high": 0.124
+            },
+            {
+              "param": "grip_width",
+              "low": 0.012,
+              "high": 0.018
+            }
+          ],
+          "confidence": 0.95,
+          "transfer_scope": "task_specific"
+        },
+        {
+          "target_stage": "lift",
+          "prior_center_updates": [
+            {
+              "param": "lift_speed",
+              "value": 0.08
+            }
+          ],
+          "hard_bounds": [
+            {
+              "param": "lift_speed",
+              "low": 0.05,
+              "high": 0.12
+            }
+          ],
+          "confidence": 0.9,
+          "transfer_scope": "task_specific"
+        },
+        {
+          "target_stage": "transport",
+          "prior_center_updates": [
+            {
+              "param": "pre_place_height",
+              "value": 0.2
+            }
+          ],
+          "hard_bounds": [
+            {
+              "param": "pre_place_height",
+              "low": 0.18,
+              "high": 0.22
+            }
+          ],
+          "confidence": 0.85,
+          "transfer_scope": "task_specific"
+        }
+      ],
+      "wm_stage_trust": {
+        "grasp": 0.25,
+        "lift": 0.25,
+        "transport": 0.85,
+        "insert": 0.95
+      },
+      "rationale": "Wet tube requires tight grip and slow lift; divider requires high clearance."
+    },
+    "assistant_content_raw": "{\n  \"interpreted_conditions\": \"Wet/slippery tube, prior grasp failures, slow lift, divider clearance.\",\n  \"stage_hints\": [\n    {\n      \"target_stage\": \"grasp\",\n      \"prior_center_updates\": [\n        {\n          \"param\": \"grasp_height\",\n          \"value\": 0.11\n        },\n        {\n          \"param\": \"grip_width\",\n          \"value\": 0.014\n        }\n      ],\n      \"hard_bounds\": [\n        {\n          \"param\": \"grasp_height\",\n          \"low\": 0.096,\n          \"high\": 0.124\n        },\n        {\n          \"param\": \"grip_width\",\n          \"low\": 0.012,\n          \"high\": 0.018\n        }\n      ],\n      \"confidence\": 0.95,\n      \"transfer_scope\": \"task_specific\"\n    },\n    {\n      \"target_stage\": \"lift\",\n      \"prior_center_updates\": [\n        {\n          \"param\": \"lift_speed\",\n          \"value\": 0.08\n        }\n      ],\n      \"hard_bounds\": [\n        {\n          \"param\": \"lift_speed\",\n          \"low\": 0.05,\n          \"high\": 0.12\n        }\n      ],\n      \"confidence\": 0.9,\n      \"transfer_scope\": \"task_specific\"\n    },\n    {\n      \"target_stage\": \"transport\",\n      \"prior_center_updates\": [\n        {\n          \"param\": \"pre_place_height\",\n          \"value\": 0.2\n        }\n      ],\n      \"hard_bounds\": [\n        {\n          \"param\": \"pre_place_height\",\n          \"low\": 0.18,\n          \"high\": 0.22\n        }\n      ],\n      \"confidence\": 0.85,\n      \"transfer_scope\": \"task_specific\"\n    }\n  ],\n  \"wm_stage_trust\": {\n    \"grasp\": 0.25,\n    \"lift\": 0.25,\n    \"transport\": 0.85,\n    \"insert\": 0.95\n  },\n  \"rationale\": \"Wet tube requires tight grip and slow lift; divider requires high clearance.\"\n}",
+    "request": {
+      "url": "http://100.64.0.64:8001/v1/chat/completions",
+      "model": "qwen38",
+      "seed": 812,
+      "temperature": 0.0,
+      "max_tokens": 2048,
+      "finish_reason": "stop"
+    },
+    "http_attempts": [
+      {
+        "url": "http://100.64.0.64:8001/v1/chat/completions",
+        "model": "qwen38",
+        "seed": 812,
+        "http_status": 200,
+        "elapsed_ms": 12808.7,
+        "finish_reason": "stop",
+        "usage": {
+          "completion_tokens": 559,
+          "prompt_tokens": 1101,
+          "total_tokens": 1660,
+          "prompt_tokens_details": {
+            "cached_tokens": 1097
+          }
+        }
+      }
+    ],
+    "parsed_hints": [
+      {
+        "hint_id": "semlang_grasp_0",
+        "hint_kind": "grasp_point_marker",
+        "target_stage": "grasp",
+        "target_params": [
+          "grasp_height",
+          "grip_width"
+        ],
+        "prior_center": {
+          "grasp_height": 0.11,
+          "grip_width": 0.014
+        },
+        "prior_std": {
+          "grasp_height": 0.0098,
+          "grip_width": 0.0021
+        },
+        "hard_bounds": {
+          "grasp_height": [
+            0.096,
+            0.124
+          ],
+          "grip_width": [
+            0.012,
+            0.018
+          ]
+        },
+        "confidence": 0.95,
+        "transfer_scope": "task_specific",
+        "source_utterance": "The tube is wet and slippery and the first two grasps failed. Grip the barrel firmly near 0.11 m, lift slowly, and keep clear of the divider while carrying it across."
+      },
+      {
+        "hint_id": "semlang_lift_1",
+        "hint_kind": "speed_caution_tag",
+        "target_stage": "lift",
+        "target_params": [
+          "lift_speed"
+        ],
+        "prior_center": {
+          "lift_speed": 0.08
+        },
+        "prior_std": {
+          "lift_speed": 0.0245
+        },
+        "hard_bounds": {
+          "lift_speed": [
+            0.05,
+            0.12
+          ]
+        },
+        "confidence": 0.9,
+        "transfer_scope": "task_specific",
+        "source_utterance": "The tube is wet and slippery and the first two grasps failed. Grip the barrel firmly near 0.11 m, lift slowly, and keep clear of the divider while carrying it across."
+      },
+      {
+        "hint_id": "semlang_transport_2",
+        "hint_kind": "avoid_volume_box",
+        "target_stage": "transport",
+        "target_params": [
+          "pre_place_height"
+        ],
+        "prior_center": {
+          "pre_place_height": 0.2
+        },
+        "prior_std": {
+          "pre_place_height": 0.014
+        },
+        "hard_bounds": {
+          "pre_place_height": [
+            0.18,
+            0.22
+          ]
+        },
+        "confidence": 0.85,
+        "transfer_scope": "task_specific",
+        "source_utterance": "The tube is wet and slippery and the first two grasps failed. Grip the barrel firmly near 0.11 m, lift slowly, and keep clear of the divider while carrying it across."
+      }
+    ],
+    "trust_map": {
+      "grasp": 0.25,
+      "lift": 0.25,
+      "transport": 0.85,
+      "insert": 0.95
+    },
+    "fallback_status": {
+      "used_fallback": false,
+      "downgraded": false,
+      "fallback_reason": "",
+      "api_error_count": 0,
+      "fallback_count": 0,
+      "call_succeeded": true
+    },
+    "tokens": {
+      "prompt_tokens": 1101,
+      "completion_tokens": 559,
+      "total_tokens": 1660
+    },
+    "latency": {
+      "wall_ms": 12809.26,
+      "client_per_call": [
+        {
+          "schema": "semlang_compile",
+          "elapsed_ms": 12809.08,
+          "prompt_tokens": 1101,
+          "completion_tokens": 559,
+          "_used_fallback": false,
+          "_downgraded": false
+        }
+      ]
+    },
+    "client_stats": {
+      "model": "qwen38",
+      "calls": 1,
+      "fallback_count": 0,
+      "api_error_count": 0,
+      "downgrade_count": 0,
+      "prompt_tokens": 1101,
+      "completion_tokens": 559,
+      "per_decision": [
+        {
+          "schema": "semlang_compile",
+          "elapsed_ms": 12809.08,
+          "prompt_tokens": 1101,
+          "completion_tokens": 559,
+          "_used_fallback": false,
+          "_downgraded": false
+        }
+      ]
+    },
+    "normalized_result": {
+      "interpreted_conditions": "Wet/slippery tube, prior grasp failures, slow lift, divider clearance.",
+      "normalized_hints": [
+        {
+          "target_stage": "grasp",
+          "prior_center": {
+            "grasp_height": 0.11,
+            "grip_width": 0.014
+          },
+          "hard_bounds": {
+            "grasp_height": [
+              0.096,
+              0.124
+            ],
+            "grip_width": [
+              0.012,
+              0.018
+            ]
+          },
+          "confidence": 0.95,
+          "transfer_scope": "task_specific"
+        },
+        {
+          "target_stage": "lift",
+          "prior_center": {
+            "lift_speed": 0.08
+          },
+          "hard_bounds": {
+            "lift_speed": [
+              0.05,
+              0.12
+            ]
+          },
+          "confidence": 0.9,
+          "transfer_scope": "task_specific"
+        },
+        {
+          "target_stage": "transport",
+          "prior_center": {
+            "pre_place_height": 0.2
+          },
+          "hard_bounds": {
+            "pre_place_height": [
+              0.18,
+              0.22
+            ]
+          },
+          "confidence": 0.85,
+          "transfer_scope": "task_specific"
+        }
+      ],
+      "wm_stage_trust": {
+        "grasp": 0.25,
+        "lift": 0.25,
+        "transport": 0.85,
+        "insert": 0.95
+      },
+      "rationale": "Wet tube requires tight grip and slow lift; divider requires high clearance.",
+      "_used_fallback": false,
+      "_downgraded": false
+    }
+  },
+  "wall_ms": 12865.06
+}

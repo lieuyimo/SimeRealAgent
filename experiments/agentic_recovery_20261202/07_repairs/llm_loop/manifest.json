@@ -1,0 +1,2946 @@
+{
+  "prototype": true,
+  "live_mujoco": true,
+  "llm_in_the_loop": true,
+  "note": "One live 12-attempt REALIGN episode per seed for the LLM loop. Qwen diagnoses and chooses a tool; deterministic code applies it. No statistical claim. Baseline and deterministic A are reused artifacts.",
+  "generated_utc": "2026-12-02T00:21:13Z",
+  "versions": {
+    "python": "3.15.2",
+    "platform": "Linux-7.3.3-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "mujoco": "3.3.0",
+    "numpy": "2.5.5",
+    "repo_git_commit": "e5fcb38c616c2a36a25aefa90aa49c3b0dfd0a67",
+    "note": "version block is the local analysis host; run_environment is the remote live-run host"
+  },
+  "run_host": "YiLoong15Pro",
+  "run_environment": {
+    "python": "3.12.15",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "mujoco": "3.3.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  },
+  "llm": {
+    "model": "qwen38",
+    "base_url": "http://100.64.0.64:8001/v1",
+    "key_path": "/home/yimo/.config/webar-bbo/qwen38.key",
+    "key_contents_recorded": false,
+    "system_prompt": "You are the execution-repair diagnostician for a robot tube-transfer task.\nA REALIGN recovery has already been applied to the grasp frame. You receive only the\nlast failed attempt, selected physical telemetry, the failed parameters, the realign\nanchor, the remaining attempts, the active search bounds, and the best-known successful\nparameters if one exists. You do not receive hidden fault labels or oracle outcomes.\n\nChoose exactly one deterministic repair tool from the menu:\n- repair_insert: slower axial insertion and a lower release point. Use for insert-stage\n  failures with drop/bounce, high insertion speed, or release/seating problems.\n- repair_transport: raise the pre-place clearance lower bound. Use for transport-stage\n  barrier or clearance failures.\n- repair_lift: tighter grip and slower lift. Use for lift slip, shear, or excessive lift speed.\n- repair_grasp: narrower grasp window around the REALIGN anchor. Use for post-recovery\n  grasp or approach failures.\n- restore_best: revert to the best-known successful parameter set.\n- stop: terminate early only if no listed repair can plausibly help.\n\nPrefer the tool that matches the observed stage and physical cues. Do not invent\nmeasurements. Return strict JSON only with keys diagnosis, tool, rationale.",
+    "system_prompt_sha256": "7deb56fed8684b829413dee7170334b2dfe213964bc7dc1faf64c6966a31637d",
+    "schema_sha256": "c93fce2214abdfa641c8291101bedc87c4d8965085bc3d5035712b31b23ceca1",
+    "tools": {
+      "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+      "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+      "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+      "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+      "restore_best": "revert to a bounded box around the best-known successful parameters",
+      "stop": "terminate the episode early; choose only if no repair can plausibly help"
+    }
+  },
+  "data": {
+    "heldout_physical_pairs": "/home/yimo/Proj/My/VR-webAR/experiments/recovery_action_selection/revision_20261130_observation_matched/heldout/physical_pairs.jsonl",
+    "heldout_physical_pairs_sha256": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+    "stage_world_model": "/home/yimo/Proj/My/VR-webAR/experiments/stage_ii_virtual_space/models/stage_wm_portable.json",
+    "stage_world_model_sha256": "c4efb5e9afd7a0a2ac608820e809829a95dae81864c67706b7f1ce400432df4a"
+  },
+  "sources_sha256": {
+    "paper/revision_20261126/tools/eval_recovery_v2_overlapping.py": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666",
+    "scripts/eval_observation_matched_recovery.py": "1671373da5e6c6c7619e854816c1b45818d2794651dba66cafde3948ebae58a3",
+    "scripts/eval_recovery_evidence_hybrid.py": "4bea0c95feed04fa35776c7006861b069135236046950a2fd427ad0d87319741",
+    "scripts/eval_recovery_prompt_evidence.py": "3a551d0a11117ceb325d03a949c021e22fa7bc21e55cbbae9a70be7fc0e8cd15",
+    "scripts/eval_recovery_registration_check.py": "f86327dbad8b6d1119661226e53b5630ed1f02a7a07818afd5e9b70e431004c4",
+    "src/webar_bbo/autobio_evaluator.py": "7a75b64cfcc3885bbc40c6175dbeac244812395960e0c0d6149335ebe2ffdeab",
+    "src/webar_bbo/diagnostic_agent.py": "947e33c353182ca710b52f0f3c290214b5adc6823e2c1b58876e5a431df13517",
+    "src/webar_bbo/gp_bo.py": "46b2cded8a730ad945a5b412535a32977e15e483b5c2873a62263d2af22606f0",
+    "src/webar_bbo/protocol.py": "b3e3601e8f709a00d59cf8de5751f0db4889da97acabf828a543c9ad3e768ef1",
+    "src/webar_bbo/spatial_guidance.py": "2e93c57a65820c1466415917de0ec9a24decda9d3ec204510d98b659bf9b714a",
+    "src/webar_bbo/stage_iii_agent.py": "804dec65e38e031e28934f6e508ab768701c54a510739e1db5d6eb4d92f42f4e",
+    "/tmp/webar_repair/repair_action.py": "f8b295c3f769f955e0d151db025b23573ad4dc9a0e2567c6b91440e2538194d2",
+    "/tmp/webar_repair/llm_loop/llm_repair_action.py": "7d519dfa3c3aec3a59d967895c842ba668711ebabd979c3a34546a29927ca7d8",
+    "/tmp/webar_repair/llm_loop/compare_llm.py": "6994af8b731d88caa1d3beaaa7fcbb83220254c753007aa000a24fd86fe4e89c"
+  },
+  "artifacts": {
+    "REPORT_llm_loop.md": {
+      "sha256": "3e0106a760b53912a64d3fee21a854dc6c0fa75eed4e4bd7f55c3e205017ddf7",
+      "exists": true
+    },
+    "__pycache__/compare_llm.cpython-315.pyc": {
+      "sha256": "10b6d6fb31446f7e9327c5a56d00cdfcbd71f7a9e72e431f93094c2d1c32d63e",
+      "exists": true
+    },
+    "__pycache__/llm_repair_action.cpython-312.pyc": {
+      "sha256": "50a6672f99286a4d7581d03c0d07be0867f7603b0b85a9bc6bc836ff3e0dd759",
+      "exists": true
+    },
+    "compare_llm.py": {
+      "sha256": "6994af8b731d88caa1d3beaaa7fcbb83220254c753007aa000a24fd86fe4e89c",
+      "exists": true
+    },
+    "llm_repair_424.json": {
+      "sha256": "fb231bf09ea3a7807d8c71abcc6e05c9ccd318ba378c70d1c735ac50fb212304",
+      "exists": true
+    },
+    "llm_repair_463.json": {
+      "sha256": "756d98f9b1c7503786852a2e10d3688e7923104c185360a71fb33fb9215b74cf",
+      "exists": true
+    },
+    "llm_repair_action.py": {
+      "sha256": "7d519dfa3c3aec3a59d967895c842ba668711ebabd979c3a34546a29927ca7d8",
+      "exists": true
+    },
+    "raw/llm_repair_424.outcome.json": {
+      "sha256": "fb231bf09ea3a7807d8c71abcc6e05c9ccd318ba378c70d1c735ac50fb212304",
+      "exists": true
+    },
+    "raw/llm_repair_463.outcome.json": {
+      "sha256": "756d98f9b1c7503786852a2e10d3688e7923104c185360a71fb33fb9215b74cf",
+      "exists": true
+    },
+    "summary_llm_loop.json": {
+      "sha256": "a60c1051e4cfe6fc8eff14ad7e736e8b09c6b22ff4dd8834d54a849db71050c7",
+      "exists": true
+    }
+  },
+  "reference_runs": {
+    "baseline_424": "/tmp/webar_repair/baseline_424.json",
+    "baseline_424_sha256": "0b52471e6c3d80ca0ed545833e2360e88faf101645761311d4b7d09acdf935dc",
+    "deterministic_A_424": "/tmp/webar_repair/repair_424.json",
+    "deterministic_A_424_sha256": "63d74dc89f3725fcace7851d6fa12d10ea2978855dde82b92e4f9d64ae6845f1",
+    "baseline_463": "/tmp/webar_repair/baseline_463.json",
+    "baseline_463_sha256": "5aa0004031484eaffffecaf936021adf5db60bccd97638b6dd9133f74bc2785b",
+    "deterministic_A_463": "/tmp/webar_repair/repair_463.json",
+    "deterministic_A_463_sha256": "819f2f865d3cc2d806914755e0c593c88c46d7d70e1ffaca6d0b3b060abae661"
+  },
+  "summary": [
+    {
+      "seed": 424,
+      "run": "baseline",
+      "file": "/tmp/webar_repair/baseline_424.json",
+      "host": null,
+      "completed": false,
+      "body": false,
+      "first_success": null,
+      "first_body_success": null,
+      "attempts_used": 12,
+      "n_trials": 12,
+      "n_success": 0,
+      "n_body_success": 0,
+      "failed_stages": {
+        "grasp": 2,
+        "insert": 10
+      },
+      "terminated_early": false,
+      "wall_sec": 82.78
+    },
+    {
+      "seed": 424,
+      "run": "deterministic_A",
+      "file": "/tmp/webar_repair/repair_424.json",
+      "host": "YiLoong15Pro",
+      "completed": true,
+      "body": true,
+      "first_success": 6,
+      "first_body_success": 8,
+      "attempts_used": 6,
+      "n_trials": 12,
+      "n_success": 5,
+      "n_body_success": 1,
+      "failed_stages": {
+        "grasp": 2,
+        "insert": 5
+      },
+      "terminated_early": false,
+      "wall_sec": 91.14
+    },
+    {
+      "seed": 424,
+      "run": "llm",
+      "file": "/tmp/webar_repair/llm_loop/llm_repair_424.json",
+      "host": "YiLoong15Pro",
+      "completed": true,
+      "body": true,
+      "first_success": 6,
+      "first_body_success": 8,
+      "attempts_used": 6,
+      "n_trials": 12,
+      "n_success": 5,
+      "n_body_success": 1,
+      "failed_stages": {
+        "grasp": 2,
+        "insert": 5
+      },
+      "terminated_early": false,
+      "wall_sec": 116.99,
+      "trace_diff_count": 0,
+      "trace_identical_to_deterministic_A": true,
+      "trace_diffs": [],
+      "tool_sequence": [
+        "repair_insert",
+        "repair_insert",
+        "repair_insert",
+        "repair_insert",
+        "repair_insert"
+      ],
+      "n_decisions": 5,
+      "llm_calls": 5,
+      "prompt_tokens": 8280,
+      "completion_tokens": 1091,
+      "api_error_count": 1,
+      "client_fallback_count": 1,
+      "fallback_count_invalid_or_api": 1,
+      "fallback_breakdown": {
+        "api_or_json_error": 1
+      },
+      "decisions_matching_deterministic_A": 5,
+      "insert_failures": 5,
+      "insert_decisions_using_repair_insert": 5,
+      "sum_trace_latency_ms": 31205.0,
+      "mean_trace_latency_ms": 6241.0,
+      "decisions": [
+        {
+          "trial_index": 3,
+          "attempts_remaining": 9,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=90.676N,lift_rise=210.206mm",
+            "INSERT_DROP_BOUNCE:0.322mps"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": true,
+            "trans_end_slip_mm": 5.149,
+            "trans_horiz_err_mm": 3.371,
+            "max_drop_vz": 0.322,
+            "max_ins_vz": 0.23
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with a drop/bounce velocity of 0.322 m/s, which is high. The telemetry shows significant slip (103 mm) and sag during insertion, indicating the tube was not seated properly or was released too quickl",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "bd96e564291c8c46afb9ea81f66a208dbff4ae8ed8512e99ba93a270f2af4ecf",
+          "state": {
+            "trial_index": 3,
+            "attempts_remaining": 9,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=90.676N,lift_rise=210.206mm",
+              "INSERT_DROP_BOUNCE:0.322mps"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.009,
+                "app_disp_mm": 0.68,
+                "app_tilt_deg": 0.006,
+                "lift_rise_mm": 210.206,
+                "lift_tilt_deg": 1.8,
+                "max_lift_vz": 0.162,
+                "lift_in_hand_slip_mm": 2.893,
+                "trans_horiz_err_mm": 3.371,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 1.842,
+                "trans_end_slip_mm": 5.149,
+                "trans_end_z_sag_mm": -3.977,
+                "final_horiz_err_mm": 1.085,
+                "final_z_dev_mm": 0.677,
+                "final_tilt_deg": 0.037,
+                "max_ins_vz": 0.23,
+                "max_drop_vz": 0.322,
+                "realized_contact_mode": "mixed"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 223,
+                  "peak_gripper_normal_N": 110.863,
+                  "peak_gripper_tangent_N": 11.396,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.119,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 124,
+                  "peak_gripper_normal_N": 90.676,
+                  "peak_gripper_tangent_N": 37.111,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.887,
+                  "max_slip_mm": 5.116,
+                  "max_z_sag_mm": 0.0
+                },
+                "transport": {
+                  "samples": 153,
+                  "peak_gripper_normal_N": 90.5,
+                  "peak_gripper_tangent_N": 38.568,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.97,
+                  "max_slip_mm": 5.462,
+                  "max_z_sag_mm": 0.0
+                },
+                "insert": {
+                  "samples": 191,
+                  "peak_gripper_normal_N": 95.611,
+                  "peak_gripper_tangent_N": 32.226,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 2.707,
+                  "max_slip_mm": 103.071,
+                  "max_z_sag_mm": 103.069
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "mixed",
+                "pad_body_hits": 1502,
+                "pad_cap_hits": 7696,
+                "pad_body_peak_N": 4.426,
+                "pad_cap_peak_N": 3.38,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.108841,
+              "approach_offset": 0.082458,
+              "grip_width": 0.017483,
+              "lift_speed": 0.052744,
+              "pre_place_height": 0.207733,
+              "insert_speed": 0.148328,
+              "release_height": 0.003293
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.35,
+            "active_bounds": {
+              "grasp_height": [
+                0.10635,
+                0.11035
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.45
+              ],
+              "release_height": [
+                0.002,
+                0.05
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": []
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a drop/bounce velocity of 0.322 m/s, which is high. The telemetry shows significant slip (103 mm) and sag during insertion, indicating the tube was not seated properly or was released too quickl",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 3752.4,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 3752.36,
+            "prompt_tokens": 1573,
+            "completion_tokens": 120,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a drop/bounce velocity of 0.322 m/s, which is high. The telemetry shows significant slip (103 mm) and sag during insertion, indicating the tube was not seated properly or was released too quickl",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 4,
+          "attempts_remaining": 8,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=90.675N,lift_rise=210.735mm"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": false,
+            "trans_end_slip_mm": 4.6,
+            "trans_horiz_err_mm": 4.338,
+            "max_drop_vz": 0.225,
+            "max_ins_vz": 0.491
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with high final tilt (88.9 deg) and significant slip (65.9 mm), indicating the tube was not properly seated or released too early/roughly. The previous attempt used repair_insert, but the parameters ",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "68c1f4ab268d4f36ba9935e9c3943be1fc60fd9efd7a7617558c9cd882ca79be",
+          "state": {
+            "trial_index": 4,
+            "attempts_remaining": 8,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=90.675N,lift_rise=210.735mm"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.008,
+                "app_disp_mm": 0.681,
+                "app_tilt_deg": 0.002,
+                "lift_rise_mm": 210.735,
+                "lift_tilt_deg": 1.829,
+                "max_lift_vz": 0.173,
+                "lift_in_hand_slip_mm": 1.556,
+                "trans_horiz_err_mm": 4.338,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 2.337,
+                "trans_end_slip_mm": 4.6,
+                "trans_end_z_sag_mm": -1.236,
+                "final_horiz_err_mm": 54.629,
+                "final_z_dev_mm": 67.17,
+                "final_tilt_deg": 88.926,
+                "max_ins_vz": 0.491,
+                "max_drop_vz": 0.225,
+                "realized_contact_mode": "mixed"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 217,
+                  "peak_gripper_normal_N": 103.475,
+                  "peak_gripper_tangent_N": 33.349,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.173,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 120,
+                  "peak_gripper_normal_N": 90.675,
+                  "peak_gripper_tangent_N": 38.578,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 2.033,
+                  "max_slip_mm": 4.153,
+                  "max_z_sag_mm": 0.0
+                },
+                "transport": {
+                  "samples": 144,
+                  "peak_gripper_normal_N": 91.277,
+                  "peak_gripper_tangent_N": 22.038,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 2.364,
+                  "max_slip_mm": 5.041,
+                  "max_z_sag_mm": 0.0
+                },
+                "insert": {
+                  "samples": 204,
+                  "peak_gripper_normal_N": 134.353,
+                  "peak_gripper_tangent_N": 52.52,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 100.592,
+                  "max_slip_mm": 65.912,
+                  "max_z_sag_mm": 36.247
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "mixed",
+                "pad_body_hits": 1552,
+                "pad_cap_hits": 7047,
+                "pad_body_peak_N": 4.311,
+                "pad_cap_peak_N": 3.577,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.108278,
+              "approach_offset": 0.062903,
+              "grip_width": 0.01334,
+              "lift_speed": 0.062806,
+              "pre_place_height": 0.209598,
+              "insert_speed": 0.105219,
+              "release_height": 0.002875
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.35,
+            "active_bounds": {
+              "grasp_height": [
+                0.10635,
+                0.11035
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with high final tilt (88.9 deg) and significant slip (65.9 mm), indicating the tube was not properly seated or released too early/roughly. The previous attempt used repair_insert, but the parameters ",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 4401.5,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 4401.46,
+            "prompt_tokens": 1587,
+            "completion_tokens": 164,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with high final tilt (88.9 deg) and significant slip (65.9 mm), indicating the tube was not properly seated or released too early/roughly. The previous attempt used repair_insert, but the parameters ",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 5,
+          "attempts_remaining": 7,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=90.91N,lift_rise=183.281mm",
+            "INSERT_DROP_BOUNCE:0.309mps"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": true,
+            "trans_end_slip_mm": 4.76,
+            "trans_horiz_err_mm": 3.018,
+            "max_drop_vz": 0.309,
+            "max_ins_vz": 0.164
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.309 m/s) and high slip (102.9 mm), indicating the tube was not seated properly or was released too early/fast. Although repair_insert was used in previous trials, th",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "34dbd4c0243e9dad9eed5e31ccf888664a728873f87304ca5ff2106cc584208b",
+          "state": {
+            "trial_index": 5,
+            "attempts_remaining": 7,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=90.91N,lift_rise=183.281mm",
+              "INSERT_DROP_BOUNCE:0.309mps"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.01,
+                "app_disp_mm": 0.68,
+                "app_tilt_deg": 0.004,
+                "lift_rise_mm": 183.281,
+                "lift_tilt_deg": 1.631,
+                "max_lift_vz": 0.169,
+                "lift_in_hand_slip_mm": 3.188,
+                "trans_horiz_err_mm": 3.018,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 1.47,
+                "trans_end_slip_mm": 4.76,
+                "trans_end_z_sag_mm": -3.881,
+                "final_horiz_err_mm": 0.65,
+                "final_z_dev_mm": 0.615,
+                "final_tilt_deg": 0.435,
+                "max_ins_vz": 0.164,
+                "max_drop_vz": 0.309,
+                "realized_contact_mode": "mixed"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 225,
+                  "peak_gripper_normal_N": 102.327,
+                  "peak_gripper_tangent_N": 7.014,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.339,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 110,
+                  "peak_gripper_normal_N": 90.91,
+                  "peak_gripper_tangent_N": 37.653,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.782,
+                  "max_slip_mm": 5.118,
+                  "max_z_sag_mm": 0.0
+                },
+                "transport": {
+                  "samples": 144,
+                  "peak_gripper_normal_N": 90.701,
+                  "peak_gripper_tangent_N": 23.966,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.691,
+                  "max_slip_mm": 4.91,
+                  "max_z_sag_mm": 0.0
+                },
+                "insert": {
+                  "samples": 212,
+                  "peak_gripper_normal_N": 93.033,
+                  "peak_gripper_tangent_N": 49.062,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 2.551,
+                  "max_slip_mm": 102.909,
+                  "max_z_sag_mm": 102.906
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "mixed",
+                "pad_body_hits": 1334,
+                "pad_cap_hits": 7185,
+                "pad_body_peak_N": 4.543,
+                "pad_cap_peak_N": 3.282,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.109028,
+              "approach_offset": 0.090037,
+              "grip_width": 0.019806,
+              "lift_speed": 0.064607,
+              "pre_place_height": 0.18051,
+              "insert_speed": 0.063275,
+              "release_height": 0.002838
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.35,
+            "active_bounds": {
+              "grasp_height": [
+                0.10635,
+                0.11035
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 4,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.309 m/s) and high slip (102.9 mm), indicating the tube was not seated properly or was released too early/fast. Although repair_insert was used in previous trials, th",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 4026.84,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 4026.79,
+            "prompt_tokens": 1612,
+            "completion_tokens": 147,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.309 m/s) and high slip (102.9 mm), indicating the tube was not seated properly or was released too early/fast. Although repair_insert was used in previous trials, th",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 7,
+          "attempts_remaining": 5,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=58.487N,lift_rise=182.388mm",
+            "INSERT_DROP_BOUNCE:0.376mps"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": false,
+            "drop_bounce": true,
+            "trans_end_slip_mm": 2.5,
+            "trans_horiz_err_mm": 2.172,
+            "max_drop_vz": 0.376,
+            "max_ins_vz": 0.154
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with a significant drop/bounce velocity (0.376 m/s) and high tangential forces (36.957 N) indicating a seating or release issue. Although repair_insert was used in previous trials, the current parame",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "d31ca3d391297bbc40388ae7589e5202fb14ea95dc53d1d2ddad629de1c60824",
+          "state": {
+            "trial_index": 7,
+            "attempts_remaining": 5,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=58.487N,lift_rise=182.388mm",
+              "INSERT_DROP_BOUNCE:0.376mps"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.009,
+                "app_disp_mm": 0.681,
+                "app_tilt_deg": 0.005,
+                "lift_rise_mm": 182.388,
+                "lift_tilt_deg": 0.156,
+                "max_lift_vz": 0.165,
+                "lift_in_hand_slip_mm": 1.319,
+                "trans_horiz_err_mm": 2.172,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 0.303,
+                "trans_end_slip_mm": 2.5,
+                "trans_end_z_sag_mm": 0.655,
+                "final_horiz_err_mm": 0.554,
+                "final_z_dev_mm": 0.676,
+                "final_tilt_deg": 0.009,
+                "max_ins_vz": 0.154,
+                "max_drop_vz": 0.376,
+                "realized_contact_mode": "cap"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 219,
+                  "peak_gripper_normal_N": 56.168,
+                  "peak_gripper_tangent_N": 1.226,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.035,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 119,
+                  "peak_gripper_normal_N": 58.487,
+                  "peak_gripper_tangent_N": 4.564,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.852,
+                  "max_slip_mm": 1.559,
+                  "max_z_sag_mm": 0.468
+                },
+                "transport": {
+                  "samples": 154,
+                  "peak_gripper_normal_N": 58.963,
+                  "peak_gripper_tangent_N": 8.787,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.314,
+                  "max_slip_mm": 3.151,
+                  "max_z_sag_mm": 0.655
+                },
+                "insert": {
+                  "samples": 215,
+                  "peak_gripper_normal_N": 60.142,
+                  "peak_gripper_tangent_N": 36.957,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.894,
+                  "max_slip_mm": 109.854,
+                  "max_z_sag_mm": 109.853
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "cap",
+                "pad_body_hits": 0,
+                "pad_cap_hits": 10593,
+                "pad_body_peak_N": 0.0,
+                "pad_cap_peak_N": 2.031,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.11035,
+              "approach_offset": 0.070803,
+              "grip_width": 0.028461,
+              "lift_speed": 0.05,
+              "pre_place_height": 0.184127,
+              "insert_speed": 0.055535,
+              "release_height": 0.01
+            },
+            "best_known_success_params": {
+              "trial": 6,
+              "params": {
+                "grasp_height": 0.110294,
+                "approach_offset": 0.075841,
+                "grip_width": 0.027569,
+                "lift_speed": 0.064933,
+                "pre_place_height": 0.178817,
+                "insert_speed": 0.058646,
+                "release_height": 0.007118
+              },
+              "objective_score": 0.556192
+            },
+            "realign_anchor_mm": 108.35,
+            "active_bounds": {
+              "grasp_height": [
+                0.10635,
+                0.11035
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 4,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 5,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce velocity (0.376 m/s) and high tangential forces (36.957 N) indicating a seating or release issue. Although repair_insert was used in previous trials, the current parame",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 5870.6,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 5870.55,
+            "prompt_tokens": 1751,
+            "completion_tokens": 148,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce velocity (0.376 m/s) and high tangential forces (36.957 N) indicating a seating or release issue. Although repair_insert was used in previous trials, the current parame",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 9,
+          "attempts_remaining": 3,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=58.798N,lift_rise=176.978mm"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": false,
+            "drop_bounce": false,
+            "trans_end_slip_mm": 3.699,
+            "trans_horiz_err_mm": 3.347,
+            "max_drop_vz": 0.027,
+            "max_ins_vz": 0.119
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "DETERMINISTIC_FALLBACK",
+          "rationale": "deterministic policy A fallback: JSONDecodeError(finish_reason=length): Unterminated string starting at: line 1 column 80 (char 79)",
+          "fallback": true,
+          "fallback_kind": "api_or_json_error",
+          "fallback_reason": "JSONDecodeError(finish_reason=length): Unterminated string starting at: line 1 column 80 (char 79)",
+          "state_sha256": "c927d02b3a05f8ef92e093b24b0bada40ed2f6a6c55fe6279e99c46a1a841107",
+          "state": {
+            "trial_index": 9,
+            "attempts_remaining": 3,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=58.798N,lift_rise=176.978mm"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.009,
+                "app_disp_mm": 0.681,
+                "app_tilt_deg": 0.001,
+                "lift_rise_mm": 176.978,
+                "lift_tilt_deg": 0.11,
+                "max_lift_vz": 0.215,
+                "lift_in_hand_slip_mm": 1.379,
+                "trans_horiz_err_mm": 3.347,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 0.186,
+                "trans_end_slip_mm": 3.699,
+                "trans_end_z_sag_mm": 0.752,
+                "final_horiz_err_mm": 6.554,
+                "final_z_dev_mm": 19.364,
+                "final_tilt_deg": 5.941,
+                "max_ins_vz": 0.119,
+                "max_drop_vz": 0.027,
+                "realized_contact_mode": "cap"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 220,
+                  "peak_gripper_normal_N": 55.73,
+                  "peak_gripper_tangent_N": 1.267,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.04,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 97,
+                  "peak_gripper_normal_N": 58.798,
+                  "peak_gripper_tangent_N": 5.143,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.185,
+                  "max_slip_mm": 2.489,
+                  "max_z_sag_mm": 0.53
+                },
+                "transport": {
+                  "samples": 125,
+                  "peak_gripper_normal_N": 58.773,
+                  "peak_gripper_tangent_N": 12.486,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.532,
+                  "max_slip_mm": 3.92,
+                  "max_z_sag_mm": 0.751
+                },
+                "insert": {
+                  "samples": 244,
+                  "peak_gripper_normal_N": 67.427,
+                  "peak_gripper_tangent_N": 27.44,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 6.399,
+                  "max_slip_mm": 82.917,
+                  "max_z_sag_mm": 82.636
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "cap",
+                "pad_body_hits": 0,
+                "pad_cap_hits": 8742,
+                "pad_body_peak_N": 0.0,
+                "pad_cap_peak_N": 2.133,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.11035,
+              "approach_offset": 0.074398,
+              "grip_width": 0.028488,
+              "lift_speed": 0.098982,
+              "pre_place_height": 0.178772,
+              "insert_speed": 0.02,
+              "release_height": 0.002849
+            },
+            "best_known_success_params": {
+              "trial": 6,
+              "params": {
+                "grasp_height": 0.110294,
+                "approach_offset": 0.075841,
+                "grip_width": 0.027569,
+                "lift_speed": 0.064933,
+                "pre_place_height": 0.178817,
+                "insert_speed": 0.058646,
+                "release_height": 0.007118
+              },
+              "objective_score": 0.556192
+            },
+            "realign_anchor_mm": 108.35,
+            "active_bounds": {
+              "grasp_height": [
+                0.10635,
+                0.11035
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 4,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 5,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 7,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "DETERMINISTIC_FALLBACK",
+            "tool": "repair_insert",
+            "rationale": "deterministic policy A fallback: JSONDecodeError(finish_reason=length): Unterminated string starting at: line 1 column 80 (char 79)",
+            "_used_fallback": true,
+            "_fallback_reason": "JSONDecodeError(finish_reason=length): Unterminated string starting at: line 1 column 80 (char 79)",
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 13153.89,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 13153.84,
+            "prompt_tokens": 1757,
+            "completion_tokens": 512,
+            "diagnosis": "DETERMINISTIC_FALLBACK",
+            "tool": "repair_insert",
+            "rationale": "deterministic policy A fallback: JSONDecodeError(finish_reason=length): Unterminated string starting at: line 1 column 80 (char 79)",
+            "_used_fallback": true,
+            "_fallback_reason": "JSONDecodeError(finish_reason=length): Unterminated string starting at: line 1 column 80 (char 79)",
+            "_downgraded": false
+          }
+        }
+      ]
+    },
+    {
+      "seed": 463,
+      "run": "baseline",
+      "file": "/tmp/webar_repair/baseline_463.json",
+      "host": "YiLoong15Pro",
+      "completed": false,
+      "body": false,
+      "first_success": null,
+      "first_body_success": null,
+      "attempts_used": 12,
+      "n_trials": 12,
+      "n_success": 0,
+      "n_body_success": 0,
+      "failed_stages": {
+        "grasp": 2,
+        "insert": 9,
+        "transport": 1
+      },
+      "terminated_early": false,
+      "wall_sec": 83.78
+    },
+    {
+      "seed": 463,
+      "run": "deterministic_A",
+      "file": "/tmp/webar_repair/repair_463.json",
+      "host": "YiLoong15Pro",
+      "completed": true,
+      "body": false,
+      "first_success": 10,
+      "first_body_success": null,
+      "attempts_used": 10,
+      "n_trials": 12,
+      "n_success": 3,
+      "n_body_success": 0,
+      "failed_stages": {
+        "grasp": 2,
+        "insert": 7
+      },
+      "terminated_early": false,
+      "wall_sec": 98.39
+    },
+    {
+      "seed": 463,
+      "run": "llm",
+      "file": "/tmp/webar_repair/llm_loop/llm_repair_463.json",
+      "host": "YiLoong15Pro",
+      "completed": true,
+      "body": false,
+      "first_success": 10,
+      "first_body_success": null,
+      "attempts_used": 10,
+      "n_trials": 12,
+      "n_success": 3,
+      "n_body_success": 0,
+      "failed_stages": {
+        "grasp": 2,
+        "insert": 7
+      },
+      "terminated_early": false,
+      "wall_sec": 134.53,
+      "trace_diff_count": 6,
+      "trace_identical_to_deterministic_A": false,
+      "trace_diffs": [
+        {
+          "trial": 10,
+          "field": "physical_cues",
+          "reference": [
+            "SOLID_GRASP_AND_LIFT:grip_N=93.099N,lift_rise=209.142mm",
+            "INSERT_DROP_BOUNCE:0.288mps"
+          ],
+          "candidate": [
+            "SOLID_GRASP_AND_LIFT:grip_N=93.336N,lift_rise=210.234mm",
+            "INSERT_DROP_BOUNCE:0.291mps"
+          ]
+        },
+        {
+          "trial": 10,
+          "field": "param:pre_place_height",
+          "reference": 0.21171,
+          "candidate": 0.21281
+        },
+        {
+          "trial": 11,
+          "field": "physical_cues",
+          "reference": [
+            "SOLID_GRASP_AND_LIFT:grip_N=92.859N,lift_rise=212.335mm",
+            "INSERT_DROP_BOUNCE:0.273mps"
+          ],
+          "candidate": [
+            "SOLID_GRASP_AND_LIFT:grip_N=92.859N,lift_rise=213.441mm"
+          ]
+        },
+        {
+          "trial": 11,
+          "field": "param:pre_place_height",
+          "reference": 0.21491,
+          "candidate": 0.21601
+        },
+        {
+          "trial": 12,
+          "field": "physical_cues",
+          "reference": [
+            "SOLID_GRASP_AND_LIFT:grip_N=93.099N,lift_rise=209.142mm",
+            "INSERT_DROP_BOUNCE:0.288mps"
+          ],
+          "candidate": [
+            "SOLID_GRASP_AND_LIFT:grip_N=93.336N,lift_rise=210.234mm",
+            "INSERT_DROP_BOUNCE:0.291mps"
+          ]
+        },
+        {
+          "trial": 12,
+          "field": "param:pre_place_height",
+          "reference": 0.21171,
+          "candidate": 0.21281
+        }
+      ],
+      "tool_sequence": [
+        "repair_insert",
+        "repair_insert",
+        "repair_insert",
+        "repair_insert",
+        "repair_insert",
+        "repair_insert",
+        "repair_transport"
+      ],
+      "n_decisions": 7,
+      "llm_calls": 7,
+      "prompt_tokens": 11761,
+      "completion_tokens": 1082,
+      "api_error_count": 0,
+      "client_fallback_count": 0,
+      "fallback_count_invalid_or_api": 0,
+      "fallback_breakdown": {},
+      "decisions_matching_deterministic_A": 6,
+      "insert_failures": 7,
+      "insert_decisions_using_repair_insert": 6,
+      "sum_trace_latency_ms": 42726.83,
+      "mean_trace_latency_ms": 6103.83,
+      "decisions": [
+        {
+          "trial_index": 3,
+          "attempts_remaining": 9,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=91.002N,lift_rise=199.102mm",
+            "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=359.042N,trans_slip=13.04mm,trans_herr=12.55mm"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": false,
+            "trans_end_slip_mm": 13.04,
+            "trans_horiz_err_mm": 12.55,
+            "max_drop_vz": 0.169,
+            "max_ins_vz": 0.219
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with significant slip (47.1 mm) and tilt (16.3 deg), indicating the tube was not seated correctly or was released too high/fast. The transport stage showed shear slip (13.0 mm) but no barrier contact",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "707cffc990f2b61b6c99bae41e55a226e7b5f79ebcc6c79e2f08662b2d492b72",
+          "state_hash_error": null,
+          "state": {
+            "trial_index": 3,
+            "attempts_remaining": 9,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=91.002N,lift_rise=199.102mm",
+              "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=359.042N,trans_slip=13.04mm,trans_herr=12.55mm"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "body_zone",
+                "app_z_err_mm": 0.01,
+                "app_disp_mm": 0.681,
+                "app_tilt_deg": 0.003,
+                "lift_rise_mm": 199.102,
+                "lift_tilt_deg": 1.558,
+                "max_lift_vz": 0.292,
+                "lift_in_hand_slip_mm": 2.834,
+                "trans_horiz_err_mm": 12.55,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 1.472,
+                "trans_end_slip_mm": 13.04,
+                "trans_end_z_sag_mm": -0.792,
+                "final_horiz_err_mm": 45.537,
+                "final_z_dev_mm": 152.933,
+                "final_tilt_deg": 2.416,
+                "max_ins_vz": 0.219,
+                "max_drop_vz": 0.169,
+                "realized_contact_mode": "mixed"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 221,
+                  "peak_gripper_normal_N": 114.679,
+                  "peak_gripper_tangent_N": 16.769,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.22,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 78,
+                  "peak_gripper_normal_N": 91.002,
+                  "peak_gripper_tangent_N": 42.362,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.867,
+                  "max_slip_mm": 5.688,
+                  "max_z_sag_mm": 0.0
+                },
+                "transport": {
+                  "samples": 119,
+                  "peak_gripper_normal_N": 673.743,
+                  "peak_gripper_tangent_N": 359.042,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.763,
+                  "max_slip_mm": 13.762,
+                  "max_z_sag_mm": 0.0
+                },
+                "insert": {
+                  "samples": 170,
+                  "peak_gripper_normal_N": 656.506,
+                  "peak_gripper_tangent_N": 350.992,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 16.276,
+                  "max_slip_mm": 47.112,
+                  "max_z_sag_mm": 4.021
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "mixed",
+                "pad_body_hits": 933,
+                "pad_cap_hits": 5596,
+                "pad_body_peak_N": 4.86,
+                "pad_cap_peak_N": 3.468,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.106815,
+              "approach_offset": 0.068823,
+              "grip_width": 0.01603,
+              "lift_speed": 0.203757,
+              "pre_place_height": 0.196723,
+              "insert_speed": 0.175685,
+              "release_height": 0.047936
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.178,
+            "active_bounds": {
+              "grasp_height": [
+                0.106178,
+                0.110178
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.45
+              ],
+              "release_height": [
+                0.002,
+                0.05
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": []
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with significant slip (47.1 mm) and tilt (16.3 deg), indicating the tube was not seated correctly or was released too high/fast. The transport stage showed shear slip (13.0 mm) but no barrier contact",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 5601.14,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 5601.1,
+            "prompt_tokens": 1616,
+            "completion_tokens": 118,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with significant slip (47.1 mm) and tilt (16.3 deg), indicating the tube was not seated correctly or was released too high/fast. The transport stage showed shear slip (13.0 mm) but no barrier contact",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 4,
+          "attempts_remaining": 8,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=90.656N,lift_rise=202.529mm",
+            "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=135.536N,trans_slip=7.207mm,trans_herr=6.659mm"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": false,
+            "trans_end_slip_mm": 7.207,
+            "trans_horiz_err_mm": 6.659,
+            "max_drop_vz": 0.016,
+            "max_ins_vz": 0.149
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with significant slip (112.9 mm) and z-sag (97.2 mm), indicating the tube was not properly seated or was dropped during insertion/release. The previous attempt used repair_insert, but the high slip s",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "22cbe7a59eba78133f935be99d4f3b2a7da83eae9b4e4b996cdd1e5dff32093c",
+          "state_hash_error": null,
+          "state": {
+            "trial_index": 4,
+            "attempts_remaining": 8,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=90.656N,lift_rise=202.529mm",
+              "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=135.536N,trans_slip=7.207mm,trans_herr=6.659mm"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.01,
+                "app_disp_mm": 0.681,
+                "app_tilt_deg": 0.003,
+                "lift_rise_mm": 202.529,
+                "lift_tilt_deg": 1.527,
+                "max_lift_vz": 0.224,
+                "lift_in_hand_slip_mm": 3.089,
+                "trans_horiz_err_mm": 6.659,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 2.102,
+                "trans_end_slip_mm": 7.207,
+                "trans_end_z_sag_mm": -3.315,
+                "final_horiz_err_mm": 58.875,
+                "final_z_dev_mm": 8.847,
+                "final_tilt_deg": 88.307,
+                "max_ins_vz": 0.149,
+                "max_drop_vz": 0.016,
+                "realized_contact_mode": "mixed"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 228,
+                  "peak_gripper_normal_N": 103.606,
+                  "peak_gripper_tangent_N": 8.584,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.582,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 97,
+                  "peak_gripper_normal_N": 90.656,
+                  "peak_gripper_tangent_N": 42.482,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.844,
+                  "max_slip_mm": 4.522,
+                  "max_z_sag_mm": 0.0
+                },
+                "transport": {
+                  "samples": 157,
+                  "peak_gripper_normal_N": 192.657,
+                  "peak_gripper_tangent_N": 135.536,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 2.102,
+                  "max_slip_mm": 7.281,
+                  "max_z_sag_mm": 0.0
+                },
+                "insert": {
+                  "samples": 217,
+                  "peak_gripper_normal_N": 126.28,
+                  "peak_gripper_tangent_N": 90.347,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 90.492,
+                  "max_slip_mm": 112.925,
+                  "max_z_sag_mm": 97.235
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "mixed",
+                "pad_body_hits": 1228,
+                "pad_cap_hits": 6584,
+                "pad_body_peak_N": 4.992,
+                "pad_cap_peak_N": 3.195,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.108791,
+              "approach_offset": 0.091789,
+              "grip_width": 0.020538,
+              "lift_speed": 0.106689,
+              "pre_place_height": 0.199907,
+              "insert_speed": 0.062311,
+              "release_height": 0.005662
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.178,
+            "active_bounds": {
+              "grasp_height": [
+                0.106178,
+                0.110178
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with significant slip (112.9 mm) and z-sag (97.2 mm), indicating the tube was not properly seated or was dropped during insertion/release. The previous attempt used repair_insert, but the high slip s",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 6684.71,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 6684.66,
+            "prompt_tokens": 1637,
+            "completion_tokens": 183,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with significant slip (112.9 mm) and z-sag (97.2 mm), indicating the tube was not properly seated or was dropped during insertion/release. The previous attempt used repair_insert, but the high slip s",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 5,
+          "attempts_remaining": 7,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=90.086N,lift_rise=218.222mm",
+            "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=39.365N,trans_slip=6.247mm,trans_herr=5.552mm",
+            "INSERT_DROP_BOUNCE:0.433mps"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": true,
+            "trans_end_slip_mm": 6.247,
+            "trans_horiz_err_mm": 5.552,
+            "max_drop_vz": 0.433,
+            "max_ins_vz": 0.136
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.433 m/s) and high slip (108 mm), indicating the tube was not seated properly or released too early/fast. Although transport shear was present, the primary failure mo",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "d4c43d22909ba92520a027622748bba12b8bdf0b298cffcaa1c0859e509de0be",
+          "state_hash_error": null,
+          "state": {
+            "trial_index": 5,
+            "attempts_remaining": 7,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=90.086N,lift_rise=218.222mm",
+              "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=39.365N,trans_slip=6.247mm,trans_herr=5.552mm",
+              "INSERT_DROP_BOUNCE:0.433mps"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.011,
+                "app_disp_mm": 0.681,
+                "app_tilt_deg": 0.003,
+                "lift_rise_mm": 218.222,
+                "lift_tilt_deg": 1.082,
+                "max_lift_vz": 0.187,
+                "lift_in_hand_slip_mm": 3.036,
+                "trans_horiz_err_mm": 5.552,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 2.414,
+                "trans_end_slip_mm": 6.247,
+                "trans_end_z_sag_mm": -3.237,
+                "final_horiz_err_mm": 0.941,
+                "final_z_dev_mm": 0.672,
+                "final_tilt_deg": 0.059,
+                "max_ins_vz": 0.136,
+                "max_drop_vz": 0.433,
+                "realized_contact_mode": "mixed"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 223,
+                  "peak_gripper_normal_N": 87.924,
+                  "peak_gripper_tangent_N": 4.375,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.317,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 114,
+                  "peak_gripper_normal_N": 90.086,
+                  "peak_gripper_tangent_N": 28.398,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.168,
+                  "max_slip_mm": 4.544,
+                  "max_z_sag_mm": 0.0
+                },
+                "transport": {
+                  "samples": 184,
+                  "peak_gripper_normal_N": 88.547,
+                  "peak_gripper_tangent_N": 39.365,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 2.521,
+                  "max_slip_mm": 6.252,
+                  "max_z_sag_mm": 0.0
+                },
+                "insert": {
+                  "samples": 243,
+                  "peak_gripper_normal_N": 119.249,
+                  "peak_gripper_tangent_N": 44.226,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 3.852,
+                  "max_slip_mm": 108.178,
+                  "max_z_sag_mm": 108.175
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "mixed",
+                "pad_body_hits": 1377,
+                "pad_cap_hits": 7553,
+                "pad_body_peak_N": 4.11,
+                "pad_cap_peak_N": 3.104,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.107677,
+              "approach_offset": 0.07402,
+              "grip_width": 0.024575,
+              "lift_speed": 0.069351,
+              "pre_place_height": 0.215666,
+              "insert_speed": 0.032844,
+              "release_height": 0.007902
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.178,
+            "active_bounds": {
+              "grasp_height": [
+                0.106178,
+                0.110178
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 4,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.433 m/s) and high slip (108 mm), indicating the tube was not seated properly or released too early/fast. Although transport shear was present, the primary failure mo",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 6247.05,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 6246.99,
+            "prompt_tokens": 1666,
+            "completion_tokens": 160,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.433 m/s) and high slip (108 mm), indicating the tube was not seated properly or released too early/fast. Although transport shear was present, the primary failure mo",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 6,
+          "attempts_remaining": 6,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=90.573N,lift_rise=182.065mm",
+            "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=64.671N,trans_slip=6.316mm,trans_herr=4.585mm",
+            "INSERT_DROP_BOUNCE:0.548mps"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": true,
+            "trans_end_slip_mm": 6.316,
+            "trans_horiz_err_mm": 4.585,
+            "max_drop_vz": 0.548,
+            "max_ins_vz": 0.141
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.548 m/s) and high slip (106.561 mm), indicating the tube was not properly seated or released too early/fast. Although repair_insert was used in previous trials, the ",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "a4b30d88748f66fde3e92f2494a3a1a4e54a817921642f0d42bf52a77daeb9d9",
+          "state_hash_error": null,
+          "state": {
+            "trial_index": 6,
+            "attempts_remaining": 6,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=90.573N,lift_rise=182.065mm",
+              "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=64.671N,trans_slip=6.316mm,trans_herr=4.585mm",
+              "INSERT_DROP_BOUNCE:0.548mps"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.01,
+                "app_disp_mm": 0.68,
+                "app_tilt_deg": 0.002,
+                "lift_rise_mm": 182.065,
+                "lift_tilt_deg": 1.608,
+                "max_lift_vz": 0.174,
+                "lift_in_hand_slip_mm": 2.791,
+                "trans_horiz_err_mm": 4.585,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 1.43,
+                "trans_end_slip_mm": 6.316,
+                "trans_end_z_sag_mm": -3.85,
+                "final_horiz_err_mm": 0.729,
+                "final_z_dev_mm": 0.68,
+                "final_tilt_deg": 0.049,
+                "max_ins_vz": 0.141,
+                "max_drop_vz": 0.548,
+                "realized_contact_mode": "mixed"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 211,
+                  "peak_gripper_normal_N": 112.262,
+                  "peak_gripper_tangent_N": 12.303,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.155,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 107,
+                  "peak_gripper_normal_N": 90.573,
+                  "peak_gripper_tangent_N": 40.903,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.778,
+                  "max_slip_mm": 5.514,
+                  "max_z_sag_mm": 0.0
+                },
+                "transport": {
+                  "samples": 189,
+                  "peak_gripper_normal_N": 122.748,
+                  "peak_gripper_tangent_N": 64.671,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.647,
+                  "max_slip_mm": 6.656,
+                  "max_z_sag_mm": 0.0
+                },
+                "insert": {
+                  "samples": 212,
+                  "peak_gripper_normal_N": 152.078,
+                  "peak_gripper_tangent_N": 49.092,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 5.179,
+                  "max_slip_mm": 106.561,
+                  "max_z_sag_mm": 106.561
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "mixed",
+                "pad_body_hits": 1278,
+                "pad_cap_hits": 7197,
+                "pad_body_peak_N": 4.674,
+                "pad_cap_peak_N": 3.14,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.108155,
+              "approach_offset": 0.040895,
+              "grip_width": 0.01641,
+              "lift_speed": 0.062713,
+              "pre_place_height": 0.179756,
+              "insert_speed": 0.057643,
+              "release_height": 0.006835
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.178,
+            "active_bounds": {
+              "grasp_height": [
+                0.106178,
+                0.110178
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 4,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 5,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.548 m/s) and high slip (106.561 mm), indicating the tube was not properly seated or released too early/fast. Although repair_insert was used in previous trials, the ",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 6194.52,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 6194.46,
+            "prompt_tokens": 1685,
+            "completion_tokens": 162,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.548 m/s) and high slip (106.561 mm), indicating the tube was not properly seated or released too early/fast. Although repair_insert was used in previous trials, the ",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 7,
+          "attempts_remaining": 5,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=93.506N,lift_rise=214.879mm",
+            "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=15.68N,trans_slip=6.465mm,trans_herr=6.061mm",
+            "INSERT_DROP_BOUNCE:0.725mps"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": true,
+            "trans_end_slip_mm": 6.465,
+            "trans_horiz_err_mm": 6.061,
+            "max_drop_vz": 0.725,
+            "max_ins_vz": 0.16
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with a high drop velocity (0.725 m/s) and significant slip (105.994 mm), indicating the tube was not properly seated or released too early/fast. Although previous attempts used repair_insert, the cur",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "532f08357b60f5a8b20bdba8b99da6f9d378cb7e6df25677c7f036085e117510",
+          "state_hash_error": null,
+          "state": {
+            "trial_index": 7,
+            "attempts_remaining": 5,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=93.506N,lift_rise=214.879mm",
+              "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=15.68N,trans_slip=6.465mm,trans_herr=6.061mm",
+              "INSERT_DROP_BOUNCE:0.725mps"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.011,
+                "app_disp_mm": 0.681,
+                "app_tilt_deg": 0.003,
+                "lift_rise_mm": 214.879,
+                "lift_tilt_deg": 0.2,
+                "max_lift_vz": 0.18,
+                "lift_in_hand_slip_mm": 1.802,
+                "trans_horiz_err_mm": 6.061,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 0.646,
+                "trans_end_slip_mm": 6.465,
+                "trans_end_z_sag_mm": 1.19,
+                "final_horiz_err_mm": 0.487,
+                "final_z_dev_mm": 0.68,
+                "final_tilt_deg": 0.001,
+                "max_ins_vz": 0.16,
+                "max_drop_vz": 0.725,
+                "realized_contact_mode": "cap"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 230,
+                  "peak_gripper_normal_N": 121.979,
+                  "peak_gripper_tangent_N": 8.618,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.122,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 120,
+                  "peak_gripper_normal_N": 93.506,
+                  "peak_gripper_tangent_N": 6.388,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.88,
+                  "max_slip_mm": 1.614,
+                  "max_z_sag_mm": 0.667
+                },
+                "transport": {
+                  "samples": 194,
+                  "peak_gripper_normal_N": 101.554,
+                  "peak_gripper_tangent_N": 15.68,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.897,
+                  "max_slip_mm": 6.909,
+                  "max_z_sag_mm": 1.19
+                },
+                "insert": {
+                  "samples": 225,
+                  "peak_gripper_normal_N": 123.059,
+                  "peak_gripper_tangent_N": 57.919,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.665,
+                  "max_slip_mm": 105.994,
+                  "max_z_sag_mm": 105.992
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "cap",
+                "pad_body_hits": 0,
+                "pad_cap_hits": 11499,
+                "pad_body_peak_N": 0.0,
+                "pad_cap_peak_N": 3.305,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.10991,
+              "approach_offset": 0.098652,
+              "grip_width": 0.018432,
+              "lift_speed": 0.058747,
+              "pre_place_height": 0.217165,
+              "insert_speed": 0.059002,
+              "release_height": 0.006414
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.178,
+            "active_bounds": {
+              "grasp_height": [
+                0.106178,
+                0.110178
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 4,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 5,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 6,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a high drop velocity (0.725 m/s) and significant slip (105.994 mm), indicating the tube was not properly seated or released too early/fast. Although previous attempts used repair_insert, the cur",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 5735.51,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 5735.46,
+            "prompt_tokens": 1700,
+            "completion_tokens": 131,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a high drop velocity (0.725 m/s) and significant slip (105.994 mm), indicating the tube was not properly seated or released too early/fast. Although previous attempts used repair_insert, the cur",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 8,
+          "attempts_remaining": 4,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=90.935N,lift_rise=198.942mm",
+            "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=99.934N,trans_slip=6.285mm,trans_herr=4.85mm",
+            "INSERT_DROP_BOUNCE:0.528mps"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": true,
+            "trans_end_slip_mm": 6.285,
+            "trans_horiz_err_mm": 4.85,
+            "max_drop_vz": 0.528,
+            "max_ins_vz": 0.17
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_insert",
+          "matches_deterministic_A": true,
+          "same_insert_repair_as_deterministic_A": true,
+          "diagnosis": "INSERT_RELEASE_OR_SPEED",
+          "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.528 m/s) and high slip (105 mm), indicating the tube was not seated properly or was released too early/fast. Although repair_insert was used in previous trials, the ",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "0b43566fdbc273b6b49591cd61c8a157d8ac3c472aa462155359a6899144bda4",
+          "state_hash_error": null,
+          "state": {
+            "trial_index": 8,
+            "attempts_remaining": 4,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=90.935N,lift_rise=198.942mm",
+              "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=99.934N,trans_slip=6.285mm,trans_herr=4.85mm",
+              "INSERT_DROP_BOUNCE:0.528mps"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.011,
+                "app_disp_mm": 0.68,
+                "app_tilt_deg": 0.004,
+                "lift_rise_mm": 198.942,
+                "lift_tilt_deg": 1.433,
+                "max_lift_vz": 0.208,
+                "lift_in_hand_slip_mm": 3.136,
+                "trans_horiz_err_mm": 4.85,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 1.517,
+                "trans_end_slip_mm": 6.285,
+                "trans_end_z_sag_mm": -3.554,
+                "final_horiz_err_mm": 1.085,
+                "final_z_dev_mm": 0.604,
+                "final_tilt_deg": 0.4,
+                "max_ins_vz": 0.17,
+                "max_drop_vz": 0.528,
+                "realized_contact_mode": "mixed"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 220,
+                  "peak_gripper_normal_N": 92.64,
+                  "peak_gripper_tangent_N": 5.735,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.123,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 100,
+                  "peak_gripper_normal_N": 90.935,
+                  "peak_gripper_tangent_N": 35.806,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.678,
+                  "max_slip_mm": 5.138,
+                  "max_z_sag_mm": 0.0
+                },
+                "transport": {
+                  "samples": 166,
+                  "peak_gripper_normal_N": 150.894,
+                  "peak_gripper_tangent_N": 99.934,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 1.579,
+                  "max_slip_mm": 6.627,
+                  "max_z_sag_mm": 0.0
+                },
+                "insert": {
+                  "samples": 205,
+                  "peak_gripper_normal_N": 122.646,
+                  "peak_gripper_tangent_N": 53.262,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 7.175,
+                  "max_slip_mm": 105.219,
+                  "max_z_sag_mm": 105.212
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "mixed",
+                "pad_body_hits": 1241,
+                "pad_cap_hits": 6722,
+                "pad_body_peak_N": 4.371,
+                "pad_cap_peak_N": 3.083,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.107877,
+              "approach_offset": 0.06467,
+              "grip_width": 0.023756,
+              "lift_speed": 0.092338,
+              "pre_place_height": 0.196283,
+              "insert_speed": 0.083942,
+              "release_height": 0.005251
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.178,
+            "active_bounds": {
+              "grasp_height": [
+                0.106178,
+                0.110178
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 4,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 5,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 6,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 7,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.528 m/s) and high slip (105 mm), indicating the tube was not seated properly or was released too early/fast. Although repair_insert was used in previous trials, the ",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ]
+          },
+          "wall_ms": 5800.62,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 5800.57,
+            "prompt_tokens": 1724,
+            "completion_tokens": 149,
+            "finish_reason": "stop",
+            "diagnosis": "INSERT_RELEASE_OR_SPEED",
+            "tool": "repair_insert",
+            "rationale": "The failure occurred in the insert stage with a significant drop/bounce (0.528 m/s) and high slip (105 mm), indicating the tube was not seated properly or was released too early/fast. Although repair_insert was used in previous trials, the ",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        },
+        {
+          "trial_index": 9,
+          "attempts_remaining": 3,
+          "failed_stage": "insert",
+          "physical_cues": [
+            "SOLID_GRASP_AND_LIFT:grip_N=97.651N,lift_rise=207.345mm",
+            "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=152.67N,trans_slip=8.839mm,trans_herr=7.519mm"
+          ],
+          "telemetry_flags": {
+            "barrier_contact": false,
+            "transport_slip": true,
+            "drop_bounce": false,
+            "trans_end_slip_mm": 8.839,
+            "trans_horiz_err_mm": 7.519,
+            "max_drop_vz": 0.019,
+            "max_ins_vz": 0.181
+          },
+          "expected_deterministic_tool": "repair_insert",
+          "tool": "repair_transport",
+          "matches_deterministic_A": false,
+          "same_insert_repair_as_deterministic_A": false,
+          "diagnosis": "TRANSPORT_CLEARANCE_OR_SLIP",
+          "rationale": "The failed stage is 'insert', but the physical cues explicitly report 'TRANSPORT_SHEAR_SLIP_BEFORE_INSERT' with significant shear (152.67 N) and slip (8.839 mm). The telemetry confirms this with a transport tilt of 1.464 degrees and a final",
+          "fallback": false,
+          "fallback_kind": null,
+          "fallback_reason": null,
+          "state_sha256": "d7680877f47db6e224b5963a4cc26be66d5d6f7c80034c481b8607f3b8deeeec",
+          "state_hash_error": null,
+          "state": {
+            "trial_index": 9,
+            "attempts_remaining": 3,
+            "failed_stage": "insert",
+            "physical_cues": [
+              "SOLID_GRASP_AND_LIFT:grip_N=97.651N,lift_rise=207.345mm",
+              "TRANSPORT_SHEAR_SLIP_BEFORE_INSERT:trans_gt=152.67N,trans_slip=8.839mm,trans_herr=7.519mm"
+            ],
+            "telemetry": {
+              "scalars": {
+                "grasp_height_zone": "cap_zone",
+                "app_z_err_mm": 0.012,
+                "app_disp_mm": 0.68,
+                "app_tilt_deg": 0.004,
+                "lift_rise_mm": 207.345,
+                "lift_tilt_deg": 1.019,
+                "max_lift_vz": 0.227,
+                "lift_in_hand_slip_mm": 1.027,
+                "trans_horiz_err_mm": 7.519,
+                "trans_z_drop_mm": 0.0,
+                "trans_tilt_deg": 1.464,
+                "trans_end_slip_mm": 8.839,
+                "trans_end_z_sag_mm": -4.261,
+                "final_horiz_err_mm": 4.789,
+                "final_z_dev_mm": 41.422,
+                "final_tilt_deg": 8.118,
+                "max_ins_vz": 0.181,
+                "max_drop_vz": 0.019,
+                "realized_contact_mode": "cap"
+              },
+              "stage_peaks": {
+                "grasp": {
+                  "samples": 236,
+                  "peak_gripper_normal_N": 103.02,
+                  "peak_gripper_tangent_N": 5.448,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 0.06,
+                  "max_slip_mm": 0.0,
+                  "max_z_sag_mm": 0.0
+                },
+                "lift": {
+                  "samples": 102,
+                  "peak_gripper_normal_N": 97.651,
+                  "peak_gripper_tangent_N": 22.9,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 2.211,
+                  "max_slip_mm": 4.021,
+                  "max_z_sag_mm": 0.182
+                },
+                "transport": {
+                  "samples": 163,
+                  "peak_gripper_normal_N": 212.633,
+                  "peak_gripper_tangent_N": 152.67,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 2.821,
+                  "max_slip_mm": 8.916,
+                  "max_z_sag_mm": 0.139
+                },
+                "insert": {
+                  "samples": 204,
+                  "peak_gripper_normal_N": 142.517,
+                  "peak_gripper_tangent_N": 104.516,
+                  "peak_barrier_contact_N": 0.0,
+                  "peak_rack_contact_N": 0.0,
+                  "peak_tilt_deg": 9.07,
+                  "max_slip_mm": 66.299,
+                  "max_z_sag_mm": 66.113
+                }
+              },
+              "contact_summary": {
+                "realized_contact_mode": "cap",
+                "pad_body_hits": 0,
+                "pad_cap_hits": 9948,
+                "pad_body_peak_N": 0.0,
+                "pad_cap_peak_N": 3.896,
+                "nonpad_cap_hits": 0
+              }
+            },
+            "failed_params": {
+              "grasp_height": 0.109679,
+              "approach_offset": 0.122466,
+              "grip_width": 0.020421,
+              "lift_speed": 0.096749,
+              "pre_place_height": 0.208845,
+              "insert_speed": 0.09488,
+              "release_height": 0.008386
+            },
+            "best_known_success_params": null,
+            "realign_anchor_mm": 108.178,
+            "active_bounds": {
+              "grasp_height": [
+                0.106178,
+                0.110178
+              ],
+              "approach_offset": [
+                0.02,
+                0.16
+              ],
+              "grip_width": [
+                0.012,
+                0.055
+              ],
+              "lift_speed": [
+                0.05,
+                0.6
+              ],
+              "pre_place_height": [
+                0.178,
+                0.218
+              ],
+              "insert_speed": [
+                0.02,
+                0.12
+              ],
+              "release_height": [
+                0.002,
+                0.01
+              ]
+            },
+            "available_tools": {
+              "repair_insert": "set insert_speed [0.02, 0.12] and release_height [0.002, 0.010]; also raise pre_place_height lower bound to >= 0.185 only if barrier contact was measured",
+              "repair_transport": "raise pre_place_height lower bound to at least 0.185 (>= 0.185 is the barrier-clearance repair)",
+              "repair_lift": "set grip_width [0.012, 0.016] and lift_speed [0.05, 0.12]",
+              "repair_grasp": "narrow grasp_height to +/-1.5 mm around the REALIGN anchor and set approach_offset [0.040, 0.090]",
+              "restore_best": "revert to a bounded box around the best-known successful parameters",
+              "stop": "terminate the episode early; choose only if no repair can plausibly help"
+            },
+            "previous_tools": [
+              {
+                "trial_index": 3,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 4,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 5,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 6,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 7,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              },
+              {
+                "trial_index": 8,
+                "tool": "repair_insert",
+                "failed_stage": "insert"
+              }
+            ]
+          },
+          "response": {
+            "diagnosis": "TRANSPORT_CLEARANCE_OR_SLIP",
+            "tool": "repair_transport",
+            "rationale": "The failed stage is 'insert', but the physical cues explicitly report 'TRANSPORT_SHEAR_SLIP_BEFORE_INSERT' with significant shear (152.67 N) and slip (8.839 mm). The telemetry confirms this with a transport tilt of 1.464 degrees and a final",
+            "_used_fallback": false,
+            "_downgraded": false
+          },
+          "applied_bounds": {
+            "pre_place_height": [
+              0.185,
+              0.218
+            ]
+          },
+          "persistent_bounds": {
+            "insert_speed": [
+              0.02,
+              0.12
+            ],
+            "release_height": [
+              0.002,
+              0.01
+            ],
+            "pre_place_height": [
+              0.185,
+              0.218
+            ]
+          },
+          "wall_ms": 6463.64,
+          "llm_trace": {
+            "schema": "tube_repair_tool",
+            "elapsed_ms": 6463.59,
+            "prompt_tokens": 1733,
+            "completion_tokens": 179,
+            "finish_reason": "stop",
+            "diagnosis": "TRANSPORT_CLEARANCE_OR_SLIP",
+            "tool": "repair_transport",
+            "rationale": "The failed stage is 'insert', but the physical cues explicitly report 'TRANSPORT_SHEAR_SLIP_BEFORE_INSERT' with significant shear (152.67 N) and slip (8.839 mm). The telemetry confirms this with a transport tilt of 1.464 degrees and a final",
+            "_used_fallback": false,
+            "_downgraded": false
+          }
+        }
+      ]
+    }
+  ]
+}

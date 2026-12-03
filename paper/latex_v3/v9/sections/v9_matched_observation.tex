@@ -1,0 +1,46 @@
+\section{Matched observations and rack-pair sensitivity}\label{sec:supp_matched_observation}
+
+In the primary experiment, each rack pair gives one true vertical-drift scene and one misclick scene with the same pre-recovery robot command. The runner checks equality of the canonical observation payload, the first two attempt records and sampled joint position, velocity and control trajectory hashes across all four continuations per rack pair. It validates decision time before executing the two alternatives. Each continuation uses up to 12 attempts, including two warm-ups. The rule and Qwen receive the same allowed decision observations, including summaries of the latest two attempts, the agent-visible world-model flags and, in the check condition, the measurement value, spread, marker count, availability and tolerance. The injected faults and subsequent physical outcomes are scoring data. Identical Qwen requests within each pair use the same response. The pilot and formal cohort are recorded separately.
+
+For a fixed pair identity the two causes are equiprobable. Identical baseline observations give zero conditional mutual information about the cause. The simulated reference generates separate reported inputs for both causes in 15 pairs. The inputs remain identical within the other nine pairs, which comprise the eight occluded pairs and one near-threshold pair that fails the quality gate. This gives $15/24=0.625$ bit of empirical conditional information in this balanced finite design. This quantity describes the construction and the observed reference records. The empirical maximum first-action score of $39/48$ assumes the pair identity is known. The policies are evaluated with the named decision inputs.
+
+\begin{scaledtable}[!htbp]
+\centering\small
+\caption{Matched-observation placement counts by measurement stratum, 16 scenes per stratum.}\label{tab:supp_matched_strata}
+\begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+\toprule
+Stratum & Rule, no check & Rule, check & Qwen, no check & Qwen, check \\
+\midrule
+Ordinary noise & 6/16 & 14/16 & 7/16 & 13/16 \\
+Near-threshold reading & 8/16 & 13/16 & 8/16 & 7/16 \\
+Occlusion & 8/16 & 8/16 & 8/16 & 8/16 \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+The near-threshold stratum adds a reference-height bias of magnitude 5~mm at the decision-time measurement. The signed measurement is available only when at least two markers are visible and their spread is at most 12~mm. In pair 447, a spread of 12.711~mm suppresses both measured offsets. In pair 424, the misclick gives +6.557~mm despite zero injected drift. The decision thresholds therefore agree with the injected fault for 29 of 30 available readings. For execution, re-alignment uses a new acquisition with clear markers and 0.2~px noise, and re-picking uses a scripted second click. The resulting action-specific height window has radius 2~mm throughout subsequent search. Physical action comparisons refer to this shared controller and acquisition protocol.
+
+In the shared-check comparison, the difference in placement is 14.6 percentage points (rule minus Qwen), with ten gains and three losses. For inference we aggregate the two binary paired differences within each rack pair, then use 20,000 bootstrap resamples of the 24 rack pairs (seed 73921, percentile interval $[6.3,25.0]$ percentage points) and exact sign-flips over paired cluster sums ($p=0.015625$). Seven of the ten losses for Qwen are within-tolerance misclicks: six in the reference-bias stratum and one under ordinary noise. All three improvements and the other three losses occur with unavailable readings. The threshold override is a post-hoc replay of observed continuations. It would complete 35/48 while preserving decisions on unavailable readings. References to model rationale in the case analysis describe the recorded response text.
+
+\subsection{Follow-up validation of reference acquisition}
+The existing tabletop clicks quantify task-target error under two camera pipelines. The companion evidence includes a collection protocol and analysis script for a separate re-acquisition test. A fixed camera observes three ArUco reference tags and a fourth held-out height target on a surveyed vertical plane. The camera pose is fitted from the original tabletop board. The test adds known vertical translations to this mapping on both sides of the 6~mm decision threshold. The operator alternates unobstructed recording and covering one or two reference tags, then removes the cover on cue. The analysis checks for a usable readout once per second after the cue, up to five attempts. It reports availability at decision time, recovery within budget, time and attempt count, and the signed height error of the same held-out target before and after the correction. Failed reads remain in the denominator. Camera setup is the repeat unit, with multiple injected offsets derived from each clip.
+
+This design tests manual removal of an obstruction while the camera stays fixed, and tests a vertical-only mapping correction. Physical videos and surveyed measurements for this protocol are pending. They are separate from the completed tabletop calibration and the simulated recording and re-acquisition assumptions.
+
+\subsection{Geometry overlap and archival comparisons}
+We identify a rack pair by the logged source and target coordinates rounded to $10^{-6}$~m. The 24 attribution seeds contain 23 rack pairs, and the 12 archived three-fault recovery seeds contain ten. The archived cohorts share three rack pairs. The primary 24 pairs are distinct and share no rack pair with the archived three-fault recovery cohort. They share three with the attribution cohort and thirteen with the physics training partition. The attribution and archived recovery cohorts share thirteen and three pairs, respectively, with that training partition. Seed IDs are disjoint from the physics training partition in all three comparisons. The evaluation varies simulator seeds within a common task and rack geometry family.
+
+\begin{scaledtable}[!htbp]
+\centering\small
+\caption{Exploratory sensitivity of selected archived contrasts to clustering by actual rack-slot pair. All tests use exact two-sided sign flips.}\label{tab:supp_geometry_clusters}
+\begin{tabularx}{\linewidth}{@{}X c c c@{}}
+\toprule
+Comparison & Counts & Seed $p$ & Rack-pair $p$ \\
+\midrule
+Attribution: cylinder without and with world model & 2/24 to 11/24 & 0.01172 & 0.01172 \\
+Attribution: world model without and with hand-crafted constraints & 11/24 to 22/24 & 0.00098 & 0.00195 \\
+Archived recovery: rule versus original Qwen, first action & 31/36 vs.\ 22/36 & 0.00391 & 0.00781 \\
+Archived recovery: rule versus original Qwen, placement & 31/36 vs.\ 28/36 & 0.25000 & 0.25000 \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}

@@ -1,0 +1,119 @@
+{
+  "pairs": 6,
+  "worlds": 12,
+  "paired_warmups_verified": 6,
+  "distinct_slot_pairs": 6,
+  "physical_rollouts": 288,
+  "forced_action_outcomes": {
+    "prescribed_success=1,alternate_success=0": 11,
+    "prescribed_success=0,alternate_success=0": 1
+  },
+  "probe_strata": {
+    "occluded": 2,
+    "near_tolerance": 2,
+    "nominal": 2
+  },
+  "by_arm": {
+    "rule_no_check": {
+      "correct": 6,
+      "completed": 5,
+      "body_zone_completed": 3,
+      "false_realign": 2
+    },
+    "rule_check": {
+      "correct": 10,
+      "completed": 9,
+      "body_zone_completed": 5,
+      "false_realign": 1
+    },
+    "qwen_no_check": {
+      "correct": 6,
+      "completed": 5,
+      "body_zone_completed": 3,
+      "false_realign": 3
+    },
+    "qwen_check": {
+      "correct": 6,
+      "completed": 6,
+      "body_zone_completed": 4,
+      "false_realign": 4
+    }
+  },
+  "paired": {
+    "qwen_check_vs_rule_check": {
+      "correct": {
+        "gains": 1,
+        "losses": 5,
+        "layout_sign_flip_p": 0.125
+      },
+      "completed": {
+        "gains": 1,
+        "losses": 4,
+        "layout_sign_flip_p": 0.25
+      },
+      "body_zone_completed": {
+        "gains": 1,
+        "losses": 2,
+        "layout_sign_flip_p": 1.0
+      }
+    },
+    "qwen_no_check_vs_rule_no_check": {
+      "correct": {
+        "gains": 1,
+        "losses": 1,
+        "layout_sign_flip_p": 1.0
+      },
+      "completed": {
+        "gains": 1,
+        "losses": 1,
+        "layout_sign_flip_p": 1.0
+      },
+      "body_zone_completed": {
+        "gains": 0,
+        "losses": 0,
+        "layout_sign_flip_p": 1.0
+      }
+    },
+    "rule_check_vs_rule_no_check": {
+      "correct": {
+        "gains": 4,
+        "losses": 0,
+        "layout_sign_flip_p": 0.125
+      },
+      "completed": {
+        "gains": 4,
+        "losses": 0,
+        "layout_sign_flip_p": 0.125
+      },
+      "body_zone_completed": {
+        "gains": 2,
+        "losses": 0,
+        "layout_sign_flip_p": 0.5
+      }
+    },
+    "qwen_check_vs_qwen_no_check": {
+      "correct": {
+        "gains": 3,
+        "losses": 3,
+        "layout_sign_flip_p": 1.0
+      },
+      "completed": {
+        "gains": 3,
+        "losses": 2,
+        "layout_sign_flip_p": 1.0
+      },
+      "body_zone_completed": {
+        "gains": 2,
+        "losses": 1,
+        "layout_sign_flip_p": 1.0
+      }
+    }
+  },
+  "llm": {
+    "calls": 16,
+    "fallback_count": 0,
+    "api_error_count": 0,
+    "downgrade_count": 0
+  },
+  "scored_worlds": 12
+}

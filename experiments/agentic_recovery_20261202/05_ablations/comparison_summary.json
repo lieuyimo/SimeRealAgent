@@ -1,0 +1,149 @@
+{
+  "baseline": {
+    "path": "/tmp/webar_agent_spike/free12_clean.jsonl",
+    "metrics": {
+      "n": 12,
+      "correct": 12,
+      "completed": 11,
+      "body": 7,
+      "check_calls": 12,
+      "reacq_calls": 7,
+      "fallback_calls": 0,
+      "apply_calls": 12,
+      "errors": 0,
+      "invalid": 0,
+      "mean_latency_s": 52.82,
+      "input_tokens": 113202,
+      "output_tokens": 18789
+    }
+  },
+  "binding_recommended_action": {
+    "path": "/tmp/webar_agent_ablations/binding/episodes.jsonl",
+    "metrics": {
+      "n": 12,
+      "action_correct": 11,
+      "placement": 10,
+      "body": 6,
+      "check_calls": 12,
+      "reacq_calls": 4,
+      "fallback_calls": 0,
+      "apply_calls": 12,
+      "errors": 0,
+      "invalid": 0,
+      "mean_latency_s": 28.14,
+      "median_latency_s": 29.07,
+      "total_latency_s": 337.72,
+      "input_tokens": 89669,
+      "output_tokens": 9906,
+      "requests": 48
+    },
+    "deltas_vs_baseline": {
+      "action_correct": -1,
+      "placement": -1,
+      "body": -1,
+      "check_calls": 0,
+      "reacq_calls": -3,
+      "fallback_calls": 0,
+      "apply_calls": 0,
+      "errors": 0,
+      "invalid": 0,
+      "input_tokens": -23533,
+      "output_tokens": -8883,
+      "requests": -6,
+      "mean_latency_s": -24.68
+    },
+    "changed_cases": [
+      "free_02"
+    ],
+    "binding_compliance": {
+      "available_cases": 8,
+      "followed": 8,
+      "details": [
+        {
+          "recommended": "REALIGN",
+          "action": "REALIGN",
+          "followed": true
+        },
+        {
+          "recommended": "REALIGN",
+          "action": "REALIGN",
+          "followed": true
+        },
+        {
+          "recommended": "REALIGN",
+          "action": "REALIGN",
+          "followed": true
+        },
+        {
+          "recommended": "REPICK",
+          "action": "REPICK",
+          "followed": true
+        },
+        {
+          "recommended": "REALIGN",
+          "action": "REALIGN",
+          "followed": true
+        },
+        {
+          "recommended": "REPICK",
+          "action": "REPICK",
+          "followed": true
+        },
+        {
+          "recommended": "REALIGN",
+          "action": "REALIGN",
+          "followed": true
+        },
+        {
+          "recommended": "REPICK",
+          "action": "REPICK",
+          "followed": true
+        }
+      ]
+    }
+  },
+  "no_check_reacq_only": {
+    "path": "/tmp/webar_agent_ablations/no_check/episodes.jsonl",
+    "metrics": {
+      "n": 12,
+      "action_correct": 12,
+      "placement": 11,
+      "body": 7,
+      "check_calls": 0,
+      "reacq_calls": 12,
+      "fallback_calls": 0,
+      "apply_calls": 12,
+      "errors": 0,
+      "invalid": 0,
+      "mean_latency_s": 38.84,
+      "median_latency_s": 37.58,
+      "total_latency_s": 466.12,
+      "input_tokens": 99828,
+      "output_tokens": 14300,
+      "requests": 50
+    },
+    "deltas_vs_baseline": {
+      "action_correct": 0,
+      "placement": 0,
+      "body": 0,
+      "check_calls": -12,
+      "reacq_calls": 5,
+      "fallback_calls": 0,
+      "apply_calls": 0,
+      "errors": 0,
+      "invalid": 0,
+      "input_tokens": -13374,
+      "output_tokens": -4489,
+      "requests": -4,
+      "mean_latency_s": -13.98
+    },
+    "changed_cases": [],
+    "no_check_behavior": {
+      "check_calls": 0,
+      "cases_with_reacq": 12,
+      "cases_with_fallback": 0,
+      "cases_with_apply": 12,
+      "self_reported_used_check": 12
+    }
+  }
+}

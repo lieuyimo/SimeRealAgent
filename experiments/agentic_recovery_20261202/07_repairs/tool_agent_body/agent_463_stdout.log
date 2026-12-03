@@ -1,0 +1,40 @@
+                 pydantic-ai v2.77.0 • Python 3.15.2
+      / \
+     /   \       agent: agent • model: openai:qwen38 • tools: 9 • capabilities: 0
+   /___.___\
+  /    |    \    observability: off — see every model and tool call live, with cost
+/      |      \    set it up free with Pydantic Logfire: uvx logfire-cli wizard --task pydantic-ai
+`---.._|_..---'    or use any OpenTelemetry backend: https://pydantic.dev/docs/ai/logfire/#otel
+
+                 goes away once observability is on — or PYDANTIC_AI_NO_BANNER=1
+{"seed": 463, "turn": 1, "tool_calls": ["get_episode_state", "diagnose_failure", "impact_refine", "set_stage_bounds", "run_trial", "diagnose_failure", "set_stage_bounds", "run_trial", "set_stage_bounds", "run_trial", "set_stage_bounds", "run_trial", "get_objective_state", "stop"], "trial_index": 7, "finished": true, "completed": true, "usage": {"input_tokens": 145020, "output_tokens": 1536, "requests": 15}, "latency_s": 109.72}
+{
+  "seed": 463,
+  "completed": true,
+  "body": true,
+  "first_success": 7,
+  "n_trials": 7,
+  "agent_finished": true,
+  "agent_stopped": true,
+  "tool_sequence": [
+    "state",
+    "diagnose",
+    "impact_refine",
+    "set_bounds",
+    "run_trial",
+    "diagnose",
+    "set_bounds",
+    "run_trial",
+    "set_bounds",
+    "run_trial",
+    "set_bounds",
+    "run_trial",
+    "get_objective_state",
+    "stop"
+  ],
+  "llm_requests": 15,
+  "input_tokens": 145020,
+  "output_tokens": 1536,
+  "wall_sec": 111.71,
+  "out": "/tmp/webar_repair/tool_agent_body/agent_463.json"
+}

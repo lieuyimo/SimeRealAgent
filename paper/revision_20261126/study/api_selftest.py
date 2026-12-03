@@ -147,19 +147,14 @@ try:
         assert s["stimulus_url"] == spec["stimulus_url"], s
         assert re.fullmatch(r"/api/stimulus/[0-9a-f]{12}\.png", s["stimulus_url"]), s["stimulus_url"]
         assert s["scene"]["feedback"] and s["scene"]["feedback_zh"], s
-        if spec["condition"] == "C2":
-            assert s["panel"] is not None and s["panel"]["notes"] and s["panel"]["notes_zh"], s
-            assert s["panel"]["cf"] == {
-                "REALIGN": s["panel"]["realign_delta"],
-                "REPICK": s["panel"]["repick_delta"],
-            }, s["panel"]
-            if spec["scored"]:
-                if spec["delta_concordance"] == "concordant":
-                    c2_concordant += 1
-                else:
-                    c2_conflicting += 1
-        else:
-            assert s["panel"] is None, s
+        panel = s["panel"]
+        assert panel and "notes" not in panel and "notes_zh" not in panel, s
+        assert panel["cf"] == {"REALIGN": panel["realign_delta"], "REPICK": panel["repick_delta"]}, panel
+        if spec["condition"] == "C2" and spec["scored"]:
+            if spec["delta_concordance"] == "concordant":
+                c2_concordant += 1
+            else:
+                c2_conflicting += 1
 
         # Verify static PNG stimulus serves with image/png Content-Type.
         with urllib.request.urlopen(f"http://127.0.0.1:{port}{s['stimulus_url']}") as img_resp:

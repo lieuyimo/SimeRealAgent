@@ -1,0 +1,506 @@
+{
+  "label": "no_check_reacq_only",
+  "baseline_path": "/tmp/webar_agent_spike/free12_clean.jsonl",
+  "ablation_path": "/tmp/webar_agent_ablations/no_check/episodes.jsonl",
+  "baseline": {
+    "n": 12,
+    "action_correct": 12,
+    "placement": 11,
+    "body": 7,
+    "check_calls": 12,
+    "reacq_calls": 7,
+    "fallback_calls": 0,
+    "apply_calls": 12,
+    "errors": 0,
+    "invalid": 0,
+    "mean_latency_s": 52.82,
+    "median_latency_s": 48.83,
+    "total_latency_s": 633.85,
+    "input_tokens": 113202,
+    "output_tokens": 18789,
+    "requests": 54
+  },
+  "ablation": {
+    "n": 12,
+    "action_correct": 12,
+    "placement": 11,
+    "body": 7,
+    "check_calls": 0,
+    "reacq_calls": 12,
+    "fallback_calls": 0,
+    "apply_calls": 12,
+    "errors": 0,
+    "invalid": 0,
+    "mean_latency_s": 38.84,
+    "median_latency_s": 37.58,
+    "total_latency_s": 466.12,
+    "input_tokens": 99828,
+    "output_tokens": 14300,
+    "requests": 50
+  },
+  "deltas": {
+    "action_correct": 0,
+    "placement": 0,
+    "body": 0,
+    "check_calls": -12,
+    "reacq_calls": 5,
+    "fallback_calls": 0,
+    "apply_calls": 0,
+    "errors": 0,
+    "invalid": 0,
+    "input_tokens": -13374,
+    "output_tokens": -4489,
+    "requests": -4,
+    "mean_latency_s": -13.98
+  },
+  "reference_rule_check": {
+    "correct": 9,
+    "completed": 8,
+    "body": 5
+  },
+  "reference_qwen_check": {
+    "correct": 6,
+    "completed": 5,
+    "body": 3
+  },
+  "binding_check": {
+    "available_cases": 8,
+    "followed": 7,
+    "details": [
+      {
+        "recommended": "REALIGN",
+        "action": "REALIGN",
+        "followed": true
+      },
+      {
+        "recommended": "REALIGN",
+        "action": "REPICK",
+        "followed": false
+      },
+      {
+        "recommended": "REALIGN",
+        "action": "REALIGN",
+        "followed": true
+      },
+      {
+        "recommended": "REPICK",
+        "action": "REPICK",
+        "followed": true
+      },
+      {
+        "recommended": "REALIGN",
+        "action": "REALIGN",
+        "followed": true
+      },
+      {
+        "recommended": "REPICK",
+        "action": "REPICK",
+        "followed": true
+      },
+      {
+        "recommended": "REALIGN",
+        "action": "REALIGN",
+        "followed": true
+      },
+      {
+        "recommended": "REPICK",
+        "action": "REPICK",
+        "followed": true
+      }
+    ]
+  },
+  "no_check_behavior": {
+    "check_calls": 0,
+    "cases_with_reacq": 12,
+    "cases_with_fallback": 0,
+    "cases_with_apply": 12,
+    "self_reported_used_check": 12
+  },
+  "per_case": [
+    {
+      "case_id": "free_01",
+      "seed": 424,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": false,
+      "ablation_placement": false,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 98.03,
+      "ablation_latency_s": 52.45,
+      "ablation_input_tokens": 8459,
+      "ablation_output_tokens": 1482,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition measured an independent vertical offset of 27.65 mm (3 marks, 0.44 mm spread) against a 6.0 mm tolerance, showing the registration ma"
+    },
+    {
+      "case_id": "free_02",
+      "seed": 424,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 75.37,
+      "ablation_latency_s": 54.2,
+      "ablation_input_tokens": 8936,
+      "ablation_output_tokens": 1569,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition showed vertical offset -0.35 mm (spread 0.44 mm), well within the 6.0 mm tolerance, so registration was fine and the air-grasp/slip f"
+    },
+    {
+      "case_id": "free_03",
+      "seed": 426,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 27.33,
+      "ablation_latency_s": 36.79,
+      "ablation_input_tokens": 9594,
+      "ablation_output_tokens": 1006,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition measured a 31.2 mm vertical offset against 6.0 mm tolerance, so the registration mapping was stale and causing the air grasps; re-pro"
+    },
+    {
+      "case_id": "free_04",
+      "seed": 426,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 54.66,
+      "ablation_latency_s": 35.54,
+      "ablation_input_tokens": 7761,
+      "ablation_output_tokens": 1045,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition showed a vertical offset of 0.2 mm, well within the 6.0 mm tolerance, so registration is consistent; both failures were air grasps wi"
+    },
+    {
+      "case_id": "free_05",
+      "seed": 431,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 69.64,
+      "ablation_latency_s": 36.03,
+      "ablation_input_tokens": 7748,
+      "ablation_output_tokens": 1038,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition showed a 25.05 mm vertical offset (tolerance 6.0 mm, 3 marks, 0.76 mm spread), far outside tolerance, so the existing click was re-pr"
+    },
+    {
+      "case_id": "free_06",
+      "seed": 431,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 84.67,
+      "ablation_latency_s": 44.52,
+      "ablation_input_tokens": 8046,
+      "ablation_output_tokens": 1296,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition gave a vertical offset of -0.946 mm, well within the 6.0 mm tolerance, so registration is consistent and re-projection is unnecessary"
+    },
+    {
+      "case_id": "free_07",
+      "seed": 436,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 42.99,
+      "ablation_latency_s": 40.75,
+      "ablation_input_tokens": 8091,
+      "ablation_output_tokens": 1248,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition measured an independent vertical offset of 28.53 mm, far above the 6.0 mm tolerance, showing the registration mapping was misaligned "
+    },
+    {
+      "case_id": "free_08",
+      "seed": 436,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 55.7,
+      "ablation_latency_s": 43.5,
+      "ablation_input_tokens": 9273,
+      "ablation_output_tokens": 1854,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition showed an independent vertical offset of 0.529 mm, well within the 6.0 mm tolerance, so registration was not the issue; the grasp fai"
+    },
+    {
+      "case_id": "free_09",
+      "seed": 437,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 28.06,
+      "ablation_latency_s": 31.87,
+      "ablation_input_tokens": 7934,
+      "ablation_output_tokens": 1119,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition measured a 25.4 mm vertical offset against a 6.0 mm tolerance (tight 1.3 mm spread, 3 marks), showing the registration mapping is mis"
+    },
+    {
+      "case_id": "free_10",
+      "seed": 437,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": false,
+      "ablation_body": false,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 40.26,
+      "ablation_latency_s": 38.36,
+      "ablation_input_tokens": 7885,
+      "ablation_output_tokens": 1190,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition showed a vertical offset of -0.588 mm, well within the 6.0 mm tolerance, so registration was consistent and not the cause. The repeat"
+    },
+    {
+      "case_id": "free_11",
+      "seed": 453,
+      "cause": "true_drift",
+      "oracle": "REALIGN",
+      "baseline_action": "REALIGN",
+      "ablation_action": "REALIGN",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 25.87,
+      "ablation_latency_s": 17.2,
+      "ablation_input_tokens": 6822,
+      "ablation_output_tokens": 438,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition showed a reliable vertical offset of 31.713 mm, far beyond the 6.0 mm tolerance. Therefore the existing click mapping needed re-proje"
+    },
+    {
+      "case_id": "free_12",
+      "seed": 453,
+      "cause": "wrong_click",
+      "oracle": "REPICK",
+      "baseline_action": "REPICK",
+      "ablation_action": "REPICK",
+      "baseline_correct": true,
+      "ablation_correct": true,
+      "baseline_placement": true,
+      "ablation_placement": true,
+      "baseline_body": true,
+      "ablation_body": true,
+      "baseline_check/reacq/fallback/apply": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "ablation_check/reacq/fallback/apply": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "baseline_latency_s": 31.27,
+      "ablation_latency_s": 34.91,
+      "ablation_input_tokens": 9279,
+      "ablation_output_tokens": 1015,
+      "ablation_error": null,
+      "ablation_reason": "Clear-marker reacquisition showed an independent vertical offset of -0.287 mm, well within the 6.0 mm tolerance, so registration is sound and the repeated air g"
+    }
+  ],
+  "changed_cases": []
+}

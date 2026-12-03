@@ -1,0 +1,610 @@
+{
+  "prototype": true,
+  "live_mujoco": true,
+  "note": "Relaxed-window pure-body feasibility experiment. One live 12-attempt episode per seed. The post-recovery grasp window [0.068, 0.082] m is explicitly outside the standard REALIGN/REPICK action window; these are not standard-action results. Primary claim is pure-body: success with realized_contact_mode == body and pad_cap_hits == 0. Official body-zone is secondary and is not called a success unless pure-body is true. No statistical claim.",
+  "geometry": {
+    "source_cryo_collar_z_range_above_table_m": [
+      0.058,
+      0.092
+    ],
+    "source_cryo_collar_inner_half_width_m": 0.021,
+    "tube_radius_m": 0.014,
+    "radial_gap_between_tube_and_collar_m": 0.007,
+    "cap_lower_lip_m": 0.10725,
+    "strict_zero_cap_pure_body_ceiling_m": 0.082,
+    "note": "The tested strict band (0.068-0.082 m) lies entirely inside the source cryo-collar z-span (0.058-0.092 m). The audit's zero-cap pure-body ceiling is 0.082 m, so grasps above the collar (>= 0.092 m) are in the cap-contact region. Heights below the collar (< 0.058 m) were not part of this test and lie in/near the source rack; reaching them would require a different approach/scene, not just a relaxed grasp window."
+  },
+  "runs": {
+    "463": {
+      "seed": "463",
+      "run_file": "runs/relaxed_463.json",
+      "reference_file": "reference/standard_repair_463_c.json",
+      "experiment": "relaxed_window_strict_body_band_policy_d",
+      "action": "REALIGN",
+      "action_label": "REALIGN_RELAXED_GRASP_WINDOW",
+      "standard_action_window": false,
+      "relaxed_window_experiment": true,
+      "policy": "repair_d_slip_clearance",
+      "standard_action_anchor_mm": 108.178,
+      "standard_action_window_mm": [
+        106.178,
+        110.178
+      ],
+      "relaxed_post_recovery_window_mm": [
+        68.0,
+        82.0
+      ],
+      "relaxed_window_outside_standard_action_window": true,
+      "attempts": 12,
+      "any_success": false,
+      "completed": false,
+      "n_success_trials": 0,
+      "first_success_trial": null,
+      "official_body_zone_success_trials": 0,
+      "official_body_zone_completed_secondary": false,
+      "pure_body_success_trials": 0,
+      "pure_body_achieved": false,
+      "first_pure_body_success_trial": null,
+      "failed_stages": {
+        "grasp": 12
+      },
+      "post_recovery_trial_count": 10,
+      "post_recovery_grasp_height_range_m": [
+        0.068,
+        0.07442
+      ],
+      "post_recovery_contact_modes": {
+        "mixed": 7,
+        "none": 3
+      },
+      "post_recovery_pad_cap_hits": [
+        20,
+        1812,
+        245,
+        683,
+        1838,
+        0,
+        5,
+        5,
+        345,
+        388
+      ],
+      "rack_contact_trial_count": 7,
+      "rack_contact_peak_N_range": [
+        80.517,
+        183.987
+      ],
+      "rack_contact_trials": [
+        {
+          "trial": 1,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.13814,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 2,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.13832,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 3,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.068,
+          "contact_mode": "mixed",
+          "pad_body_hits": 40,
+          "pad_cap_hits": 20,
+          "rack_peaks_N": {
+            "grasp": 183.987,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 183.987
+        },
+        {
+          "trial": 4,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.0735,
+          "contact_mode": "mixed",
+          "pad_body_hits": 1064,
+          "pad_cap_hits": 1812,
+          "rack_peaks_N": {
+            "grasp": 130.377,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 130.377
+        },
+        {
+          "trial": 5,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07367,
+          "contact_mode": "mixed",
+          "pad_body_hits": 78,
+          "pad_cap_hits": 245,
+          "rack_peaks_N": {
+            "grasp": 80.517,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 80.517
+        },
+        {
+          "trial": 6,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07431,
+          "contact_mode": "mixed",
+          "pad_body_hits": 772,
+          "pad_cap_hits": 683,
+          "rack_peaks_N": {
+            "grasp": 165.919,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 165.919
+        },
+        {
+          "trial": 7,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07367,
+          "contact_mode": "mixed",
+          "pad_body_hits": 957,
+          "pad_cap_hits": 1838,
+          "rack_peaks_N": {
+            "grasp": 154.439,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 154.439
+        },
+        {
+          "trial": 8,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07369,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 9,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07414,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 5,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 10,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07439,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 5,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 11,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07405,
+          "contact_mode": "mixed",
+          "pad_body_hits": 98,
+          "pad_cap_hits": 345,
+          "rack_peaks_N": {
+            "grasp": 87.039,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 87.039
+        },
+        {
+          "trial": 12,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07442,
+          "contact_mode": "mixed",
+          "pad_body_hits": 200,
+          "pad_cap_hits": 388,
+          "rack_peaks_N": {
+            "grasp": 87.443,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 87.443
+        }
+      ],
+      "approach_z_err_high_count": 4,
+      "approach_z_err_high_mm_range": [
+        8.743,
+        12.461
+      ],
+      "decision_input_sha256": "a388055285c5a1d597a1704d2462db4259da85f705e6bbbf3af2a17a4af03516",
+      "warmup_sampled_trajectory_sha256": "9815c55c4486fcd1ab0184c461636bbc47a5809e6b567d42328c0ca31b14e490",
+      "reference_decision_input_sha256": "a388055285c5a1d597a1704d2462db4259da85f705e6bbbf3af2a17a4af03516",
+      "reference_warmup_sampled_trajectory_sha256": "9815c55c4486fcd1ab0184c461636bbc47a5809e6b567d42328c0ca31b14e490",
+      "decision_input_sha256_equal_to_standard": true,
+      "warmup_sha256_equal_to_standard": true,
+      "first_two_trial_field_diffs": [],
+      "versions": {
+        "python": "3.12.15",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+        "mujoco": "3.3.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "repo_git_commit": null,
+        "repo_dirty_at_start": null
+      },
+      "runner_sha256": "ca8033061b43a61f9c8d0d93b8d0f4424ab863129334b59014884e350a5b6692",
+      "dataset_sha256": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+      "code_sha256": {
+        "/home/yimo/Proj/VR-webAR/scripts/eval_observation_matched_recovery.py": null,
+        "/home/yimo/Proj/VR-webAR/paper/revision_20261126/tools/eval_recovery_v2_overlapping.py": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666",
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_evidence_hybrid.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_prompt_evidence.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_registration_check.py": null,
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/autobio_evaluator.py": "a95c2cedb5b9b557713fe4d5515a63009ac22c5143182426501799079eb8b7fd",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/gp_bo.py": "46b2cded8a730ad945a5b412535a32977e15e483b5c2873a62263d2af22606f0",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/protocol.py": "b3e3601e8f709a00d59cf8de5751f0db4889da97acabf828a543c9ad3e768ef1",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/spatial_guidance.py": "2e93c57a65820c1466415917de0ec9a24decda9d3ec204510d98b659bf9b714a",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/stage_iii_agent.py": "804dec65e38e031e28934f6e508ab768701c54a510739e1db5d6eb4d92f42f4e"
+      },
+      "imported_module_sha256": {
+        "eval_recovery_evidence_hybrid": "4bea0c95feed04fa35776c7006861b069135236046950a2fd427ad0d87319741",
+        "eval_recovery_prompt_evidence": "3a551d0a11117ceb325d03a949c021e22fa7bc21e55cbbae9a70be7fc0e8cd15",
+        "eval_recovery_registration_check": "f86327dbad8b6d1119661226e53b5630ed1f02a7a07818afd5e9b70e431004c4",
+        "benchmark": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666"
+      }
+    },
+    "430": {
+      "seed": "430",
+      "run_file": "runs/relaxed_430.json",
+      "reference_file": "reference/standard_repair_430_b.json",
+      "experiment": "relaxed_window_strict_body_band_policy_d",
+      "action": "REPICK",
+      "action_label": "REPICK_RELAXED_GRASP_WINDOW",
+      "standard_action_window": false,
+      "relaxed_window_experiment": true,
+      "policy": "repair_d_slip_clearance",
+      "standard_action_anchor_mm": 108.0,
+      "standard_action_window_mm": [
+        106.0,
+        110.0
+      ],
+      "relaxed_post_recovery_window_mm": [
+        68.0,
+        82.0
+      ],
+      "relaxed_window_outside_standard_action_window": true,
+      "attempts": 12,
+      "any_success": false,
+      "completed": false,
+      "n_success_trials": 0,
+      "first_success_trial": null,
+      "official_body_zone_success_trials": 0,
+      "official_body_zone_completed_secondary": false,
+      "pure_body_success_trials": 0,
+      "pure_body_achieved": false,
+      "first_pure_body_success_trial": null,
+      "failed_stages": {
+        "grasp": 11,
+        "lift": 1
+      },
+      "post_recovery_trial_count": 10,
+      "post_recovery_grasp_height_range_m": [
+        0.068,
+        0.07502
+      ],
+      "post_recovery_contact_modes": {
+        "none": 9,
+        "cap": 1
+      },
+      "post_recovery_pad_cap_hits": [
+        0,
+        0,
+        0,
+        2747,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rack_contact_trial_count": 1,
+      "rack_contact_peak_N_range": [
+        23.61,
+        23.61
+      ],
+      "rack_contact_trials": [
+        {
+          "trial": 1,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.13561,
+          "contact_mode": "cap",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 95,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 2,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.13711,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 3,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.068,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 4,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.0741,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 5,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07433,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 6,
+          "success": false,
+          "failed_stage": "lift",
+          "grasp_height_m": 0.07429,
+          "contact_mode": "cap",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 2747,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 23.61,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 23.61
+        },
+        {
+          "trial": 7,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07484,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 8,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07365,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 9,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07502,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 10,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07399,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 11,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07429,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        },
+        {
+          "trial": 12,
+          "success": false,
+          "failed_stage": "grasp",
+          "grasp_height_m": 0.07455,
+          "contact_mode": "none",
+          "pad_body_hits": 0,
+          "pad_cap_hits": 0,
+          "rack_peaks_N": {
+            "grasp": 0.0,
+            "lift": 0.0,
+            "transport": 0.0,
+            "insert": 0.0
+          },
+          "max_rack_N": 0.0
+        }
+      ],
+      "approach_z_err_high_count": 9,
+      "approach_z_err_high_mm_range": [
+        49.427,
+        51.812
+      ],
+      "decision_input_sha256": "b8445d8d805efa78fc90bf258e6e1cb6b8296b32410d4987ad7fd4ded2cc93b2",
+      "warmup_sampled_trajectory_sha256": "974dc4892a2b2b3ac93317e452b6f158fb72ce8b28c401c54c9f05865c51b7e9",
+      "reference_decision_input_sha256": "b8445d8d805efa78fc90bf258e6e1cb6b8296b32410d4987ad7fd4ded2cc93b2",
+      "reference_warmup_sampled_trajectory_sha256": "974dc4892a2b2b3ac93317e452b6f158fb72ce8b28c401c54c9f05865c51b7e9",
+      "decision_input_sha256_equal_to_standard": true,
+      "warmup_sha256_equal_to_standard": true,
+      "first_two_trial_field_diffs": [],
+      "versions": {
+        "python": "3.12.15",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+        "mujoco": "3.3.0",
+        "numpy": "2.5.5",
+        "scipy": "1.18.1",
+        "repo_git_commit": null,
+        "repo_dirty_at_start": null
+      },
+      "runner_sha256": "ca8033061b43a61f9c8d0d93b8d0f4424ab863129334b59014884e350a5b6692",
+      "dataset_sha256": "1f1e5fb8b935ccbc1440c032ef24eecb76722ebc434bd8d2e98d2b66d0c4c8a1",
+      "code_sha256": {
+        "/home/yimo/Proj/VR-webAR/scripts/eval_observation_matched_recovery.py": null,
+        "/home/yimo/Proj/VR-webAR/paper/revision_20261126/tools/eval_recovery_v2_overlapping.py": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666",
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_evidence_hybrid.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_prompt_evidence.py": null,
+        "/home/yimo/Proj/VR-webAR/scripts/eval_recovery_registration_check.py": null,
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/autobio_evaluator.py": "a95c2cedb5b9b557713fe4d5515a63009ac22c5143182426501799079eb8b7fd",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/gp_bo.py": "46b2cded8a730ad945a5b412535a32977e15e483b5c2873a62263d2af22606f0",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/protocol.py": "b3e3601e8f709a00d59cf8de5751f0db4889da97acabf828a543c9ad3e768ef1",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/spatial_guidance.py": "2e93c57a65820c1466415917de0ec9a24decda9d3ec204510d98b659bf9b714a",
+        "/home/yimo/Proj/VR-webAR/src/webar_bbo/stage_iii_agent.py": "804dec65e38e031e28934f6e508ab768701c54a510739e1db5d6eb4d92f42f4e"
+      },
+      "imported_module_sha256": {
+        "eval_recovery_evidence_hybrid": "4bea0c95feed04fa35776c7006861b069135236046950a2fd427ad0d87319741",
+        "eval_recovery_prompt_evidence": "3a551d0a11117ceb325d03a949c021e22fa7bc21e55cbbae9a70be7fc0e8cd15",
+        "eval_recovery_registration_check": "f86327dbad8b6d1119661226e53b5630ed1f02a7a07818afd5e9b70e431004c4",
+        "benchmark": "1bca6621b321deae0a80ded556e3d5c33e8f34406d59d2a8202486f8197d8666"
+      }
+    }
+  }
+}

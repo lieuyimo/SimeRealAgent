@@ -1,0 +1,88 @@
+PER-CASE
+case|seed|cause|evail|base_act|base_ok|base_done|base_body|base_reacq|abl_act|abl_ok|abl_done|abl_body|abl_reacq|same_act|same_ok|same_done
+free_01|424|true_drift|True|REALIGN|True|False|False|0|REALIGN|True|False|False|0|True|True|True
+free_02|424|wrong_click|True|REPICK|True|True|True|1|REPICK|True|True|True|1|True|True|True
+free_03|426|true_drift|True|REALIGN|True|True|True|0|REALIGN|True|True|True|0|True|True|True
+free_04|426|wrong_click|True|REPICK|True|True|True|1|REALIGN|False|False|False|0|False|False|False
+free_05|431|true_drift|True|REALIGN|True|True|False|0|REALIGN|True|True|False|0|True|True|True
+free_06|431|wrong_click|True|REPICK|True|True|False|0|REPICK|True|True|False|1|True|True|True
+free_07|436|true_drift|True|REALIGN|True|True|True|0|REALIGN|True|True|True|0|True|True|True
+free_08|436|wrong_click|True|REPICK|True|True|True|1|REPICK|True|True|True|1|True|True|True
+free_09|437|true_drift|False|REALIGN|True|True|False|1|REALIGN|True|True|False|1|True|True|True
+free_10|437|wrong_click|False|REPICK|True|True|False|1|REPICK|True|True|False|1|True|True|True
+free_11|453|true_drift|False|REALIGN|True|True|True|1|REALIGN|True|True|True|1|True|True|True
+free_12|453|wrong_click|False|REPICK|True|True|True|1|REPICK|True|True|True|1|True|True|True
+
+TOOL SEQUENCES
+free_01 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> apply_recovery -> final_result
+free_01 abl : get_recovery_context -> check_registration -> apply_recovery -> final_result
+free_02 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_02 abl : get_recovery_context -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_03 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> apply_recovery -> final_result
+free_03 abl : get_recovery_context -> check_registration -> apply_recovery -> final_result
+free_04 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_04 abl : get_recovery_context -> check_registration -> apply_recovery -> final_result
+free_05 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> apply_recovery -> final_result
+free_05 abl : get_recovery_context -> check_registration -> apply_recovery -> final_result
+free_06 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> apply_recovery -> final_result
+free_06 abl : get_recovery_context -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_07 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> apply_recovery -> final_result
+free_07 abl : get_recovery_context -> check_registration -> apply_recovery -> final_result
+free_08 base: get_belief_state -> get_telemetry -> check_registration -> get_history -> query_world_model -> request_reacquisition -> apply_recovery -> final_result
+free_08 abl : get_recovery_context -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_09 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_09 abl : get_recovery_context -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_10 base: get_belief_state -> get_telemetry -> check_registration -> query_world_model -> get_history -> request_reacquisition -> apply_recovery -> final_result
+free_10 abl : get_recovery_context -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_11 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_11 abl : get_recovery_context -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_12 base: get_belief_state -> get_telemetry -> query_world_model -> get_history -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+free_12 abl : get_recovery_context -> check_registration -> request_reacquisition -> apply_recovery -> final_result
+
+AGGREGATES
+baseline_full {"apply": 12, "body": 7, "check": 12, "completed": 11, "correct": 12, "errors": 0, "fallback": 0, "in_tok": 113202, "invalid": 0, "mean_lat": 52.82, "n": 12, "out_tok": 18789, "reacq": 7, "requests": 54, "tools": {"apply_recovery": 12, "check_registration": 12, "final_result": 12, "get_belief_state": 12, "get_history": 12, "get_telemetry": 12, "query_world_model": 12, "request_reacquisition": 7}}
+ablation_minimal {"apply": 12, "body": 6, "check": 12, "completed": 10, "correct": 11, "errors": 0, "fallback": 0, "in_tok": 65350, "invalid": 0, "mean_lat": 46.02, "n": 12, "out_tok": 16264, "reacq": 7, "requests": 48, "tools": {"apply_recovery": 12, "check_registration": 12, "final_result": 12, "get_recovery_context": 12, "request_reacquisition": 7}}
+
+DELTAS (ablation - baseline)
+correct: -1
+completed: -1
+body: -1
+check: +0
+reacq: +0
+fallback: +0
+apply: +0
+errors: +0
+invalid: +0
+in_tok: -47852
+out_tok: -2525
+requests: -6
+mean_lat: -6.80 s
+tool-count deltas:
+  apply_recovery: 12 -> 12
+  check_registration: 12 -> 12
+  final_result: 12 -> 12
+  get_belief_state: 12 -> 0
+  get_history: 12 -> 0
+  get_recovery_context: 0 -> 12
+  get_telemetry: 12 -> 0
+  query_world_model: 12 -> 0
+  request_reacquisition: 7 -> 7
+
+PER-CASE DIFFERENCES
+  free_01: tool sequence differs; latency 98.03 -> 19.52 s
+  free_02: tool sequence differs; latency 75.37 -> 45.44 s
+  free_03: tool sequence differs; latency 27.33 -> 21.79 s
+  free_04: action REPICK -> REALIGN; correct True -> False; placement True -> False; body True -> False; reacq 1 -> 0; tool sequence differs; latency 54.66 -> 73.21 s
+  free_05: tool sequence differs; latency 69.64 -> 53.77 s
+  free_06: reacq 0 -> 1; tool sequence differs; latency 84.67 -> 52.66 s
+  free_07: tool sequence differs; latency 42.99 -> 28.92 s
+  free_08: tool sequence differs; latency 55.70 -> 42.86 s
+  free_09: tool sequence differs; latency 28.06 -> 31.36 s
+  free_10: tool sequence differs; latency 40.26 -> 88.78 s
+  free_11: tool sequence differs; latency 25.87 -> 32.79 s
+  free_12: tool sequence differs; latency 31.27 -> 61.12 s
+
+REASONS MENTIONING REMOVED SIGNALS
+baseline_full free_01: hits=['world-model'] reason=The decision-time registration check was available and reliable (spread 4.82mm within tolerance, 3 marks) but showed a vertical offset of 34.6mm, far outside the 6mm tolerance, indicating the current projection mapping is inconsistent. The small grounding residual (1.6mm) and no world-model drift/bad-suggestion point to a registration error rather than a wrong pick target, so the existing click was re-projected via REALIGN.
+baseline_full free_05: hits=[' wm ', 'wm '] reason=Registration check showed a 28.7 mm vertical offset, far beyond the 6 mm tolerance, with no WM drift, so the existing click was mis-projected under the current mapping. Re-projecting it (REALIGN) succeeded.
+baseline_full free_06: hits=['world model'] reason=Independent registration check showed a 2.74 mm vertical offset, comfortably within the 6 mm tolerance, and the world model flagged no drift or bad suggestion. With registration sound but two identical air-grasps (0 N grip) at the same spot, the grasp target/parameters were unsuitable, so I repicked the target; the re-grasp succeeded.

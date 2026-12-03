@@ -1,0 +1,29 @@
+\section{Planned operator vignette study}\label{sec:supp_study}
+The study will estimate the incremental effect of the belief view on the first recovery choice in a frozen browser task. The first condition shows a rendered tabletop scene with a click marker, the projected point, task parameters, displayed grasp height and a shared failure report. The belief-view condition adds four phase feasibility values and margin uncertainty, a grasp-height band, two intervention previews and a short evidence summary. The interface uses the same view and available actions in both conditions and suppresses any recommendation marker. The projected point and click remain visible in the baseline condition.
+
+\subsection{Stimuli and balanced information}
+Scored scenes depict a grasp miss under one of three scripted conditions. The first depicts a displaced mapping. The second depicts an unsuitable indication or a narrow jaw-width setting. The third depicts a transient miss after a valid indication and normal jaw-width setting. The successful intervention in the script is the scoring reference. The task logs choices about renderings and scripted evidence, with placement outcomes measured separately in the robot evaluation.
+
+\begin{scaledtable}[!htbp]
+\centering\small
+\caption{Operator study conditions and the scripted first-choice key. All scored scenarios share the same reported failure stage.}\label{tab:study_design}
+\begin{tabularx}{\linewidth}{@{}l X l@{}}
+\toprule
+Scenario & Evidence in the rendered scene & Answer key \\
+\midrule
+Mapping drift & A mid-barrel click projects to 60 or 102~mm. & Re-align \\
+Unsuitable grasp & Click and projection coincide at 60 or 102~mm, or at 76~mm with narrow jaw width. & Re-pick \\
+Transient miss & Click and projection coincide at 76~mm with normal jaw width. & Continue \\
+\bottomrule
+\end{tabularx}
+\end{scaledtable}
+
+Failure stage and wording are held constant across the scored stimuli. Each participant sees one available 1.5~px reprojection readout and one unavailable readout in each interface-by-scenario cell. Assignment of availability to the two items is seeded independently of preview agreement. The background camera and arm pose of each layout are shared across the three scenarios. The same displayed heights occur with different scripted actions, and participant schedules preserve this overlap. Stage and feedback alone have a maximum lookup score of 4/12 in each scheduled set. The height-only maximum is 8/12. These audits concern the specified cues and leave participants free to interpret meaningful visual evidence in the baseline condition.
+
+Every scored interface-by-scenario cell includes one concordant and one conflicting preview variant. In the belief condition, the larger positive preview yields the scripted answer on three of six items under a simple maximization strategy that continues when both changes are nonpositive. The preview values and phase summaries are authored stimuli. The belief annotation explains the displayed quantities without an explicit recommendation. These items measure the use of the bundled diagnostic information under controlled conflicting cues. The replay interface does not provide an estimate of live predictor accuracy.
+
+\subsection{Participants and procedure}
+The target sample is 24 participants. After institutional approval, a separate pilot of three to five participants will check task comprehension, shared-panel ceiling effects and cue usage, then inform the final stimulus freeze and registration before the main recruitment. Pilot outcomes are separate from the primary analysis. Participants complete two practice items and 12 scored items, with four three-item blocks in ABBA, BAAB, ABAB or BABA order. Each scored block contains one item per scenario in seeded shuffled order. A participant sees disjoint stimuli across interface conditions. The view is withheld until the server starts the 90-second decision interval. The first action click and final submission are recorded separately. Confidence is collected at submission, and NASA-TLX and a trust rating are collected at each block end. Participation, consent and the handling of incomplete data are documented in the study protocol.
+
+\subsection{Measures and analysis}
+The primary measure is each participant's pooled difference in first-choice agreement with the scripted key, with a participant-level paired sign-flip test, effect size and participant-bootstrap interval. Timeouts count as incorrect and an analysis excluding them is secondary. A scenario-stratified secondary analysis adjusts across the three scenarios. An additional analysis compares concordant and conflicting preview items with multiplicity control across the two strata. We report latency, final choice, confidence, block-level load and trust descriptively and document exclusions, withdrawals and missing responses. The study protocol version is logged with every event. The revised protocol and the earlier feasibility logs are analyzed separately. Ethics review, pilot, registration and participant results are pending.

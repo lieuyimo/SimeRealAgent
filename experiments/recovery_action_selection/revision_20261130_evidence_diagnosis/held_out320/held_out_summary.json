@@ -1,0 +1,90 @@
+{
+  "conditions": 36,
+  "by_arm": {
+    "stage_gate": {
+      "completed": 34,
+      "body_zone_completed": 22,
+      "correct_first_action": 35,
+      "non_drift_false_realign": 1
+    },
+    "qwen_matched": {
+      "completed": 34,
+      "body_zone_completed": 21,
+      "correct_first_action": 34,
+      "non_drift_false_realign": 1
+    },
+    "evidence_hybrid": {
+      "completed": 34,
+      "body_zone_completed": 22,
+      "correct_first_action": 36,
+      "non_drift_false_realign": 0
+    }
+  },
+  "hybrid_vs": {
+    "stage_gate": {
+      "completed": {
+        "gained": [],
+        "lost": [],
+        "layout_sign_flip_p": 1.0
+      },
+      "body_zone_completed": {
+        "gained": [],
+        "lost": [],
+        "layout_sign_flip_p": 1.0
+      },
+      "correct_first_action": {
+        "gained": [
+          [
+            327,
+            "false_alarm"
+          ]
+        ],
+        "lost": [],
+        "layout_sign_flip_p": 1.0
+      }
+    },
+    "qwen_matched": {
+      "completed": {
+        "gained": [],
+        "lost": [],
+        "layout_sign_flip_p": 1.0
+      },
+      "body_zone_completed": {
+        "gained": [
+          [
+            331,
+            "true_drift"
+          ]
+        ],
+        "lost": [],
+        "layout_sign_flip_p": 1.0
+      },
+      "correct_first_action": {
+        "gained": [
+          [
+            327,
+            "false_alarm"
+          ],
+          [
+            331,
+            "true_drift"
+          ]
+        ],
+        "lost": [],
+        "layout_sign_flip_p": 0.5
+      }
+    }
+  },
+  "hybrid_routes": {
+    "qwen_decision": 23,
+    "retain_corroborated_realign": 12,
+    "reopen_transport_search": 1
+  },
+  "model": {
+    "calls": 36,
+    "fallback_count": 0,
+    "api_error_count": 0,
+    "downgrade_count": 0
+  },
+  "unique_mujoco_rollouts": 456
+}
