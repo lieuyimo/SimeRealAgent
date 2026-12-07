@@ -1,0 +1,56 @@
+{
+  "task": "ABPP-Shadow-Tube-Insert",
+  "mode": "world_xy_z",
+  "tube_entity": "centrifuge_50ml",
+  "params": {
+    "tube_cfg": "centrifuge_50ml",
+    "target_site_cfg": "centrifuge_10slot_1",
+    "rows": 5,
+    "cols": 2,
+    "row_gap": 0.036,
+    "col_gap": 0.036,
+    "height": 0.0,
+    "max_tube_target_xy_dist": 0.015,
+    "min_tube_z": 0.829,
+    "max_tube_z": 0.831
+  },
+  "target": [
+    -0.23600000143051147,
+    -0.31800001859664917,
+    0.8299999833106995
+  ],
+  "cases": {
+    "positive_at_target": {
+      "pos": [
+        -0.236,
+        -0.318,
+        0.83
+      ],
+      "success": true
+    },
+    "neg_radial_20mm": {
+      "pos": [
+        -0.216,
+        -0.318,
+        0.83
+      ],
+      "success": false
+    },
+    "neg_axial_above": {
+      "pos": [
+        -0.236,
+        -0.318,
+        0.834
+      ],
+      "success": false
+    },
+    "neg_axial_below": {
+      "pos": [
+        -0.236,
+        -0.318,
+        0.826
+      ],
+      "success": false
+    }
+  }
+}

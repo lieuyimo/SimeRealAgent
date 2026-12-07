@@ -2,6 +2,8 @@
 
 **面向 WebAR 机器人技能适应的人类引导黑盒优化智能体**
 
+本仓库的[当前论文方向](#当前论文方向)聚焦全自动虚拟演练与机械臂精密插装。以下稿件条目对应前期人类引导 WebAR 研究。
+
 - **Target Journal**: ***Virtual Reality* (Springer Nature)** — Special Issue: *AI Agents and Multi-Agent Systems in VR/AR/MR* (`https://link.springer.com/collections/bieeejgcab`, deadline `2027-01-31`)
 - **Frozen Stage I Milestone (`11/30` Advisor Draft)**: `paper/latex/` + `output/pdf/webar_bbo_revised_draft.pdf` + [paper/progress_memo_1130.md](paper/progress_memo_1130.md)
 - **Unified Three-Stage Manuscript (`v3`)**: `paper/latex_v3/` + `output/pdf/webar_bbo_v3.pdf` + `dist/webar_bbo_v3_overleaf.zip`
@@ -9,7 +11,43 @@
 
 ---
 
+## 当前论文方向
+
+**双向反馈驱动的 Agent 虚拟演练**面向 Springer Nature 的 *Virtual Reality*，以机械臂精密搬运和插装为场景。虚拟工位同步真机的可观测状态，Agent 从抓持、越障或对孔等关键时刻分支，在 GPU 上并行试验不同动作。通过仿真核验的技能部署到真机，执行结果再用于更新虚拟工位和技能图。从任务下发到结果核验，主实验采用零人工示范，动作选择和结果判定均由系统完成。
+
+**研究问题**是在匹配观测权限、底层控制器及仿真预算的条件下，关键状态分支演练与经真机验证的技能复用，能否提高未见工件或工装上的首次自主完成率，并减少达到同等成功率所需的真机试验次数。
+
+### 虚实双向反馈
+
+1. **Real-to-Sim**。观测 Agent 从相机和机器人日志中估计工件、夹具和机械臂状态，更新虚拟工位。把真实轨迹与执行前预测按时间对齐，用可观测的滑移、位姿偏差和接触事件校准场景。
+2. **虚拟演练**。技能 Agent 用几何规划冷启动，生成可执行的抓取、搬运、对准和插入程序。实验 Agent 从同一关键状态调度 GPU 批量推演，改变孔位、夹持方式或物理参数，记录成功轨迹和反例。3D 工位显示实际观测、仿真分支和对应结果，支持回放与虚实轨迹对照。
+3. **Sim-to-Real**。执行 Agent 将通过仿真验证的技能绑定到当前实体工位。夹爪退出后，独立传感按预先固定的判据核验目标位置、落座深度和稳定性。核验结果及偏差回写至虚拟工位和对应技能版本，供下一轮演练使用。
+
+虚实两端共用一份**可执行的神经符号技能图**。技能记录包含前置条件、动作程序及连续参数、预期效果、适用范围，以及关联的仿真和真机证据。神经模型提出或修订候选，规则引擎检查前置条件和程序，几何优化与物理仿真检验动作。条件、参数和程序可以根据新证据局部修订，修订记录按版本保存。练习预算分配单独评估图优化与决策导向学习（DFL），基线为均匀采样及固定排序。
+
+### 任务、对照和验收
+
+| 任务 | 留出条件与验证目标 | 复用基础 |
+| --- | --- | --- |
+| 试管跨架搬运与精密入位 | 留出试管型号、架型和邻孔占用组合。自动核验指定试管在目标孔释放后稳定落座。 | [DexBioLab 的试管入架与 GPU 仿真入口](https://github.com/CumulusAlpha/DexBioLab)及[现有 AutoBio 评估器](src/webar_bbo/autobio_evaluator.py) |
+| 圆螺母套柱 | 留出孔销间隙、销柱位置和工装组合，验证抓持、运输与对准技能能否跨任务复用。 | [robosuite `NutAssemblyRound` 评估器与记录](experiments/external_robosuite/README.md) |
+| 公开仿真扩展 | 热循环仪关盖检验铰接操作。RoboCasa 的开抽屉和餐具整理任务检验技能组合。 | [现有关盖评估](experiments/external_autobio_lid/README.md)与 [RoboCasa 任务和数据](https://robocasa.ai/) |
+
+以公开任务的状态机或几何规划、固定虚拟工位下的仿真训练、同预算从头搜索作为对照。两条反馈做 `2 × 2` 消融，分别控制真机偏差是否用于下一轮校准、经核验技能是否写入共享图并跨回合复用。另比较从任务起点演练与从关键状态分支演练。公开演示用于外部基线，使用演示的结果单列。可用资源包括 [DexBioLab](https://github.com/CumulusAlpha/DexBioLab) 和 [MimicGen](https://mimicgen.github.io/)。
+
+主指标是留出实体工位上的首次自主完成率和达到目标成功率所需的真机试验次数。另报预算内完成率、人工接管或中止、虚实状态同步延迟和 GPU 仿真吞吐。规模实验比较不同 GPU 预算下完成的有效演练量，以及增加演练能节省多少真机试验。
+
+### 工程起点
+
+项目已有 [Browser 3D Studio](web/webar_pilot/studio_3d.html)、[Viser 工位](scripts/launch_viser_studio.py)和上述评估器。旧 AutoBio 的刚体代理已完成 RTX 4070 回放诊断，精密入位仍有接触模型失配。当前实验默认在四卡 V100 服务器运行。2026 年 12 月 4 日，四张卡各完成 32 个试管搬运回放环境，单个环境 901 步，均无缓冲区溢出。同日，DexBioLab 官方 `XHand-Tube-Insert` 采集脚本在单卡 4 环境测试中保存了 1 条成功入位轨迹。正式入位成功率、并行规模收益和真机反馈闭环待单独评估。[实验主机与环境入口](AGENTS.md#experiment-host)
+
+每项需求先核查论文、公开代码和本仓库已有实现。技能图执行优先评估 [GaP](https://github.com/graph-robots/graph-as-policy)及其[自学习组件](https://github.com/graph-robots/agentic-self-learning)，物理校准以 [SimOpt](https://arxiv.org/abs/1810.05687)作方法对照。现成实现满足验收条件就复用，接口差异只做适配。参见[仓库复用规则](AGENTS.md#research-and-implementation-reuse)。
+
+---
+
 ## Core Research Problem & Three-Stage Architecture
+
+The stages below document the earlier human-guided WebAR study and its experiment artifacts.
 
 Given a fixed manipulation workflow (`grasp` $\to$ `lift` $\to$ `transport` $\to$ `insert`) built atop open-source **AutoBio MuJoCo 3.3.0** scenes with a custom 7D skill-parameterization protocol, an AI agent adapts a continuous robot skill parameter vector:
 
@@ -158,6 +196,8 @@ MUJOCO_GL=egl PYTHONPATH=src third_party/.venv_autobio/bin/python scripts/launch
 ---
 
 ## Roadmap & TODO
+
+This roadmap applies to the earlier human-guided WebAR study.
 
 ### A. Short-Term Closure (Studios, Docs & Reproducibility)
 

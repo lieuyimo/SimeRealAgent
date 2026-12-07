@@ -1,0 +1,50 @@
+{
+  "task": "ABPP-XHand-Tube-Insert",
+  "mode": "world_xy_z",
+  "tube_entity": "centrifuge_50ml",
+  "params": {
+    "tube_cfg": "centrifuge_50ml",
+    "max_tube_target_xy_dist": 0.015,
+    "min_tube_z": 0.005,
+    "max_tube_z": 0.007
+  },
+  "target": [
+    -0.190698504447937,
+    -0.7416657209396362,
+    0.0059999991208314896
+  ],
+  "cases": {
+    "positive_at_target": {
+      "pos": [
+        -0.1907,
+        -0.7417,
+        0.006
+      ],
+      "success": true
+    },
+    "neg_radial_20mm": {
+      "pos": [
+        -0.1707,
+        -0.7417,
+        0.006
+      ],
+      "success": false
+    },
+    "neg_axial_above": {
+      "pos": [
+        -0.1907,
+        -0.7417,
+        0.01
+      ],
+      "success": false
+    },
+    "neg_axial_below": {
+      "pos": [
+        -0.1907,
+        -0.7417,
+        0.002
+      ],
+      "success": false
+    }
+  }
+}

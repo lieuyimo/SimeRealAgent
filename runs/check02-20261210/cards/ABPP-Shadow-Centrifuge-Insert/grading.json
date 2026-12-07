@@ -1,0 +1,50 @@
+{
+  "task": "ABPP-Shadow-Centrifuge-Insert",
+  "mode": "axis_radial_depth",
+  "tube_entity": "tube",
+  "params": {
+    "tube_cfg": "tube",
+    "max_tube_target_radial_dist": 0.015,
+    "min_tube_insertion_depth": 0.05,
+    "max_tube_insertion_depth": 0.1
+  },
+  "target": [
+    -0.27184221148490906,
+    0.1937326192855835,
+    1.0618345737457275
+  ],
+  "cases": {
+    "positive_target": {
+      "pos": [
+        -0.272,
+        0.1933,
+        0.9868
+      ],
+      "success": true
+    },
+    "neg_radial_20mm": {
+      "pos": [
+        -0.252,
+        0.1933,
+        0.9868
+      ],
+      "success": false
+    },
+    "neg_depth_too_shallow": {
+      "pos": [
+        -0.2719,
+        0.1936,
+        1.0418
+      ],
+      "success": false
+    },
+    "neg_depth_too_deep": {
+      "pos": [
+        -0.2721,
+        0.1931,
+        0.9418
+      ],
+      "success": false
+    }
+  }
+}

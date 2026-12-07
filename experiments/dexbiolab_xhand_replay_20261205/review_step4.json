@@ -1,0 +1,2416 @@
+{
+  "plan": {
+    "seed": 17,
+    "gpu": 0,
+    "nworld": 16,
+    "horizon_control_steps": 900,
+    "checkpoint_control_step": 0,
+    "action_tape": "smoke16/substeps.npz",
+    "minimum_effect_mm": 0.1,
+    "minimum_effect_deg": 0.1,
+    "strict_replay_difference_bound_mm": 0.02,
+    "strict_replay_difference_bound_deg": 0.02,
+    "basis": "The minimum effect is one tenth of the strictest position and drift tolerance and one twentieth of the tilt tolerance. The frozen replay gate allocates at most one fifth of that effect to replay variation.",
+    "exact_events": [
+      "release_substeps",
+      "first_exceedance_substep_and_quantities",
+      "verdict",
+      "official_hit_step",
+      "horizon_reached"
+    ]
+  },
+  "checkpoint_control_step": 0,
+  "refreshed_first_observations_equal": true,
+  "action_tape_source_sha256": "58c71a4f2d14b0b60d6792c36e1e5f1483fe194404209afd91182527a2572bae",
+  "actual_targets": {
+    "A": [
+      [
+        2,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "A_prime": [
+      [
+        2,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        2,
+        1
+      ]
+    ]
+  },
+  "exact_continuous_quantity_pairs": 0,
+  "valid_pairs": 0,
+  "total_pairs": 16,
+  "max_absolute_difference": {
+    "axial_drift_mm": 2.1330751478672028,
+    "axial_mm": 2.3409798741340637,
+    "lateral_drift_mm": 2.209284168353574,
+    "lateral_mm": 1.6458068210701189,
+    "tilt_deg": 3.1039683016315984
+  },
+  "checkpoint_usable_for_tested_branching": false,
+  "records": [
+    {
+      "lane": 0,
+      "target_hole": [
+        2,
+        0
+      ],
+      "A": {
+        "release_substeps": [
+          9783
+        ],
+        "first_exceedance": {
+          "physics_substep": 9783,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 379,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          9781
+        ],
+        "first_exceedance": {
+          "physics_substep": 9781,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 379,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 9781,
+        "A": [
+          9783
+        ],
+        "A_prime": [
+          9781
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 3106,
+        "field": "axis_y",
+        "A": 0.00019465961668174714,
+        "A_prime": 0.00019465963123366237
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 0.9405188122494246,
+        "axial_mm": 0.37708133459091187,
+        "tilt_deg": 1.2126594502874513,
+        "lateral_drift_mm": 1.7643104944419779,
+        "axial_drift_mm": 0.6073955446481705
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 9781,
+          "A": [
+            9783
+          ],
+          "A_prime": [
+            9781
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 9781,
+          "A": {
+            "physics_substep": 9783,
+            "quantities": [
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 9781,
+            "quantities": [
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 9781,
+          "substep_from_release": 0,
+          "A": 0.7410247300330572,
+          "A_prime": 0.8305901230536833,
+          "absolute_difference": 0.08956539302062605,
+          "bound": 0.02,
+          "max_absolute_difference": 0.9405188122494246
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 9781,
+          "substep_from_release": 0,
+          "A": 1.6922818273306106,
+          "A_prime": 1.461967617273352,
+          "absolute_difference": 0.2303142100572586,
+          "bound": 0.02,
+          "max_absolute_difference": 0.37708133459091187
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 9781,
+          "substep_from_release": 0,
+          "A": 1.8459394026974278,
+          "A_prime": 1.5126091124653758,
+          "absolute_difference": 0.3333302902320521,
+          "bound": 0.02,
+          "max_absolute_difference": 1.2126594502874513
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 9782,
+          "substep_from_release": 1,
+          "A": 0.07337410861555652,
+          "A_prime": 0.03555761677042399,
+          "absolute_difference": 0.03781649184513253,
+          "bound": 0.02,
+          "max_absolute_difference": 1.7643104944419779
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 9787,
+          "substep_from_release": 6,
+          "A": 0.7862076163291931,
+          "A_prime": 0.7613524794578552,
+          "absolute_difference": 0.02485513687133789,
+          "bound": 0.02,
+          "max_absolute_difference": 0.6073955446481705
+        }
+      ]
+    },
+    {
+      "lane": 1,
+      "target_hole": [
+        1,
+        1
+      ],
+      "A": {
+        "release_substeps": [
+          10739
+        ],
+        "first_exceedance": {
+          "physics_substep": 10739,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 417,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          10738
+        ],
+        "first_exceedance": {
+          "physics_substep": 10738,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 417,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 10738,
+        "A": [
+          10739
+        ],
+        "A_prime": [
+          10738
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 176,
+        "field": "axis_y",
+        "A": 5.008074003853835e-05,
+        "A_prime": 5.008074367651716e-05
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.2301162999360287,
+        "axial_mm": 1.4039892703294754,
+        "tilt_deg": 1.81667393651128,
+        "lateral_drift_mm": 1.9729582620143464,
+        "axial_drift_mm": 1.4448687434196472
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 10738,
+          "A": [
+            10739
+          ],
+          "A_prime": [
+            10738
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 10738,
+          "A": {
+            "physics_substep": 10739,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 10738,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 10738,
+          "substep_from_release": 0,
+          "A": 0.8314989445849765,
+          "A_prime": 0.7172825782461727,
+          "absolute_difference": 0.11421636633880383,
+          "bound": 0.02,
+          "max_absolute_difference": 1.2301162999360287
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 10738,
+          "substep_from_release": 0,
+          "A": 1.8760094195604538,
+          "A_prime": 1.9168888926506256,
+          "absolute_difference": 0.040879473090171814,
+          "bound": 0.02,
+          "max_absolute_difference": 1.4039892703294754
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 10738,
+          "substep_from_release": 0,
+          "A": 2.6207177456312,
+          "A_prime": 2.060017222205748,
+          "absolute_difference": 0.5607005234254521,
+          "bound": 0.02,
+          "max_absolute_difference": 1.81667393651128
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 10739,
+          "substep_from_release": 1,
+          "A": 0.047193369878363416,
+          "A_prime": 0.08812881935821164,
+          "absolute_difference": 0.04093544947984822,
+          "bound": 0.02,
+          "max_absolute_difference": 1.9729582620143464
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 10739,
+          "substep_from_release": 1,
+          "A": 0.02639181911945343,
+          "A_prime": 0.11484697461128235,
+          "absolute_difference": 0.08845515549182892,
+          "bound": 0.02,
+          "max_absolute_difference": 1.4448687434196472
+        }
+      ]
+    },
+    {
+      "lane": 2,
+      "target_hole": [
+        1,
+        0
+      ],
+      "A": {
+        "release_substeps": [
+          9738
+        ],
+        "first_exceedance": {
+          "physics_substep": 9738,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 377,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          9737
+        ],
+        "first_exceedance": {
+          "physics_substep": 9737,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 377,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 9737,
+        "A": [
+          9738
+        ],
+        "A_prime": [
+          9737
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 3221,
+        "field": "axis_y",
+        "A": 0.0006781840929761529,
+        "A_prime": 0.0006781841511838138
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.2280322604924934,
+        "axial_mm": 0.2816934138536453,
+        "tilt_deg": 1.0996741958289842,
+        "lateral_drift_mm": 1.8963169973832714,
+        "axial_drift_mm": 0.3296695649623871
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 9737,
+          "A": [
+            9738
+          ],
+          "A_prime": [
+            9737
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 9737,
+          "A": {
+            "physics_substep": 9738,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 9737,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 9737,
+          "substep_from_release": 0,
+          "A": 0.9989008234126261,
+          "A_prime": 0.963101054363238,
+          "absolute_difference": 0.035799769049388086,
+          "bound": 0.02,
+          "max_absolute_difference": 1.2280322604924934
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 9737,
+          "substep_from_release": 0,
+          "A": 1.9824018478393768,
+          "A_prime": 2.063352406024954,
+          "absolute_difference": 0.08095055818557739,
+          "bound": 0.02,
+          "max_absolute_difference": 0.2816934138536453
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 9737,
+          "substep_from_release": 0,
+          "A": 2.5583076464385317,
+          "A_prime": 2.4216245039385433,
+          "absolute_difference": 0.13668314249998836,
+          "bound": 0.02,
+          "max_absolute_difference": 1.0996741958289842
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 9740,
+          "substep_from_release": 3,
+          "A": 0.08622710125909674,
+          "A_prime": 0.06165356046839763,
+          "absolute_difference": 0.024573540790699115,
+          "bound": 0.02,
+          "max_absolute_difference": 1.8963169973832714
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 9740,
+          "substep_from_release": 3,
+          "A": 0.3873296082019806,
+          "A_prime": 0.36559998989105225,
+          "absolute_difference": 0.021729618310928345,
+          "bound": 0.02,
+          "max_absolute_difference": 0.3296695649623871
+        }
+      ]
+    },
+    {
+      "lane": 3,
+      "target_hole": [
+        1,
+        1
+      ],
+      "A": {
+        "release_substeps": [
+          9233
+        ],
+        "first_exceedance": {
+          "physics_substep": 9233,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 358,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          9232
+        ],
+        "first_exceedance": {
+          "physics_substep": 9232,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 358,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 9232,
+        "A": [
+          9233
+        ],
+        "A_prime": [
+          9232
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 3116,
+        "field": "axis_y",
+        "A": -0.00014998324331827462,
+        "A_prime": -0.000149983330629766
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.4547020749879158,
+        "axial_mm": 0.44204480946063995,
+        "tilt_deg": 1.019620224623777,
+        "lateral_drift_mm": 1.9714219937003787,
+        "axial_drift_mm": 0.4625655710697174
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 9232,
+          "A": [
+            9233
+          ],
+          "A_prime": [
+            9232
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 9232,
+          "A": {
+            "physics_substep": 9233,
+            "quantities": [
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 9232,
+            "quantities": [
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 9232,
+          "substep_from_release": 0,
+          "A": 0.7152878759096335,
+          "A_prime": 0.7532229900291215,
+          "absolute_difference": 0.03793511411948802,
+          "bound": 0.02,
+          "max_absolute_difference": 1.4547020749879158
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 9232,
+          "substep_from_release": 0,
+          "A": 1.7802824974060272,
+          "A_prime": 1.7597617357969497,
+          "absolute_difference": 0.020520761609077454,
+          "bound": 0.02,
+          "max_absolute_difference": 0.44204480946063995
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 9232,
+          "substep_from_release": 0,
+          "A": 0.8888174929211089,
+          "A_prime": 0.6714263507341828,
+          "absolute_difference": 0.21739114218692612,
+          "bound": 0.02,
+          "max_absolute_difference": 1.019620224623777
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 9234,
+          "substep_from_release": 2,
+          "A": 0.21565930205584838,
+          "A_prime": 0.17982814927160393,
+          "absolute_difference": 0.03583115278424445,
+          "bound": 0.02,
+          "max_absolute_difference": 1.9714219937003787
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 9234,
+          "substep_from_release": 2,
+          "A": 0.1872573047876358,
+          "A_prime": 0.16271136701107025,
+          "absolute_difference": 0.024545937776565552,
+          "bound": 0.02,
+          "max_absolute_difference": 0.4625655710697174
+        }
+      ]
+    },
+    {
+      "lane": 4,
+      "target_hole": [
+        3,
+        1
+      ],
+      "A": {
+        "release_substeps": [
+          9235
+        ],
+        "first_exceedance": {
+          "physics_substep": 9235,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 357,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          9235
+        ],
+        "first_exceedance": {
+          "physics_substep": 9235,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 357,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "lateral_mm",
+        "physics_substep": 9235,
+        "substep_from_release": 0,
+        "A": 0.7450475355615218,
+        "A_prime": 0.9426209029568754,
+        "absolute_difference": 0.19757336739535358,
+        "bound": 0.02,
+        "max_absolute_difference": 1.4462574033386908
+      },
+      "first_raw_divergence": {
+        "physics_substep": 3117,
+        "field": "axis_x",
+        "A": 1.9861021428368986e-05,
+        "A_prime": 1.9861063265125267e-05
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.4462574033386908,
+        "axial_mm": 0.3896113485097885,
+        "tilt_deg": 1.3397643613689492,
+        "lateral_drift_mm": 1.4817257552688508,
+        "axial_drift_mm": 0.29704347252845764
+      },
+      "disagreements": [
+        {
+          "field": "lateral_mm",
+          "physics_substep": 9235,
+          "substep_from_release": 0,
+          "A": 0.7450475355615218,
+          "A_prime": 0.9426209029568754,
+          "absolute_difference": 0.19757336739535358,
+          "bound": 0.02,
+          "max_absolute_difference": 1.4462574033386908
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 9235,
+          "substep_from_release": 0,
+          "A": 1.8547640889883255,
+          "A_prime": 1.9473319649696563,
+          "absolute_difference": 0.09256787598133087,
+          "bound": 0.02,
+          "max_absolute_difference": 0.3896113485097885
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 9235,
+          "substep_from_release": 0,
+          "A": 1.7669280130368072,
+          "A_prime": 1.908142896244199,
+          "absolute_difference": 0.14121488320739184,
+          "bound": 0.02,
+          "max_absolute_difference": 1.3397643613689492
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 9236,
+          "substep_from_release": 1,
+          "A": 0.0717485017762427,
+          "A_prime": 0.050085316523485815,
+          "absolute_difference": 0.021663185252756886,
+          "bound": 0.02,
+          "max_absolute_difference": 1.4817257552688508
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 9237,
+          "substep_from_release": 2,
+          "A": 0.21713599562644958,
+          "A_prime": 0.18884800374507904,
+          "absolute_difference": 0.028287991881370544,
+          "bound": 0.02,
+          "max_absolute_difference": 0.29704347252845764
+        }
+      ]
+    },
+    {
+      "lane": 5,
+      "target_hole": [
+        2,
+        0
+      ],
+      "A": {
+        "release_substeps": [
+          9432
+        ],
+        "first_exceedance": {
+          "physics_substep": 9432,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 365,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          9432
+        ],
+        "first_exceedance": {
+          "physics_substep": 9432,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 365,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "lateral_mm",
+        "physics_substep": 9432,
+        "substep_from_release": 0,
+        "A": 0.6838292320415678,
+        "A_prime": 1.0105564883909,
+        "absolute_difference": 0.3267272563493322,
+        "bound": 0.02,
+        "max_absolute_difference": 1.341964084545643
+      },
+      "first_raw_divergence": {
+        "physics_substep": 3104,
+        "field": "axis_y",
+        "A": -0.0007501020445488393,
+        "A_prime": -0.0007501019863411784
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.341964084545643,
+        "axial_mm": 0.250132754445076,
+        "tilt_deg": 0.8567104173987984,
+        "lateral_drift_mm": 1.3451466563025454,
+        "axial_drift_mm": 0.3344248980283737
+      },
+      "disagreements": [
+        {
+          "field": "lateral_mm",
+          "physics_substep": 9432,
+          "substep_from_release": 0,
+          "A": 0.6838292320415678,
+          "A_prime": 1.0105564883909,
+          "absolute_difference": 0.3267272563493322,
+          "bound": 0.02,
+          "max_absolute_difference": 1.341964084545643
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 9432,
+          "substep_from_release": 0,
+          "A": 1.5609299540519928,
+          "A_prime": 1.6452220976352905,
+          "absolute_difference": 0.08429214358329773,
+          "bound": 0.02,
+          "max_absolute_difference": 0.250132754445076
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 9432,
+          "substep_from_release": 0,
+          "A": 1.7841555431458984,
+          "A_prime": 1.3488705407061,
+          "absolute_difference": 0.4352850024397985,
+          "bound": 0.02,
+          "max_absolute_difference": 0.8567104173987984
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 9433,
+          "substep_from_release": 1,
+          "A": 0.05054123325845976,
+          "A_prime": 0.015984014232237626,
+          "absolute_difference": 0.034557219026222136,
+          "bound": 0.02,
+          "max_absolute_difference": 1.3451466563025454
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 9433,
+          "substep_from_release": 1,
+          "A": 0.09085796773433685,
+          "A_prime": 0.1130271703004837,
+          "absolute_difference": 0.02216920256614685,
+          "bound": 0.02,
+          "max_absolute_difference": 0.3344248980283737
+        }
+      ]
+    },
+    {
+      "lane": 6,
+      "target_hole": [
+        1,
+        1
+      ],
+      "A": {
+        "release_substeps": [
+          9757
+        ],
+        "first_exceedance": {
+          "physics_substep": 9757,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 378,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          9758
+        ],
+        "first_exceedance": {
+          "physics_substep": 9758,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 378,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 9757,
+        "A": [
+          9757
+        ],
+        "A_prime": [
+          9758
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 3102,
+        "field": "axis_x",
+        "A": -0.0001846615195972845,
+        "A_prime": -0.00018466153414919972
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 0.6400103206193377,
+        "axial_mm": 0.29732100665569305,
+        "tilt_deg": 0.8309454700789898,
+        "lateral_drift_mm": 0.9505837751174434,
+        "axial_drift_mm": 0.2802126109600067
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 9757,
+          "A": [
+            9757
+          ],
+          "A_prime": [
+            9758
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 9757,
+          "A": {
+            "physics_substep": 9757,
+            "quantities": [
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 9758,
+            "quantities": [
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 9757,
+          "substep_from_release": 0,
+          "A": 0.897690464589641,
+          "A_prime": 0.936305656597048,
+          "absolute_difference": 0.03861519200740704,
+          "bound": 0.02,
+          "max_absolute_difference": 0.6400103206193377
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 9757,
+          "substep_from_release": 0,
+          "A": 1.644532918930075,
+          "A_prime": 1.7479823678732131,
+          "absolute_difference": 0.10344944894313812,
+          "bound": 0.02,
+          "max_absolute_difference": 0.29732100665569305
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 9757,
+          "substep_from_release": 0,
+          "A": 1.2539474912875384,
+          "A_prime": 1.537155099447754,
+          "absolute_difference": 0.28320760816021573,
+          "bound": 0.02,
+          "max_absolute_difference": 0.8309454700789898
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 9758,
+          "substep_from_release": 1,
+          "A": 0.06280527015646331,
+          "A_prime": 0.04014446090803631,
+          "absolute_difference": 0.022660809248426998,
+          "bound": 0.02,
+          "max_absolute_difference": 0.9505837751174434
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 9759,
+          "substep_from_release": 2,
+          "A": 0.18073804676532745,
+          "A_prime": 0.20227208733558655,
+          "absolute_difference": 0.021534040570259094,
+          "bound": 0.02,
+          "max_absolute_difference": 0.2802126109600067
+        }
+      ]
+    },
+    {
+      "lane": 7,
+      "target_hole": [
+        1,
+        0
+      ],
+      "A": {
+        "release_substeps": [
+          9732
+        ],
+        "first_exceedance": {
+          "physics_substep": 9732,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 377,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          9732
+        ],
+        "first_exceedance": {
+          "physics_substep": 9732,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 377,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "lateral_mm",
+        "physics_substep": 9732,
+        "substep_from_release": 0,
+        "A": 0.7209900819096922,
+        "A_prime": 1.0472236417907992,
+        "absolute_difference": 0.326233559881107,
+        "bound": 0.02,
+        "max_absolute_difference": 0.8456261336996803
+      },
+      "first_raw_divergence": {
+        "physics_substep": 3096,
+        "field": "axis_y",
+        "A": 0.0004060699138790369,
+        "A_prime": 0.00040606988477520645
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 0.8456261336996803,
+        "axial_mm": 0.3103818744421005,
+        "tilt_deg": 1.2178316531772762,
+        "lateral_drift_mm": 1.7683281775960782,
+        "axial_drift_mm": 0.28798915445804596
+      },
+      "disagreements": [
+        {
+          "field": "lateral_mm",
+          "physics_substep": 9732,
+          "substep_from_release": 0,
+          "A": 0.7209900819096922,
+          "A_prime": 1.0472236417907992,
+          "absolute_difference": 0.326233559881107,
+          "bound": 0.02,
+          "max_absolute_difference": 0.8456261336996803
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 9732,
+          "substep_from_release": 0,
+          "A": 1.5377064943313812,
+          "A_prime": 1.5600992143154357,
+          "absolute_difference": 0.022392719984054565,
+          "bound": 0.02,
+          "max_absolute_difference": 0.3103818744421005
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 9732,
+          "substep_from_release": 0,
+          "A": 1.4114533842682477,
+          "A_prime": 1.6404161682999086,
+          "absolute_difference": 0.22896278403166082,
+          "bound": 0.02,
+          "max_absolute_difference": 1.2178316531772762
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 9733,
+          "substep_from_release": 1,
+          "A": 0.07311264652296143,
+          "A_prime": 0.04134291472056642,
+          "absolute_difference": 0.03176973180239501,
+          "bound": 0.02,
+          "max_absolute_difference": 1.7683281775960782
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 9736,
+          "substep_from_release": 4,
+          "A": 0.3835447132587433,
+          "A_prime": 0.4057344049215317,
+          "absolute_difference": 0.02218969166278839,
+          "bound": 0.02,
+          "max_absolute_difference": 0.28798915445804596
+        }
+      ]
+    },
+    {
+      "lane": 8,
+      "target_hole": [
+        4,
+        1
+      ],
+      "A": {
+        "release_substeps": [
+          10758
+        ],
+        "first_exceedance": {
+          "physics_substep": 10758,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 418,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          10757
+        ],
+        "first_exceedance": {
+          "physics_substep": 10757,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 418,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 10757,
+        "A": [
+          10758
+        ],
+        "A_prime": [
+          10757
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 1002,
+        "field": "axis_y",
+        "A": 3.6531928344629705e-05,
+        "A_prime": 3.653193198260851e-05
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 0.5812784443104584,
+        "axial_mm": 0.36213919520378113,
+        "tilt_deg": 0.49791684210855447,
+        "lateral_drift_mm": 0.3614467909212522,
+        "axial_drift_mm": 0.353178009390831
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 10757,
+          "A": [
+            10758
+          ],
+          "A_prime": [
+            10757
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 10757,
+          "A": {
+            "physics_substep": 10758,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 10757,
+            "quantities": [
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "failure_reason",
+          "physics_substep": null,
+          "A": "tilt",
+          "A_prime": "axial_offset"
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 10757,
+          "substep_from_release": 0,
+          "A": 0.8146391246338369,
+          "A_prime": 0.7444428939934447,
+          "absolute_difference": 0.07019623064039227,
+          "bound": 0.02,
+          "max_absolute_difference": 0.5812784443104584
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 10759,
+          "substep_from_release": 2,
+          "A": 1.1419800817966674,
+          "A_prime": 1.1688356995582794,
+          "absolute_difference": 0.02685561776161194,
+          "bound": 0.02,
+          "max_absolute_difference": 0.36213919520378113
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 10757,
+          "substep_from_release": 0,
+          "A": 2.006283087480981,
+          "A_prime": 1.8872513921007767,
+          "absolute_difference": 0.1190316953802042,
+          "bound": 0.02,
+          "max_absolute_difference": 0.49791684210855447
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 10761,
+          "substep_from_release": 4,
+          "A": 0.05317913250416243,
+          "A_prime": 0.07329363178742489,
+          "absolute_difference": 0.020114499283262456,
+          "bound": 0.02,
+          "max_absolute_difference": 0.3614467909212522
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 10760,
+          "substep_from_release": 3,
+          "A": 0.4516188055276871,
+          "A_prime": 0.42476505041122437,
+          "absolute_difference": 0.026853755116462708,
+          "bound": 0.02,
+          "max_absolute_difference": 0.353178009390831
+        }
+      ]
+    },
+    {
+      "lane": 9,
+      "target_hole": [
+        2,
+        0
+      ],
+      "A": {
+        "release_substeps": [
+          9788
+        ],
+        "first_exceedance": {
+          "physics_substep": 9788,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 379,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          9789
+        ],
+        "first_exceedance": {
+          "physics_substep": 9789,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 379,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 9788,
+        "A": [
+          9788
+        ],
+        "A_prime": [
+          9789
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 64,
+        "field": "axis_x",
+        "A": 4.875353624811396e-05,
+        "A_prime": 4.8753543524071574e-05
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 0.8378750491746729,
+        "axial_mm": 2.0457059144973755,
+        "tilt_deg": 1.8724548232266987,
+        "lateral_drift_mm": 1.2377737917910876,
+        "axial_drift_mm": 2.1330751478672028
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 9788,
+          "A": [
+            9788
+          ],
+          "A_prime": [
+            9789
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 9788,
+          "A": {
+            "physics_substep": 9788,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 9789,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 9788,
+          "substep_from_release": 0,
+          "A": 0.8399056015938616,
+          "A_prime": 1.08736500039573,
+          "absolute_difference": 0.2474593988018684,
+          "bound": 0.02,
+          "max_absolute_difference": 0.8378750491746729
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 9788,
+          "substep_from_release": 0,
+          "A": 1.979894727468512,
+          "A_prime": 2.067263960838339,
+          "absolute_difference": 0.08736923336982727,
+          "bound": 0.02,
+          "max_absolute_difference": 2.0457059144973755
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 9788,
+          "substep_from_release": 0,
+          "A": 2.6538827141986876,
+          "A_prime": 2.5743413344378827,
+          "absolute_difference": 0.07954137976080489,
+          "bound": 0.02,
+          "max_absolute_difference": 1.8724548232266987
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 9789,
+          "substep_from_release": 1,
+          "A": 0.029064948898676314,
+          "A_prime": 0.00654031747268934,
+          "absolute_difference": 0.022524631425986975,
+          "bound": 0.02,
+          "max_absolute_difference": 1.2377737917910876
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 9789,
+          "substep_from_release": 1,
+          "A": 0.023424625396728516,
+          "A_prime": 0.07603317499160767,
+          "absolute_difference": 0.05260854959487915,
+          "bound": 0.02,
+          "max_absolute_difference": 2.1330751478672028
+        }
+      ]
+    },
+    {
+      "lane": 10,
+      "target_hole": [
+        0,
+        0
+      ],
+      "A": {
+        "release_substeps": [
+          9760
+        ],
+        "first_exceedance": {
+          "physics_substep": 9760,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 378,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          9760
+        ],
+        "first_exceedance": {
+          "physics_substep": 9760,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 378,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "lateral_mm",
+        "physics_substep": 9760,
+        "substep_from_release": 0,
+        "A": 0.7207466002294943,
+        "A_prime": 0.5822783681459166,
+        "absolute_difference": 0.13846823208357772,
+        "bound": 0.02,
+        "max_absolute_difference": 1.3461379998462404
+      },
+      "first_raw_divergence": {
+        "physics_substep": 2,
+        "field": "axis_x",
+        "A": -1.152260483650025e-05,
+        "A_prime": -1.1522595741553232e-05
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.3461379998462404,
+        "axial_mm": 0.463973730802536,
+        "tilt_deg": 0.7987087952692646,
+        "lateral_drift_mm": 1.3846112796403371,
+        "axial_drift_mm": 0.4177019000053406
+      },
+      "disagreements": [
+        {
+          "field": "lateral_mm",
+          "physics_substep": 9760,
+          "substep_from_release": 0,
+          "A": 0.7207466002294943,
+          "A_prime": 0.5822783681459166,
+          "absolute_difference": 0.13846823208357772,
+          "bound": 0.02,
+          "max_absolute_difference": 1.3461379998462404
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 9760,
+          "substep_from_release": 0,
+          "A": 1.9910743236541961,
+          "A_prime": 2.0373461544513916,
+          "absolute_difference": 0.046271830797195435,
+          "bound": 0.02,
+          "max_absolute_difference": 0.463973730802536
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 9760,
+          "substep_from_release": 0,
+          "A": 1.6760281365328416,
+          "A_prime": 1.8818532454664505,
+          "absolute_difference": 0.20582510893360895,
+          "bound": 0.02,
+          "max_absolute_difference": 0.7987087952692646
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 9762,
+          "substep_from_release": 2,
+          "A": 0.1631428943036116,
+          "A_prime": 0.19079985532445692,
+          "absolute_difference": 0.027656961020845333,
+          "bound": 0.02,
+          "max_absolute_difference": 1.3846112796403371
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 9763,
+          "substep_from_release": 3,
+          "A": 0.3217589110136032,
+          "A_prime": 0.27063488960266113,
+          "absolute_difference": 0.05112402141094208,
+          "bound": 0.02,
+          "max_absolute_difference": 0.4177019000053406
+        }
+      ]
+    },
+    {
+      "lane": 11,
+      "target_hole": [
+        4,
+        0
+      ],
+      "A": {
+        "release_substeps": [
+          10780
+        ],
+        "first_exceedance": {
+          "physics_substep": 10780,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 419,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          10788
+        ],
+        "first_exceedance": {
+          "physics_substep": 10788,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 418,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "official_hit_step",
+        "physics_substep": 10425,
+        "A": 419,
+        "A_prime": 418
+      },
+      "first_raw_divergence": {
+        "physics_substep": 31,
+        "field": "axis_y",
+        "A": 6.205606769071892e-05,
+        "A_prime": 6.20560604147613e-05
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.0492266136246238,
+        "axial_mm": 0.7002968341112137,
+        "tilt_deg": 1.150027230854518,
+        "lateral_drift_mm": 2.209284168353574,
+        "axial_drift_mm": 0.4040878266096115
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 10780,
+          "A": [
+            10780
+          ],
+          "A_prime": [
+            10788
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 10780,
+          "A": {
+            "physics_substep": 10780,
+            "quantities": [
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 10788,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "failure_reason",
+          "physics_substep": null,
+          "A": "axial_offset",
+          "A_prime": "tilt"
+        },
+        {
+          "field": "official_hit_step",
+          "physics_substep": 10425,
+          "A": 419,
+          "A_prime": 418
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 10780,
+          "substep_from_release": 0,
+          "A": 0.8219073519130308,
+          "A_prime": 0.6653793475260251,
+          "absolute_difference": 0.15652800438700565,
+          "bound": 0.02,
+          "max_absolute_difference": 1.0492266136246238
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 10780,
+          "substep_from_release": 0,
+          "A": 1.0711958408355926,
+          "A_prime": 1.4121455848217224,
+          "absolute_difference": 0.34094974398612976,
+          "bound": 0.02,
+          "max_absolute_difference": 0.7002968341112137
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 10780,
+          "substep_from_release": 0,
+          "A": 1.6551636146015973,
+          "A_prime": 2.108005510495852,
+          "absolute_difference": 0.45284189589425483,
+          "bound": 0.02,
+          "max_absolute_difference": 1.150027230854518
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 10781,
+          "substep_from_release": 1,
+          "A": 0.023413350810365725,
+          "A_prime": 0.08657763081905784,
+          "absolute_difference": 0.06316428000869212,
+          "bound": 0.02,
+          "max_absolute_difference": 2.209284168353574
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 10781,
+          "substep_from_release": 1,
+          "A": 0.1300368458032608,
+          "A_prime": 0.07837265729904175,
+          "absolute_difference": 0.051664188504219055,
+          "bound": 0.02,
+          "max_absolute_difference": 0.4040878266096115
+        }
+      ]
+    },
+    {
+      "lane": 12,
+      "target_hole": [
+        3,
+        1
+      ],
+      "A": {
+        "release_substeps": [
+          10783
+        ],
+        "first_exceedance": {
+          "physics_substep": 10783,
+          "quantities": [
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "axial_offset",
+        "official_hit_step": 419,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          10784
+        ],
+        "first_exceedance": {
+          "physics_substep": 10784,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 419,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 10783,
+        "A": [
+          10783
+        ],
+        "A_prime": [
+          10784
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 122,
+        "field": "axis_x",
+        "A": 3.488698348519392e-05,
+        "A_prime": 3.4886979847215116e-05
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.23527170486228,
+        "axial_mm": 0.48146769404411316,
+        "tilt_deg": 1.3859753691637513,
+        "lateral_drift_mm": 1.7298426426753686,
+        "axial_drift_mm": 0.634385272860527
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 10783,
+          "A": [
+            10783
+          ],
+          "A_prime": [
+            10784
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 10783,
+          "A": {
+            "physics_substep": 10783,
+            "quantities": [
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 10784,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "failure_reason",
+          "physics_substep": null,
+          "A": "axial_offset",
+          "A_prime": "tilt"
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 10783,
+          "substep_from_release": 0,
+          "A": 1.2550412034695855,
+          "A_prime": 0.9967902950298263,
+          "absolute_difference": 0.2582509084397592,
+          "bound": 0.02,
+          "max_absolute_difference": 1.23527170486228
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 10783,
+          "substep_from_release": 0,
+          "A": 1.555455639958403,
+          "A_prime": 1.7083732187748168,
+          "absolute_difference": 0.15291757881641388,
+          "bound": 0.02,
+          "max_absolute_difference": 0.48146769404411316
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 10783,
+          "substep_from_release": 0,
+          "A": 1.740580073438531,
+          "A_prime": 2.1986188673402918,
+          "absolute_difference": 0.4580387939017607,
+          "bound": 0.02,
+          "max_absolute_difference": 1.3859753691637513
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 10786,
+          "substep_from_release": 3,
+          "A": 0.08604712554281474,
+          "A_prime": 0.11864417979229305,
+          "absolute_difference": 0.03259705424947831,
+          "bound": 0.02,
+          "max_absolute_difference": 1.7298426426753686
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 10785,
+          "substep_from_release": 2,
+          "A": 0.3039725124835968,
+          "A_prime": 0.26100315153598785,
+          "absolute_difference": 0.04296936094760895,
+          "bound": 0.02,
+          "max_absolute_difference": 0.634385272860527
+        }
+      ]
+    },
+    {
+      "lane": 13,
+      "target_hole": [
+        2,
+        1
+      ],
+      "A": {
+        "release_substeps": [
+          10783
+        ],
+        "first_exceedance": {
+          "physics_substep": 10783,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 419,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          10793
+        ],
+        "first_exceedance": {
+          "physics_substep": 10793,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 419,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 10783,
+        "A": [
+          10783
+        ],
+        "A_prime": [
+          10793
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 3153,
+        "field": "axis_y",
+        "A": 0.00016438416787423193,
+        "A_prime": 0.00016438418242614716
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.4608965797009654,
+        "axial_mm": 2.3409798741340637,
+        "tilt_deg": 3.1039683016315984,
+        "lateral_drift_mm": 1.6695589696351938,
+        "axial_drift_mm": 1.8474217504262924
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 10783,
+          "A": [
+            10783
+          ],
+          "A_prime": [
+            10793
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 10783,
+          "A": {
+            "physics_substep": 10783,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 10793,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 10783,
+          "substep_from_release": 0,
+          "A": 1.1410473639298386,
+          "A_prime": 0.8877831125374097,
+          "absolute_difference": 0.2532642513924289,
+          "bound": 0.02,
+          "max_absolute_difference": 1.4608965797009654
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 10783,
+          "substep_from_release": 0,
+          "A": 1.3572627454996322,
+          "A_prime": 1.8508208692074035,
+          "absolute_difference": 0.4935581237077713,
+          "bound": 0.02,
+          "max_absolute_difference": 2.3409798741340637
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 10783,
+          "substep_from_release": 0,
+          "A": 2.0918691039261996,
+          "A_prime": 2.999681133181795,
+          "absolute_difference": 0.9078120292555956,
+          "bound": 0.02,
+          "max_absolute_difference": 3.1039683016315984
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 10786,
+          "substep_from_release": 3,
+          "A": 0.1601115010680017,
+          "A_prime": 0.13049153971551494,
+          "absolute_difference": 0.029619961352486762,
+          "bound": 0.02,
+          "max_absolute_difference": 1.6695589696351938
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 10784,
+          "substep_from_release": 1,
+          "A": 0.13048388063907623,
+          "A_prime": 0.009475275874137878,
+          "absolute_difference": 0.12100860476493835,
+          "bound": 0.02,
+          "max_absolute_difference": 1.8474217504262924
+        }
+      ]
+    },
+    {
+      "lane": 14,
+      "target_hole": [
+        3,
+        1
+      ],
+      "A": {
+        "release_substeps": [
+          10788
+        ],
+        "first_exceedance": {
+          "physics_substep": 10788,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 419,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          10786
+        ],
+        "first_exceedance": {
+          "physics_substep": 10786,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 419,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "release_substeps",
+        "physics_substep": 10786,
+        "A": [
+          10788
+        ],
+        "A_prime": [
+          10786
+        ]
+      },
+      "first_raw_divergence": {
+        "physics_substep": 3131,
+        "field": "axis_x",
+        "A": -0.0002033920172834769,
+        "A_prime": -0.00020339203183539212
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.6458068210701189,
+        "axial_mm": 0.48692524433135986,
+        "tilt_deg": 1.665251192355959,
+        "lateral_drift_mm": 1.4910364356871115,
+        "axial_drift_mm": 0.5508828908205032
+      },
+      "disagreements": [
+        {
+          "field": "release_substeps",
+          "physics_substep": 10786,
+          "A": [
+            10788
+          ],
+          "A_prime": [
+            10786
+          ]
+        },
+        {
+          "field": "first_exceedance",
+          "physics_substep": 10786,
+          "A": {
+            "physics_substep": 10788,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          },
+          "A_prime": {
+            "physics_substep": 10786,
+            "quantities": [
+              "tilt",
+              "axial"
+            ]
+          }
+        },
+        {
+          "field": "lateral_mm",
+          "physics_substep": 10786,
+          "substep_from_release": 0,
+          "A": 1.1114272553288675,
+          "A_prime": 0.9183127890402787,
+          "absolute_difference": 0.19311446628858886,
+          "bound": 0.02,
+          "max_absolute_difference": 1.6458068210701189
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 10786,
+          "substep_from_release": 0,
+          "A": 1.6051174849271987,
+          "A_prime": 1.6690751314163421,
+          "absolute_difference": 0.06395764648914337,
+          "bound": 0.02,
+          "max_absolute_difference": 0.48692524433135986
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 10786,
+          "substep_from_release": 0,
+          "A": 2.489615223617619,
+          "A_prime": 2.3055664419072937,
+          "absolute_difference": 0.18404878171032557,
+          "bound": 0.02,
+          "max_absolute_difference": 1.665251192355959
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 10788,
+          "substep_from_release": 2,
+          "A": 0.06500588944334851,
+          "A_prime": 0.11556268931685472,
+          "absolute_difference": 0.05055679987350621,
+          "bound": 0.02,
+          "max_absolute_difference": 1.4910364356871115
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 10788,
+          "substep_from_release": 2,
+          "A": 0.23069046437740326,
+          "A_prime": 0.27769431471824646,
+          "absolute_difference": 0.0470038503408432,
+          "bound": 0.02,
+          "max_absolute_difference": 0.5508828908205032
+        }
+      ]
+    },
+    {
+      "lane": 15,
+      "target_hole": [
+        2,
+        1
+      ],
+      "A": {
+        "release_substeps": [
+          10485
+        ],
+        "first_exceedance": {
+          "physics_substep": 10485,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 407,
+        "horizon_reached": true
+      },
+      "A_prime": {
+        "release_substeps": [
+          10485
+        ],
+        "first_exceedance": {
+          "physics_substep": 10485,
+          "quantities": [
+            "tilt",
+            "axial"
+          ]
+        },
+        "verdict": "failure",
+        "failure_reason": "tilt",
+        "official_hit_step": 407,
+        "horizon_reached": true
+      },
+      "paired_valid": false,
+      "continuous_values_exactly_equal": false,
+      "first_acceptance_divergence": {
+        "field": "lateral_mm",
+        "physics_substep": 10485,
+        "substep_from_release": 0,
+        "A": 0.8283459625893834,
+        "A_prime": 0.7937129760954758,
+        "absolute_difference": 0.03463298649390767,
+        "bound": 0.02,
+        "max_absolute_difference": 1.1865358195571303
+      },
+      "first_raw_divergence": {
+        "physics_substep": 2092,
+        "field": "axis_x",
+        "A": -7.636983355041593e-05,
+        "A_prime": -7.63698189985007e-05
+      },
+      "max_absolute_difference": {
+        "lateral_mm": 1.1865358195571303,
+        "axial_mm": 0.3643352538347244,
+        "tilt_deg": 1.4140369728561788,
+        "lateral_drift_mm": 1.235005904876613,
+        "axial_drift_mm": 0.470893457531929
+      },
+      "disagreements": [
+        {
+          "field": "lateral_mm",
+          "physics_substep": 10485,
+          "substep_from_release": 0,
+          "A": 0.8283459625893834,
+          "A_prime": 0.7937129760954758,
+          "absolute_difference": 0.03463298649390767,
+          "bound": 0.02,
+          "max_absolute_difference": 1.1865358195571303
+        },
+        {
+          "field": "axial_mm",
+          "physics_substep": 10485,
+          "substep_from_release": 0,
+          "A": 1.5934368371963714,
+          "A_prime": 1.699995040893576,
+          "absolute_difference": 0.10655820369720459,
+          "bound": 0.02,
+          "max_absolute_difference": 0.3643352538347244
+        },
+        {
+          "field": "tilt_deg",
+          "physics_substep": 10485,
+          "substep_from_release": 0,
+          "A": 2.178022150684258,
+          "A_prime": 2.229564695038646,
+          "absolute_difference": 0.05154254435438821,
+          "bound": 0.02,
+          "max_absolute_difference": 1.4140369728561788
+        },
+        {
+          "field": "lateral_drift_mm",
+          "physics_substep": 10486,
+          "substep_from_release": 1,
+          "A": 0.07262848604933711,
+          "A_prime": 0.010394207138710572,
+          "absolute_difference": 0.062234278910626536,
+          "bound": 0.02,
+          "max_absolute_difference": 1.235005904876613
+        },
+        {
+          "field": "axial_drift_mm",
+          "physics_substep": 10486,
+          "substep_from_release": 1,
+          "A": 0.1062639057636261,
+          "A_prime": 0.13221986591815948,
+          "absolute_difference": 0.025955960154533386,
+          "bound": 0.02,
+          "max_absolute_difference": 0.470893457531929
+        }
+      ]
+    }
+  ],
+  "status": "measured_checkpoint_rejected",
+  "observed_complete_at": "2026-12-05T21:04:11+08:00",
+  "ssh_disconnects": 0,
+  "event_match_counts": {
+    "target_hole": 16,
+    "release_substeps": 5,
+    "first_exceedance": 5,
+    "verdict": 16,
+    "failure_reason": 13,
+    "official_hit_step": 15,
+    "horizon_reached": 16
+  },
+  "first_acceptance_divergence": {
+    "lane": 3,
+    "field": "release_substeps",
+    "physics_substep": 9232,
+    "A": [
+      9233
+    ],
+    "A_prime": [
+      9232
+    ]
+  },
+  "first_raw_divergence": {
+    "lane": 10,
+    "physics_substep": 2,
+    "field": "axis_x",
+    "A": -1.152260483650025e-05,
+    "A_prime": -1.1522595741553232e-05
+  },
+  "three_way_counts": {
+    "A": {
+      "failure": 16
+    },
+    "A_prime": {
+      "failure": 16
+    }
+  },
+  "raw_remote_directory": "/home/user/.local/share/vr-webar/runs/xhand-post-release-20261205.svWpg562/review-pair-pinned",
+  "artifacts": {
+    "A.npz": {
+      "path": "review_step4_artifacts/A.npz",
+      "bytes": 7127691,
+      "sha256": "80a1634645d3a13acfb1a622aa86a7df8f774e95050314619efa503816afc27a"
+    },
+    "A_prime.npz": {
+      "path": "review_step4_artifacts/A_prime.npz",
+      "bytes": 7103585,
+      "sha256": "d159b30f98714a3fcb727e1526b7eee16bd2d56b833a5b2963e9a583d9a89f4a"
+    },
+    "A_prime_targets.json": {
+      "path": "review_step4_artifacts/A_prime_targets.json",
+      "bytes": 129,
+      "sha256": "a71c669c3a62953d10b7228c48b0a4f2fa9bdea5671939cf7a1d1c615190fce6"
+    },
+    "A_targets.json": {
+      "path": "review_step4_artifacts/A_targets.json",
+      "bytes": 129,
+      "sha256": "a71c669c3a62953d10b7228c48b0a4f2fa9bdea5671939cf7a1d1c615190fce6"
+    },
+    "action_tape.npz": {
+      "path": "review_step4_artifacts/action_tape.npz",
+      "bytes": 74448,
+      "sha256": "b3c9f018a36b6e0d1fe72cf18548ea4ab2e146c0835c4efdcca89f0452023410"
+    },
+    "checkpoint.npz": {
+      "path": "review_step4_artifacts/checkpoint.npz",
+      "bytes": 4461,
+      "sha256": "7d331498b9b9542c58ade18a297579085b65f8127fc54b3f8e06ff9bbdca0c49"
+    },
+    "checkpoint_rng.pt": {
+      "path": "review_step4_artifacts/checkpoint_rng.pt",
+      "bytes": 28003,
+      "sha256": "2e94b47448630cdfb49add5ca72e0432cfe86743843e413d9c9edd5d63255429"
+    },
+    "review-pair-pinned.log": {
+      "path": "review_step4_artifacts/review-pair-pinned.log",
+      "bytes": 44358,
+      "sha256": "a895ff34120e063660c82dac499b92e65d694ae06f8a18f49da479632657127f"
+    },
+    "run.json": {
+      "path": "review_step4_artifacts/run.json",
+      "bytes": 2789,
+      "sha256": "09ba18d5871db4fbcf184523d348919584c3d57dbd638e32834263895af71090"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+# 检查04 calibration.yaml — ABPP-XHand-Tube-Insert 仿真几何与相机
+# 生成: 2026-12-08, V100, 仓库 8e0ddd88
+
+task: ABPP-XHand-Tube-Insert
+rack_rows: 5
+rack_cols: 2
+hole_gap_m: 0.036
+hole_id_convention: 'row_major_1based'   # 界面显示 (row+1, col+1)
+
+racks:
+  centrifuge_10slot_1:
+    site: centrifuge_10slot_1/centrifuge_10slot-50ml
+    pos_w: [0.10602, -0.71919, 0.006]
+    xmat_w:
+      - [-0.0, -1.0, 0.0]
+      - [1.0, -0.0, 0.0]
+      - [0.0, 0.0, 1.0]
+  centrifuge_10slot_2:
+    site: centrifuge_10slot_2/centrifuge_10slot-50ml
+    pos_w: [-0.132358, -0.722145, 0.006]
+    xmat_w:
+      - [-0.0, -1.0, 0.0]
+      - [1.0, -0.0, 0.0]
+      - [0.0, 0.0, 1.0]
+
+cameras:
+  robot/wrist_cam:
+    body: robot/wrist_3_link
+    pos_w: [-0.194834, -0.538832, 0.424376]
+    fovy_deg: 62.8075
+    resolution: [640, 480]
+    xmat_w:
+      - [-0.80621, 0.176254, -0.564766]
+      - [-0.58933, -0.323332, 0.740369]
+      - [-0.052114, 0.929727, 0.364545]
+  gs_front_cam_rgb:
+    body: table/vention table
+    pos_w: [0.163091, -1.495531, 0.745947]
+    fovy_deg: 43.1826
+    resolution: [640, 480]
+    xmat_w:
+      - [0.999487, 0.030537, -0.009715]
+      - [-0.023351, 0.486419, -0.873413]
+      - [-0.021946, 0.873192, 0.486883]
+
+# 孔心世界坐标（真值）
+holes:
+  centrifuge_10slot_1:
+    - {row: 0, col: 0, id: '1,1', xyz: [0.10602, -0.71919, 0.006]}
+    - {row: 0, col: 1, id: '1,2', xyz: [0.10602, -0.68319, 0.006]}
+    - {row: 1, col: 0, id: '2,1', xyz: [0.07002, -0.71919, 0.006]}
+    - {row: 1, col: 1, id: '2,2', xyz: [0.07002, -0.68319, 0.006]}
+    - {row: 2, col: 0, id: '3,1', xyz: [0.03402, -0.71919, 0.006]}
+    - {row: 2, col: 1, id: '3,2', xyz: [0.03402, -0.68319, 0.006]}
+    - {row: 3, col: 0, id: '4,1', xyz: [-0.00198, -0.71919, 0.006]}
+    - {row: 3, col: 1, id: '4,2', xyz: [-0.00198, -0.68319, 0.006]}
+    - {row: 4, col: 0, id: '5,1', xyz: [-0.03798, -0.71919, 0.006]}
+    - {row: 4, col: 1, id: '5,2', xyz: [-0.03798, -0.68319, 0.006]}
+  centrifuge_10slot_2:
+    - {row: 0, col: 0, id: '1,1', xyz: [-0.132358, -0.722145, 0.006]}
+    - {row: 0, col: 1, id: '1,2', xyz: [-0.132358, -0.686145, 0.006]}
+    - {row: 1, col: 0, id: '2,1', xyz: [-0.168358, -0.722145, 0.006]}
+    - {row: 1, col: 1, id: '2,2', xyz: [-0.168358, -0.686145, 0.006]}
+    - {row: 2, col: 0, id: '3,1', xyz: [-0.204358, -0.722145, 0.006]}
+    - {row: 2, col: 1, id: '3,2', xyz: [-0.204358, -0.686145, 0.006]}
+    - {row: 3, col: 0, id: '4,1', xyz: [-0.240358, -0.722145, 0.006]}
+    - {row: 3, col: 1, id: '4,2', xyz: [-0.240358, -0.686145, 0.006]}
+    - {row: 4, col: 0, id: '5,1', xyz: [-0.276358, -0.722145, 0.006]}
+    - {row: 4, col: 1, id: '5,2', xyz: [-0.276358, -0.686145, 0.006]}
+
+# 显示开发门（孔心配准）
+registration_gate:
+  criterion: 'P95 孔心误差 < 半孔距 (= 18 mm)'
+  measured:
+    gs_front_cam_rgb:
+      focal_px: 606.44
+      median_depth_m: 1.039
+      pixel_gap_min: 15.51
+      pixel_gap_median: 21.1
+      world_error_mm_at_sigma_px: {'0.5': 0.86, '1.0': 1.71, '2.0': 3.43, '3.0': 5.14}
+    robot/wrist_cam:
+      focal_px: 393.13
+      median_depth_m: 0.1558
+      pixel_gap_min: 109.6
+      pixel_gap_median: 177.81
+      world_error_mm_at_sigma_px: {'0.5': 0.2, '1.0': 0.4, '2.0': 0.79, '3.0': 1.19}

@@ -1,0 +1,21 @@
+组件	版本	来源	文档锁定	v100 实测	对照结论
+仓库	8e0ddd88c465fe3dbb01aa08e3f94b35e93d15d0	本机 clone → rsync 到 V100	8e0ddd88	`git rev-parse HEAD` 一致	✅ 一致
+驱动	580.126.09	系统	未给定	nvidia-smi	已记录
+CUDA runtime	12.8	Torch 编译期	12.8（pyproject cuda-toolkit 12.8.*）	torch.version.cuda = 12.8	✅ 一致
+CUDA toolkit (nvcc)	12.9	系统 /usr/local/cuda-12.9	未给定	nvcc --version = 12.9	⚠️ 系统 nvcc 12.9 与 torch cu128 不同版本；本帧未用 nvcc 编译用户代码（gsplat JIT 用 torch 自带工具链）
+Python	3.12.3	系统 /usr/bin/python3.12	>=3.11	实测	✅ 满足
+uv	0.9.22	系统 /usr/local/bin/uv	未给定	uv --version	已记录
+Torch	2.10.0+cu128	pip（复用 dexbiolab venv）	2.10.0	importlib.metadata 2.10.0	✅ 一致
+MuJoCo	3.6.0	pip（复用）	3.6.0	3.6.0	✅ 一致
+mjlab	1.2.0	pip（复用）	1.2.0	1.2.0	✅ 一致
+mujoco-warp	3.6.0	pip（复用）	3.6.0	3.6.0	✅ 一致
+warp-lang	1.12.0	pip（复用）	未给定	1.12.0	已记录
+gsplat	1.5.3	pip（复用）	1.5.3	1.5.3	✅ 一致
+numpy	2.2.6	pip（复用）	未给定	2.2.6	已记录
+环境安装方式	复用现有 dexbiolab venv	未执行 uv sync --frozen	uv.lock	—	⚠️ 依赖锁完整一致性未逐包核验；已核验的目标锁定版本（Torch/MuJoCo/mjlab/mujoco-warp/gsplat）全部一致
+
+## 复核说明
+
+- 文档锁定五件套 **Torch 2.10.0 / MuJoCo 3.6.0 / mjlab 1.2.0 / mujoco-warp 3.6.0 / gsplat 1.5.3 全部逐项一致**。
+- 唯一偏差：系统 `nvcc` 为 12.9，而 Torch 编译于 CUDA 12.8。本帧的 gsplat CUDA 扩展由 torch JIT 在运行时编译，未依赖系统 nvcc 的主版本，因此不影响结果；若后续需要手工编译，需注意此差异。
+- 未执行 `uv sync --frozen`：V100 连不上 GitHub（clone TLS 失败），改用「本机 clone + rsync」；venv 复用现有 dexbiolab 环境。锁文件逐包差异**未核验**，已如实标注。

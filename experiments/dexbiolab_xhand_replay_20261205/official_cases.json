@@ -1,0 +1,10 @@
+[
+  {"id": "inside", "xy_distance_m": 0.001, "tube_world_z_m": 0.006, "expected": true},
+  {"id": "xy_on_limit", "xy_distance_m": 0.015, "tube_world_z_m": 0.006, "expected": false},
+  {"id": "xy_above_limit", "xy_distance_m": 0.015001, "tube_world_z_m": 0.006, "expected": false},
+  {"id": "z_on_lower_limit", "xy_distance_m": 0.001, "tube_world_z_m": 0.005, "expected": false},
+  {"id": "z_on_upper_limit", "xy_distance_m": 0.001, "tube_world_z_m": 0.007, "expected": false},
+  {"id": "z_below_limit", "xy_distance_m": 0.001, "tube_world_z_m": 0.004999, "expected": false},
+  {"id": "z_above_limit", "xy_distance_m": 0.001, "tube_world_z_m": 0.007001, "expected": false},
+  {"id": "missing_world_z", "xy_distance_m": 0.001, "tube_world_z_m": null, "expected": null}
+]

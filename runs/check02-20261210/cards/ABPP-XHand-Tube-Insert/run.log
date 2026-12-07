@@ -1,0 +1,163 @@
+2026-12-07T22:03:39+08:00
+Warp 1.12.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "Tesla PG503-216" (32 GiB, sm_70, mempool enabled)
+   Kernel cache:
+     /home/user/.cache/warp/1.12.0
+Warp DeprecationWarning: The symbol `warp.context.runtime` will soon be removed from the public API. It can still be accessed from `warp._src.context.runtime` but might be changed or removed without notice.
+Module mujoco_warp._src.smooth f756680 load on device 'cuda:0' took 3.71 ms  (cached)
+Module mujoco_warp._src.collision_driver 4d8b905 load on device 'cuda:0' took 0.51 ms  (cached)
+Module _nxn_broadphase__locals__kernel_e916423b e916423 load on device 'cuda:0' took 0.51 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_25b339f3 25b339f load on device 'cuda:0' took 1.81 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_767fcb71 767fcb7 load on device 'cuda:0' took 2.14 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_b8637259 b863725 load on device 'cuda:0' took 1.39 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_8f328339 8f32833 load on device 'cuda:0' took 1.61 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_27271fac 27271fa load on device 'cuda:0' took 2.12 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_5aba3b40 5aba3b4 load on device 'cuda:0' took 3.07 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_4504de5f 4504de5 load on device 'cuda:0' took 2.74 ms  (cached)
+Module _primitive_narrowphase__locals__primitive_narrowphase_f61e48a4 f61e48a load on device 'cuda:0' took 1.51 ms  (cached)
+Module mujoco_warp._src.constraint 63c97cb load on device 'cuda:0' took 3.66 ms  (cached)
+Module mujoco_warp._src.forward 7114b3d load on device 'cuda:0' took 1.24 ms  (cached)
+Module mujoco_warp._src.passive 7fb8524 load on device 'cuda:0' took 1.22 ms  (cached)
+Module mujoco_warp._src.forward 5a5c0b5 load on device 'cuda:0' took 1.62 ms  (cached)
+Module mujoco_warp._src.support 343d1ae load on device 'cuda:0' took 0.59 ms  (cached)
+Module _tile_cholesky_factorize_solve__locals__cholesky_factorize_solve_2105d20b feb20f1 load on device 'cuda:0' took 45.92 ms  (cached)
+Module _tile_cholesky_factorize_solve__locals__cholesky_factorize_solve_886404d2 159512a load on device 'cuda:0' took 50.15 ms  (cached)
+Module mujoco_warp._src.solver eaac975 load on device 'cuda:0' took 1.94 ms  (cached)
+Module solve_init_jaref__locals__kernel_5d3592bd 5d3592b load on device 'cuda:0' took 0.56 ms  (cached)
+Module mul_m_dense__locals___mul_m_dense_c96c9a2c c96c9a2 load on device 'cuda:0' took 0.60 ms  (cached)
+Module update_constraint_efc__locals__kernel_84abb40b 84abb40 load on device 'cuda:0' took 0.58 ms  (cached)
+Module update_constraint_gauss_cost__locals__kernel_ef48432d ef48432 load on device 'cuda:0' took 0.55 ms  (cached)
+Module update_gradient_JTDAJ_dense_tiled__locals__kernel_9196949b ce58472 load on device 'cuda:0' took 1.01 ms  (cached)
+Module update_gradient_cholesky__locals__kernel_b2fcb2cf 169a03e load on device 'cuda:0' took 57.69 ms  (cached)
+Module linesearch_jv_fused__locals__kernel_48ddd46e 48ddd46 load on device 'cuda:0' took 0.66 ms  (cached)
+Module linesearch_prepare_gauss__locals__kernel_35dbfbbf 35dbfbb load on device 'cuda:0' took 0.65 ms  (cached)
+Module mujoco_warp._src.derivative 9dcaac1 load on device 'cuda:0' took 0.93 ms  (cached)
+Module reset_data__locals__reset_xfrc_applied_f86f0829 f86f082 load on device 'cuda:0' took 0.64 ms  (cached)
+Module reset_data__locals__reset_qM_1511185b 1511185 load on device 'cuda:0' took 0.66 ms  (cached)
+Module reset_data__locals__reset_mocap_841cb68f 841cb68 load on device 'cuda:0' took 0.57 ms  (cached)
+Module reset_data__locals__reset_contact_76c1c25e 76c1c25 load on device 'cuda:0' took 0.61 ms  (cached)
+Module reset_data__locals__reset_nworld_d108b6ac d108b6a load on device 'cuda:0' took 0.67 ms  (cached)
+
++------------------------------------------------+
+|                Base Environment                |
++------------------------+-----------------------+
+| Property               | Value                 |
++------------------------+-----------------------+
+| Number of environments | 1                     |
+| Environment device     | cuda:0                |
+| Environment seed       | None                  |
+| Physics step-size      | 0.0013333333333333333 |
+| Environment step-size  | 0.03333333333333333   |
++------------------------+-----------------------+
+
+[INFO] <EventManager> contains 1 active terms.
++------------------------------------------------------+
+|         Active Event Terms in Mode: 'reset'          |
++-------+----------------------------------------------+
+| Index | Name                                         |
++-------+----------------------------------------------+
+|   0   | reset_scene                                  |
+|   1   | randomize_source_rack_xy                     |
+|   2   | randomize_target_rack_xy                     |
+|   3   | randomize_source_rack_color                  |
+|   4   | randomize_target_rack_color                  |
+|   5   | randomize_tube_cap_color                     |
+|   6   | randomize_tube_body_alpha                    |
+|   7   | reset_abpp_xhand_tube_insert_tube_and_target |
+|   8   | randomize_head_camera_rotation               |
+|   9   | randomize_wrist_camera_rotation              |
++-------+----------------------------------------------+
++-----------------------------+
+| Domain Randomization Fields |
++----------+------------------+
+|  Index   | Field Name       |
++----------+------------------+
+|    0     | mat_rgba         |
+|    1     | cam_quat         |
++----------+------------------+
+
+[INFO] <NullCommandManager> (inactive)
+[INFO] <ActionManager> contains 2 active terms.
++---------------------------------+
+| Active Action Terms (shape: 19) |
++-------+-----------+-------------+
+| Index | Name      |   Dimension |
++-------+-----------+-------------+
+|   0   | site_pose |           7 |
+|   1   | xhand     |          12 |
++-------+-----------+-------------+
+
+[INFO] <ObservationManager> contains 6 groups.
++------------------------------------------------------------------+
+| Active Observation Terms in Group: 'current_qpos' (shape: (18,)) |
++----------+-----------------------+-------------------------------+
+|  Index   | Name                  |             Shape             |
++----------+-----------------------+-------------------------------+
+|    0     | current_qpos          |        (18,)  ← 1×(18,)       |
++----------+-----------------------+-------------------------------+
++----------------------------------------------------------------------+
+| Active Observation Terms in Group: 'pinch_site_pose_w' (shape: (7,)) |
++----------+-------------------------------+---------------------------+
+|  Index   | Name                          |           Shape           |
++----------+-------------------------------+---------------------------+
+|    0     | pinch_site_pose_w             |       (7,)  ← 1×(7,)      |
++----------+-------------------------------+---------------------------+
++----------------------------------------------------------------------+
+| Active Observation Terms in Group: 'slot1_site_pose_w' (shape: (7,)) |
++----------+-------------------------------+---------------------------+
+|  Index   | Name                          |           Shape           |
++----------+-------------------------------+---------------------------+
+|    0     | slot1_site_pose_w             |       (7,)  ← 1×(7,)      |
++----------+-------------------------------+---------------------------+
++---------------------------------------------------------------------+
+| Active Observation Terms in Group: 'tube_body_pose_w' (shape: (7,)) |
++----------+-----------------------------+----------------------------+
+|  Index   | Name                        |           Shape            |
++----------+-----------------------------+----------------------------+
+|    0     | tube_body_pose_w            |       (7,)  ← 1×(7,)       |
++----------+-----------------------------+----------------------------+
++--------------------------------------------------------------------+
+| Active Observation Terms in Group: 'tube_cap_pose_w' (shape: (7,)) |
++----------+----------------------------+----------------------------+
+|  Index   | Name                       |           Shape            |
++----------+----------------------------+----------------------------+
+|    0     | tube_cap_pose_w            |       (7,)  ← 1×(7,)       |
++----------+----------------------------+----------------------------+
++-----------------------------------------------------------------------+
+| Active Observation Terms in Group: 'target_tube_pose_w' (shape: (7,)) |
++----------+--------------------------------+---------------------------+
+|  Index   | Name                           |           Shape           |
++----------+--------------------------------+---------------------------+
+|    0     | target_tube_pose_w             |       (7,)  ← 1×(7,)      |
++----------+--------------------------------+---------------------------+
+
+[INFO] <TerminationManager> contains 2 active terms.
++-----------------------------+
+|   Active Termination Terms  |
++-------+----------+----------+
+| Index | Name     | Time Out |
++-------+----------+----------+
+|   0   | time_out |   True   |
+|   1   | success  |  False   |
++-------+----------+----------+
+
+[INFO] <RewardManager> contains 0 active terms.
++-----------------------+
+|  Active Reward Terms  |
++-------+------+--------+
+| Index | Name | Weight |
++-------+------+--------+
++-------+------+--------+
+
+[INFO] <NullCurriculumManager> (inactive)
+[INFO] <NullMetricsManager> (inactive)
+Policy reset to initial state.
+ABPP-XHand-Tube-Insert successes:   0%|          | 0/1 [00:00<?, ?ep/s]                                                                       ABPP-XHand-Tube-Insert successes:   0%|          | 0/1 [00:00<?, ?ep/s]ABPP-XHand-Tube-Insert successes:   0%|          | 0/1 [00:34<?, ?ep/s, attempts=0, steps=100]Warning: opt.ccd_iterations, currently set to 50, needs to be increased.
+Warning: opt.ccd_iterations, currently set to 50, needs to be increased.
+ABPP-XHand-Tube-Insert successes:   0%|          | 0/1 [01:11<?, ?ep/s, attempts=0, steps=200]ABPP-XHand-Tube-Insert successes:   0%|          | 0/1 [01:49<?, ?ep/s, attempts=0, steps=300]                                                                                              ABPP-XHand-Tube-Insert successes:   0%|          | 0/1 [02:21<?, ?ep/s, attempts=0, steps=300]ABPP-XHand-Tube-Insert successes: 100%|██████████| 1/1 [02:21<00:00, 141.49s/ep, attempts=0, steps=300]ABPP-XHand-Tube-Insert successes: 100%|██████████| 1/1 [02:21<00:00, 141.49s/ep, attempts=0, steps=300]
+Collecting task_id=ABPP-XHand-Tube-Insert, agent=auto, num_envs=1, target_successes=1, state_only=True, output=/home/user/.local/share/vr-webar/upstream/AutoBioPlus-Benchmark/logs/smoke-ABPP-XHand-Tube-Insert/ABPP-XHand-Tube-Insert/replay_buffer.zarr, removed_camera_obs=2, removed_sensors=2
+Module _make_jac_kernel__locals___jac_65bbc10d 65bbc10 load on device 'cuda:0' took 0.81 ms  (cached)
+saved episode=0 to /home/user/.local/share/vr-webar/upstream/AutoBioPlus-Benchmark/logs/smoke-ABPP-XHand-Tube-Insert/ABPP-XHand-Tube-Insert/replay_buffer.zarr success=True steps=357 trimmed=0

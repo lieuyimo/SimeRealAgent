@@ -1,0 +1,50 @@
+{
+  "seed": 17,
+  "nworld_per_gpu": 16,
+  "native_horizon_control_steps": 900,
+  "frozen_wait_steps": 12,
+  "alignment_ramp_steps": 8,
+  "max_alignment_xy_m": 0.002,
+  "max_alignment_swing_deg": 1.5,
+  "post_open_control_steps": 64,
+  "continued_scoring_window_s": 1.0,
+  "validation_parent": "Lowest admissible original lane, fixed before branch outcomes",
+  "parent": "Last completed control boundary before the native first opening command with closed grasp command, prior LIFT evidence and a nonzero count of active hand–tube pairs at the boundary",
+  "branch_budget": "Every slot runs 12 + native closed suffix steps + 64 control steps. Score through each slot's own opening + 64 controls. A and A_prime run padding after their scoring cutoff. The simulator retains its native 900-step horizon.",
+  "slot_rotation": "For each parent, four blocks of four simultaneous slots use (slot + parent_lane + gpu) modulo 4 to assign A, A_prime, B and C. Each block is one technical repeat. Parent lanes are distributed by lane modulo 4 after validation.",
+  "A": "Original live-stock palm pose and finger action suffix",
+  "A_prime": "Same suffix, physical checkpoint, RNG and inputs as A",
+  "B": "First original open palm setpoint with last closed finger setpoints for 12 steps, then the original suffix",
+  "C": "Hold grasp and re-align the tube axis to the target hole using a SIMULATED fiducial pose estimate: true rack pose plus isotropic Gaussian noise with sigma = 2.05 mm (mean XR/fiducial alignment error measured in DemoTeach 2026, 30:128, Sec. 5.6; 24 reference points, range 0.43-5.15 mm). Correct XY and swing, keep palm Z fixed. Ramp correction along 8 steps then hold for 4 steps (12 steps total, identical budget to B). Carry the correction through the original world-translation retreat and opening/finger schedule. No rack or tube ground-truth pose enters the adjustment; the noisy estimate is the only observation C receives. See DEBT-aruco-observation.md.",
+  "camera_calibration": {
+    "tag_id": 3,
+    "tag_side_m": 0.036,
+    "tag_center_rack_m": [
+      0.115,
+      0.0,
+      0.035
+    ],
+    "marker_family": "DICT_4X4_50",
+    "image_width": 640,
+    "image_height": 480,
+    "nominal_lookat_m": [
+      -0.2,
+      -0.74,
+      0.02
+    ],
+    "distance_m": 0.46,
+    "max_corner_reprojection_px": 1.0,
+    "status": "not_used_by_C_simulated_estimate_substituted",
+    "substitution": {
+      "mode": "true_pose_plus_gaussian_noise",
+      "sigma_mm": 2.05,
+      "sigma_source": "DemoTeach Virtual Reality 2026 30:128 Sec 5.6 (mean XR positioning error, 24 points, 0.43-5.15 mm)",
+      "debt_record": "DEBT-aruco-observation.md",
+      "noise_seed_policy": "same RNG stream as the branch, recorded per run"
+    }
+  },
+  "grasp_validation": "Independent physics scoring records active hand–tube contacts at the parent and during the closed segment, checks every added control interval contains a valid active hand–tube contact and checks the sample immediately before opening. A/B/C P2 verdicts are retained; absent grasp or invalid sensing is marked unknown in the branch estimand.",
+  "minimum_distinct_command_mm_or_deg": 0.01,
+  "no_effect_tuning": true,
+  "analysis": "Report the frozen strict A/A_prime gate independently. Repeats are technical; differences in success indicators (unknown counts in denominator) are averaged per parent before any descriptive paired parent bootstrap. This is single-seed exploratory evidence when the gate fails."
+}

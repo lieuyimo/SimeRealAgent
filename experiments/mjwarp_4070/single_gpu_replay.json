@@ -1,0 +1,457 @@
+{
+  "node": "webar4070",
+  "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "gpu_driver": "621.01",
+  "mujoco_warp": "4.1.0",
+  "warp": "1.20.0",
+  "remote_working_directory": "~/.local/share/webar-mjwarp-4070",
+  "control_mode": "Open-loop replay of one CPU control trace copied across all worlds in each batch",
+  "timing_scope": "Steady-state physics stepping, including launch and device synchronization; setup and JIT compilation excluded",
+  "samples": [
+    {
+      "remote_capture": "transport-dLBB9s/nominal",
+      "capture": {
+        "mujoco": "3.3.0",
+        "seed": 0,
+        "variant": "nominal",
+        "phase": "transport",
+        "cpu_rollout": {
+          "params": {
+            "grasp_height": 0.105,
+            "approach_offset": 0.065,
+            "grip_width": 0.02,
+            "lift_speed": 0.25,
+            "pre_place_height": 0.11,
+            "insert_speed": 0.2,
+            "release_height": 0.004
+          },
+          "success": true,
+          "failed_stage": null,
+          "dropped": false,
+          "collided": false,
+          "max_tilt_rad": 0.017032299504484785,
+          "pos_error_m": 0.0003809596589054608,
+          "exec_time_sec": 10.622000000000217,
+          "stage_margins": {
+            "grasp": 0.9836099104790654,
+            "lift": 0.9349414081993506,
+            "transport": 0.9479868957912299,
+            "insert": 0.8021694695722328
+          },
+          "objective_score": 0.6392530711247572,
+          "sim_ms": 8356.381545076147,
+          "is_verification": false,
+          "executed_stages": [
+            "grasp",
+            "lift",
+            "transport",
+            "insert"
+          ],
+          "runtime_error": null
+        },
+        "steps": 901,
+        "tube_qpos_address": 21,
+        "target_xyz_m": [
+          0.31799999999999995,
+          0.12799999999999997,
+          0.8299999999999997
+        ],
+        "rigid_tube_proxy": true,
+        "replaced_thread_geoms": [
+          "1/nut",
+          "2/bolt"
+        ],
+        "dimensions": {
+          "nq": 28,
+          "nv": 26,
+          "nu": 7,
+          "ngeom": 253
+        }
+      },
+      "replay": {
+        "variant": "nominal",
+        "seed": 0,
+        "steps": 901,
+        "phase": "transport",
+        "rigid_tube_proxy": true,
+        "source_mujoco": "3.3.0",
+        "replay_mujoco": "4.1.0",
+        "replay_cpu_seconds": 0.34038421406876296,
+        "portable_cpu_time_resets": 0,
+        "warp_nconmax": 256,
+        "warp_njmax": 1024,
+        "source_rollout_success": true,
+        "source_rollout_failed_stage": null,
+        "source_final_tube": {
+          "xyz_m": [
+            0.31810369819545714,
+            0.12901979863535812,
+            0.9424923904354913
+          ],
+          "horizontal_error_mm": 1.025057350795266,
+          "tilt_deg": 0.7799237471576013,
+          "in_target_pose": false
+        },
+        "portable_cpu_final_tube": {
+          "xyz_m": [
+            0.31850315729104056,
+            0.13594759870997006,
+            0.9435737774278147
+          ],
+          "horizontal_error_mm": 7.963510062418799,
+          "tilt_deg": 5.30739641310811,
+          "in_target_pose": false
+        },
+        "portable_cpu_vs_source_max_tube_error_mm": 7.498219165665764,
+        "portable_cpu_vs_source_final_tube_error_mm": 7.023060534411175,
+        "portable_cpu_vs_source_stage_max_mm": {
+          "transport": 7.498219165665764
+        },
+        "gpu": [
+          {
+            "worlds": 1,
+            "seconds": 2.5195537242107093,
+            "physics_steps_per_second": 357.6030117326642,
+            "all_sampled_states_finite": true,
+            "worlds_with_overflow": 0,
+            "combined_overflow_flags": 0,
+            "max_simulation_clock_error_s": 0.00013065338134765625,
+            "max_sampled_tube_error_mm": 0.9858448451510394,
+            "final_tube_error_mm": 0.9851131662369387,
+            "final_tube": {
+              "xyz_m": [
+                0.31842878460884094,
+                0.13563385605812073,
+                0.9426429271697998
+              ],
+              "horizontal_error_mm": 7.645888735581092,
+              "tilt_deg": 5.029404163360596,
+              "in_target_pose": false
+            },
+            "max_final_world_spread_mm": 0.0
+          },
+          {
+            "worlds": 32,
+            "seconds": 4.7046791897155344,
+            "physics_steps_per_second": 6128.366852946526,
+            "all_sampled_states_finite": true,
+            "worlds_with_overflow": 0,
+            "combined_overflow_flags": 0,
+            "max_simulation_clock_error_s": 0.00013065338134765625,
+            "max_sampled_tube_error_mm": 0.9794484399957603,
+            "final_tube_error_mm": 0.9793097654004133,
+            "final_tube": {
+              "xyz_m": [
+                0.3184908628463745,
+                0.1358473002910614,
+                0.9428865909576416
+              ],
+              "horizontal_error_mm": 7.862637483188684,
+              "tilt_deg": 5.2181172370910645,
+              "in_target_pose": false
+            },
+            "max_final_world_spread_mm": 0.43825258035212755
+          }
+        ]
+      }
+    },
+    {
+      "remote_capture": "transfer-VUqyYE/nominal",
+      "capture": {
+        "mujoco": "3.3.0",
+        "seed": 0,
+        "variant": "nominal",
+        "cpu_rollout": {
+          "params": {
+            "grasp_height": 0.105,
+            "approach_offset": 0.065,
+            "grip_width": 0.02,
+            "lift_speed": 0.25,
+            "pre_place_height": 0.11,
+            "insert_speed": 0.2,
+            "release_height": 0.004
+          },
+          "success": true,
+          "failed_stage": null,
+          "dropped": false,
+          "collided": false,
+          "max_tilt_rad": 0.017032299504484785,
+          "pos_error_m": 0.0003809596589054608,
+          "exec_time_sec": 10.622000000000217,
+          "stage_margins": {
+            "grasp": 0.9836099104790654,
+            "lift": 0.9349414081993506,
+            "transport": 0.9479868957912299,
+            "insert": 0.8021694695722328
+          },
+          "objective_score": 0.6392530711247572,
+          "sim_ms": 7945.470371982083,
+          "is_verification": false,
+          "executed_stages": [
+            "grasp",
+            "lift",
+            "transport",
+            "insert"
+          ],
+          "runtime_error": null
+        },
+        "steps": 5311,
+        "tube_qpos_address": 21,
+        "target_xyz_m": [
+          0.31799999999999995,
+          0.12799999999999997,
+          0.8299999999999997
+        ],
+        "rigid_tube_proxy": true,
+        "replaced_thread_geoms": [
+          "1/nut",
+          "2/bolt"
+        ],
+        "dimensions": {
+          "nq": 28,
+          "nv": 26,
+          "nu": 7,
+          "ngeom": 253
+        }
+      },
+      "replay": {
+        "variant": "nominal",
+        "seed": 0,
+        "steps": 5311,
+        "phase": "all",
+        "rigid_tube_proxy": true,
+        "source_mujoco": "3.3.0",
+        "replay_mujoco": "4.1.0",
+        "replay_cpu_seconds": 0.7593063630629331,
+        "portable_cpu_time_resets": 0,
+        "warp_nconmax": 256,
+        "warp_njmax": 1024,
+        "source_rollout_success": true,
+        "source_rollout_failed_stage": null,
+        "source_final_tube": {
+          "xyz_m": [
+            0.318020510046713,
+            0.12838044680610064,
+            0.8298021454741278
+          ],
+          "horizontal_error_mm": 0.3809992575955608,
+          "tilt_deg": 0.0036720482950685905,
+          "in_target_pose": true
+        },
+        "portable_cpu_final_tube": {
+          "xyz_m": [
+            0.3182467388970087,
+            0.13617883208203171,
+            0.8674562838756545
+          ],
+          "horizontal_error_mm": 8.1825530434803,
+          "tilt_deg": 5.688700777899466,
+          "in_target_pose": false
+        },
+        "portable_cpu_vs_source_max_tube_error_mm": 39.77978803844733,
+        "portable_cpu_vs_source_final_tube_error_mm": 38.453870171491154,
+        "portable_cpu_vs_source_stage_max_mm": {
+          "grasp": 2.616279388143376,
+          "lift": 9.150290760615368,
+          "transport": 7.678587160564491,
+          "insert": 39.77978803844733
+        },
+        "gpu": [
+          {
+            "worlds": 1,
+            "seconds": 7.825833991868421,
+            "physics_steps_per_second": 678.649713949784,
+            "all_sampled_states_finite": true,
+            "worlds_with_overflow": 0,
+            "combined_overflow_flags": 0,
+            "max_simulation_clock_error_s": 0.00040435791015625,
+            "max_sampled_tube_error_mm": 21.419670043584524,
+            "final_tube_error_mm": 20.21098376434472,
+            "final_tube": {
+              "xyz_m": [
+                0.3165895938873291,
+                0.15629896521568298,
+                0.8664981722831726
+              ],
+              "horizontal_error_mm": 28.334090380336832,
+              "tilt_deg": 8.850040435791016,
+              "in_target_pose": false
+            },
+            "max_final_world_spread_mm": 0.0
+          },
+          {
+            "worlds": 32,
+            "seconds": 15.066175831365399,
+            "physics_steps_per_second": 11280.367486896494,
+            "all_sampled_states_finite": true,
+            "worlds_with_overflow": 0,
+            "combined_overflow_flags": 0,
+            "max_simulation_clock_error_s": 0.00040435791015625,
+            "max_sampled_tube_error_mm": 26.82488189994804,
+            "final_tube_error_mm": 16.568542717019547,
+            "final_tube": {
+              "xyz_m": [
+                0.31804853677749634,
+                0.13570374250411987,
+                0.8696389198303223
+              ],
+              "horizontal_error_mm": 7.703895403531466,
+              "tilt_deg": 5.134463310241699,
+              "in_target_pose": false
+            },
+            "max_final_world_spread_mm": 15.911946073174477
+          }
+        ]
+      }
+    },
+    {
+      "remote_capture": "transfer-VUqyYE/cluttered_wet",
+      "capture": {
+        "mujoco": "3.3.0",
+        "seed": 0,
+        "variant": "cluttered_wet",
+        "cpu_rollout": {
+          "params": {
+            "grasp_height": 0.112,
+            "approach_offset": 0.055,
+            "grip_width": 0.015,
+            "lift_speed": 0.14,
+            "pre_place_height": 0.205,
+            "insert_speed": 0.12,
+            "release_height": 0.002
+          },
+          "success": true,
+          "failed_stage": null,
+          "dropped": false,
+          "collided": false,
+          "max_tilt_rad": 0.00978291163465422,
+          "pos_error_m": 0.0007032725794955155,
+          "exec_time_sec": 11.654000000000561,
+          "stage_margins": {
+            "grasp": 0.9319693509688942,
+            "lift": 0.34265857319697024,
+            "transport": 0.7251928849287589,
+            "insert": 0.37874159112527256
+          },
+          "objective_score": 0.6116725816727402,
+          "sim_ms": 9872.354950988665,
+          "is_verification": false,
+          "executed_stages": [
+            "grasp",
+            "lift",
+            "transport",
+            "insert"
+          ],
+          "runtime_error": null
+        },
+        "steps": 5827,
+        "tube_qpos_address": 21,
+        "target_xyz_m": [
+          0.31799999999999995,
+          0.12799999999999997,
+          0.8299999999999997
+        ],
+        "rigid_tube_proxy": true,
+        "replaced_thread_geoms": [
+          "1/nut",
+          "2/bolt"
+        ],
+        "dimensions": {
+          "nq": 28,
+          "nv": 26,
+          "nu": 7,
+          "ngeom": 262
+        }
+      },
+      "replay": {
+        "variant": "cluttered_wet",
+        "seed": 0,
+        "steps": 5827,
+        "phase": "all",
+        "rigid_tube_proxy": true,
+        "source_mujoco": "3.3.0",
+        "replay_mujoco": "4.1.0",
+        "replay_cpu_seconds": 1.2225899820914492,
+        "portable_cpu_time_resets": 0,
+        "warp_nconmax": 256,
+        "warp_njmax": 1024,
+        "source_rollout_success": true,
+        "source_rollout_failed_stage": null,
+        "source_final_tube": {
+          "xyz_m": [
+            0.31729956780006463,
+            0.1280630436549901,
+            0.8293910455077546
+          ],
+          "horizontal_error_mm": 0.7032636554953949,
+          "tilt_deg": 0.30622566635936516,
+          "in_target_pose": true
+        },
+        "portable_cpu_final_tube": {
+          "xyz_m": [
+            0.34759227255621167,
+            0.11502488851849628,
+            0.9015252185084393
+          ],
+          "horizontal_error_mm": 32.311857157993416,
+          "tilt_deg": 63.01038146065188,
+          "in_target_pose": false
+        },
+        "portable_cpu_vs_source_max_tube_error_mm": 79.39878359951413,
+        "portable_cpu_vs_source_final_tube_error_mm": 79.31570062288476,
+        "portable_cpu_vs_source_stage_max_mm": {
+          "grasp": 1.71162687262896,
+          "lift": 2.6264151304059884,
+          "transport": 2.91871352000679,
+          "insert": 79.39878359951413
+        },
+        "gpu": [
+          {
+            "worlds": 1,
+            "seconds": 9.456187077215873,
+            "physics_steps_per_second": 616.2103131440593,
+            "all_sampled_states_finite": true,
+            "worlds_with_overflow": 0,
+            "combined_overflow_flags": 0,
+            "max_simulation_clock_error_s": 0.00047969818115234375,
+            "max_sampled_tube_error_mm": 36.5398403062778,
+            "final_tube_error_mm": 35.57669733107733,
+            "final_tube": {
+              "xyz_m": [
+                0.31680622696876526,
+                0.11785268783569336,
+                0.8839205503463745
+              ],
+              "horizontal_error_mm": 10.217291138554694,
+              "tilt_deg": 0.6214960813522339,
+              "in_target_pose": false
+            },
+            "max_final_world_spread_mm": 0.0
+          },
+          {
+            "worlds": 32,
+            "seconds": 17.366014363709837,
+            "physics_steps_per_second": 10737.293894542558,
+            "all_sampled_states_finite": true,
+            "worlds_with_overflow": 0,
+            "combined_overflow_flags": 0,
+            "max_simulation_clock_error_s": 0.00047969818115234375,
+            "max_sampled_tube_error_mm": 79.06354718129681,
+            "final_tube_error_mm": 78.78116531399485,
+            "final_tube": {
+              "xyz_m": [
+                0.3159322142601013,
+                0.1054314449429512,
+                0.8839926719665527
+              ],
+              "horizontal_error_mm": 22.663084856858518,
+              "tilt_deg": 0.02797645330429077,
+              "in_target_pose": false
+            },
+            "max_final_world_spread_mm": 58.61227586865425
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "seed": 17,
+  "gpu": 0,
+  "nworld": 16,
+  "horizon_control_steps": 900,
+  "checkpoint_control_step": 0,
+  "action_tape": "smoke16/substeps.npz",
+  "minimum_effect_mm": 0.1,
+  "minimum_effect_deg": 0.1,
+  "strict_replay_difference_bound_mm": 0.02,
+  "strict_replay_difference_bound_deg": 0.02,
+  "basis": "The minimum effect is one tenth of the strictest position and drift tolerance and one twentieth of the tilt tolerance. The frozen replay gate allocates at most one fifth of that effect to replay variation.",
+  "exact_events": ["release_substeps", "first_exceedance_substep_and_quantities", "verdict", "official_hit_step", "horizon_reached"]
+}
