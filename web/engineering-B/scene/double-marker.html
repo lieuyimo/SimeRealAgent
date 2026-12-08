@@ -65,6 +65,11 @@
   <div class="row"><span class="k">应看到</span><span class="v dim" id="p-expect">—</span></div>
   <div class="row"><span class="k">判读</span><span class="v" id="p-verdict">—</span></div>
   <div class="row"><span class="k">孔心来源</span><span class="v" id="p-est">—</span></div>
+  <div class="row"><span class="k">图例</span><span class="v dim">
+    <span style="color:#58a6ff">○ 蓝环</span>=目标孔位 ·
+    <span style="color:#ff9f43">● 橙点</span>=实际落点 ·
+    <label style="cursor:pointer"><input type="checkbox" id="chk-unc" style="vertical-align:-2px"> 虚线圆</label>=±P95（放大 3× 才画得出）
+  </span></div>
   <div class="row"><span class="k">事件日志</span><span class="v dim" id="p-log">—</span></div>
 </div>
 
@@ -156,21 +161,29 @@ function render() {
     const rp = project(holeWorld(t));
     const dp = project(actualWorldOf(t));
     if (!rp.behind) {
-      // 不确定圈：半径 = P95 误差换算到像素（视觉化"这个标记有多不确定"）
-      if (estXZ(t)) {
-        const p95m = (EST.p95_mm || 0) / 1000;
-        const dp = (1.046 / 607.08);     // 1 px 对应的世界尺度（约 1.7 mm/px @1.05 m）
-        const rpx = Math.max(6, p95m / dp);
-        hitCtx.strokeStyle = 'rgba(88,166,255,0.28)'; hitCtx.lineWidth = 1.5;
-        hitCtx.beginPath(); hitCtx.arc(rp.x, rp.y, rpx, 0, Math.PI*2); hitCtx.stroke();
+      // ① 不确定范围：真实 P95 只有 ≈5.9 px，画不出来；仅在显式放大时绘制
+      if (window.__showUnc && estXZ(t)) {
+        const pxPerM = 607.08 / 1.046;              // ≈580 px/m，1 px ≈ 1.72 mm
+        const K = 3;                                // 放大倍数（明确标注）
+        const rUnc = (EST.p95_mm / 1000) * pxPerM * K;
+        hitCtx.setLineDash([4, 4]);
+        hitCtx.strokeStyle = 'rgba(88,166,255,0.85)'; hitCtx.lineWidth = 1.5;
+        hitCtx.beginPath(); hitCtx.arc(rp.x, rp.y, rUnc, 0, Math.PI*2); hitCtx.stroke();
+        hitCtx.setLineDash([]);
+        hitCtx.font = 'bold 12px ui-monospace,monospace';
+        hitCtx.lineWidth = 3; hitCtx.strokeStyle = 'rgba(8,20,35,0.85)';
+        hitCtx.strokeText(`±${EST.p95_mm}mm ×${K}`, rp.x + rUnc + 3, rp.y + 4);
+        hitCtx.fillStyle = '#8ecbff';
+        hitCtx.fillText(`±${EST.p95_mm}mm ×${K}`, rp.x + rUnc + 3, rp.y + 4);
       }
+      // ② 目标环：指示器（不是测量），r=9.5 → 直径 19 px < 孔间距 22 px
       hitCtx.strokeStyle = '#58a6ff'; hitCtx.lineWidth = 2.5;
-      hitCtx.beginPath(); hitCtx.arc(rp.x, rp.y, 13, 0, Math.PI*2); hitCtx.stroke();
-      hitCtx.beginPath(); hitCtx.arc(rp.x, rp.y, 6, 0, Math.PI*2); hitCtx.stroke();
+      hitCtx.beginPath(); hitCtx.arc(rp.x, rp.y, 9.5, 0, Math.PI*2); hitCtx.stroke();
     }
     if (!dp.behind) {
+      // ③ 实际落点
       hitCtx.fillStyle = '#ff9f43';
-      hitCtx.beginPath(); hitCtx.arc(dp.x, dp.y, 7, 0, Math.PI*2); hitCtx.fill();
+      hitCtx.beginPath(); hitCtx.arc(dp.x, dp.y, 3.5, 0, Math.PI*2); hitCtx.fill();
     }
   }
   updatePanel(t);
@@ -279,6 +292,10 @@ document.querySelectorAll('.ctrls button[data-ev]').forEach(btn => {
     render();
   });
 });
+window.__showUnc = false;
+document.getElementById('chk-unc').addEventListener('change', e => {
+  window.__showUnc = e.target.checked; render();
+});
 document.getElementById('toggle-est').addEventListener('click', () => {
   window.__useEst = !window.__useEst;
   log.push(useEst() ? '孔心→RGB-D估计' : '孔心→真值');
@@ -301,7 +318,7 @@ window.__webar = {
     dotScreen: targetId ? project(actualWorldOf(findHole(targetId))) : null,
     holeCount: holes.length,
     visibleHoles: holes.filter(h => !project(holeWorld(h)).behind).length,
-    useEstimated: useEst(), estP95mm: EST ? EST.p95_mm : null,
+    useEstimated: useEst(), estP95mm: EST ? EST.p95_mm : null, showUnc: !!window.__showUnc,
     targetWorld: targetId ? holeWorld(findHole(targetId)) : null,
   }),
   pick: (key) => { targetId = key; log.push('probe pick ' + key); render(); return window.__webar.probe(); },
