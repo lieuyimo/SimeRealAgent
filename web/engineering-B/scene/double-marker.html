@@ -18,7 +18,15 @@
   button { background:#21262d; color:var(--fg); border:1px solid #30363d; padding:6px 14px; border-radius:6px; cursor:pointer; font:inherit; }
   button:hover { border-color:var(--accent); }
   button.on { background:#1f6feb; border-color:#1f6feb; }
-  #panel { width:640px; margin:0 auto 24px; padding:12px; border:1px solid #21262d; border-radius:8px; }
+  #status { width:640px; margin:0 auto 10px; padding:12px 14px; border-radius:8px;
+  border:1px solid #21262d; border-left-width:5px; background:#0f1419; }
+#status .t { font-size:17px; font-weight:600; margin-bottom:4px; }
+#status .d { font-size:13px; color:#8b949e; line-height:1.5; }
+#status.ok   { border-left-color:#3fb950; } #status.ok   .t { color:#3fb950; }
+#status.warn { border-left-color:#d29922; } #status.warn .t { color:#d29922; }
+#status.bad  { border-left-color:#f85149; } #status.bad  .t { color:#f85149; }
+#status.idle { border-left-color:#30363d; } #status.idle .t { color:#8b949e; }
+#panel { width:640px; margin:0 auto 24px; padding:12px; border:1px solid #21262d; border-radius:8px; }
   .row { display:flex; gap:10px; padding:3px 0; }
   .k { color:var(--dim); width:130px; flex:0 0 130px; }
   .v { flex:1; }
@@ -34,9 +42,13 @@
 <body>
 <header>
   <h1>WebAR 双标记：逻辑目标与错放恢复</h1>
-  <span class="tag">ABPP-XHand-Tube-Insert · 前视 D435 标定</span>
-  <span class="tag" id="stat">未选孔</span>
+  <span class="tag">ABPP-XHand-Tube-Insert · 前视 D435 · 孔心来自 RGB-D 配准</span>
 </header>
+
+<div id="status" class="idle">
+  <div class="t" id="st-title">未选孔</div>
+  <div class="d" id="st-detail">先点一个孔作为逻辑目标。</div>
+</div>
 
 <div id="stage">
   <img id="bg" src="./bg_normal.png" alt=""/>
@@ -186,16 +198,41 @@ function render() {
       hitCtx.beginPath(); hitCtx.arc(dp.x, dp.y, 3.5, 0, Math.PI*2); hitCtx.fill();
     }
   }
+  const S = statusFor(t);
+  const sd = document.getElementById('status');
+  sd.className = S.cls;
+  document.getElementById('st-title').textContent = S.title;
+  document.getElementById('st-detail').textContent = S.detail;
   updatePanel(t);
   drawDebug();
+}
+
+/* ---------- 状态说明（界面自解释：发生了什么 / 对不对 / 该干什么） ---------- */
+function statusFor(t) {
+  if (!t) return { cls:'idle', title:'未选孔', detail:'先点一个孔作为逻辑目标。' };
+  const act = actualHole(t);
+  const name = h => `${h.row + 1},${h.col + 1}`;
+  if (event === 'neighbor') {
+    return { cls:'bad', title:'放进了相邻孔',
+      detail:`逻辑目标是 ${name(t)}，管子实际落在 ${name(act)}。相差一个孔距（36 mm）——橙点跑到了环外面。` };
+  }
+  if (event === 'moved_after') {
+    return { cls:'bad', title:'架子移动后，管子没跟上',
+      detail:`架子整体偏移，环（目标 ${name(t)}）跟着移到新的物理位置，但管子和橙点留在老位置。环与点分离 = 需要处置。` };
+  }
+  if (event === 'moved') {
+    return { cls:'warn', title:'架子移动了（目标已跟随）',
+      detail:`架子整体偏移，逻辑孔号仍是 ${name(t)}（不变），但它的物理位置跟着变了。管子还没放，按环的新位置放即可——此时环与点重合，看不出异常。` };
+  }
+  return { cls:'ok', title:'正常',
+    detail:`管子已放到目标孔 ${name(t)}，环与点重合。无需处置。` };
 }
 
 /* ---------- 面板 ---------- */
 const el = id => document.getElementById(id);
 function fmt(xyz) { return `[${xyz.map(v => (v * 1000).toFixed(1)).join(', ')}] mm`; }
 function updatePanel(t) {
-  const stat = el('stat');
-  if (!t) { stat.textContent = '未选孔'; stat.className = 'tag'; return; }
+  if (!t) return;
   const act = actualHole(t);
   const hw = holeWorld(t);
   const aw = actualWorldOf(t);
@@ -225,8 +262,6 @@ function updatePanel(t) {
     v.textContent = `错放：实际 R${act.row + 1}C${act.col + 1}，应回到 R${t.row + 1}C${t.col + 1}（径向偏差 ${drift.toFixed(1)} mm）`;
     v.className = 'v bad';
   }
-  stat.textContent = (same && splitByMove) ? '待对准' : (same ? '一致' : '错放');
-  stat.className = 'tag ' + ((same && splitByMove) ? 'warn' : (same ? 'ok' : 'bad'));
   el('p-log').textContent = log.slice(-3).join(' · ') || '—';
   const eg = el('p-est');
   if (eg) {
@@ -306,7 +341,10 @@ document.getElementById('reset').addEventListener('click', () => {
   targetId = null; log = [];
   render();
   ['p-target','p-hole','p-actual','p-expect','p-verdict','p-log'].forEach(i => el(i).textContent = '—');
-  el('stat').textContent = '未选孔'; el('stat').className = 'tag';
+  const sd0 = document.getElementById('status');
+  if (sd0) { sd0.className = 'idle';
+    document.getElementById('st-title').textContent = '未选孔';
+    document.getElementById('st-detail').textContent = '先点一个孔作为逻辑目标。'; }
 });
 
 render();
