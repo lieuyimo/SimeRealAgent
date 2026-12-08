@@ -233,7 +233,55 @@
     "margin": null,
     "p95_mm": 5.432,
     "rot_deg": 0.361
-   }
+   },
+   "candidates_before": [
+    {
+     "state_id": "in_target_r3c1",
+     "label": "R3C1（正常入目标孔）",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.98,
+     "optimal_disposition": "accept_complete"
+    },
+    {
+     "state_id": "neighbor_tail_r4c1",
+     "label": "R4C1（邻孔尾概率）",
+     "slot_rc": [
+      3,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.02,
+     "optimal_disposition": "flag_misplaced"
+    }
+   ],
+   "candidates_after": [
+    {
+     "state_id": "in_target_r3c1",
+     "label": "R3C1（正常入目标孔）",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.98,
+     "optimal_disposition": "accept_complete"
+    },
+    {
+     "state_id": "neighbor_tail_r4c1",
+     "label": "R4C1（邻孔尾概率）",
+     "slot_rc": [
+      3,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.02,
+     "optimal_disposition": "flag_misplaced"
+    }
+   ]
   },
   "neighbor": {
    "bg": "bg_neighbor.png",
@@ -312,7 +360,55 @@
     "margin": null,
     "p95_mm": 5.239,
     "rot_deg": 0.259
-   }
+   },
+   "candidates_before": [
+    {
+     "state_id": "misplaced_r4c1",
+     "label": "R4C1（误入相邻孔）",
+     "slot_rc": [
+      3,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.96,
+     "optimal_disposition": "flag_misplaced"
+    },
+    {
+     "state_id": "target_tail_r3c1",
+     "label": "R3C1（目标孔尾概率）",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.04,
+     "optimal_disposition": "accept_complete"
+    }
+   ],
+   "candidates_after": [
+    {
+     "state_id": "misplaced_r4c1",
+     "label": "R4C1（误入相邻孔）",
+     "slot_rc": [
+      3,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.96,
+     "optimal_disposition": "flag_misplaced"
+    },
+    {
+     "state_id": "target_tail_r3c1",
+     "label": "R3C1（目标孔尾概率）",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.04,
+     "optimal_disposition": "accept_complete"
+    }
+   ]
   },
   "moved": {
    "bg": "bg_moved.png",
@@ -391,7 +487,55 @@
     "margin": null,
     "p95_mm": 6.797,
     "rot_deg": 1.21
-   }
+   },
+   "candidates_before": [
+    {
+     "state_id": "rack_moved_r3c1",
+     "label": "架移+45mm → 更新至新 R3C1",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": true,
+     "prob": 0.97,
+     "optimal_disposition": "update_target_and_proceed"
+    },
+    {
+     "state_id": "cached_valid_tail",
+     "label": "沿用旧缓存 R3C1（尾概率）",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.03,
+     "optimal_disposition": "proceed_cached"
+    }
+   ],
+   "candidates_after": [
+    {
+     "state_id": "rack_moved_r3c1",
+     "label": "架移+45mm → 已更新至新 R3C1",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": true,
+     "prob": 0.99,
+     "optimal_disposition": "update_target_and_proceed"
+    },
+    {
+     "state_id": "cached_valid_tail",
+     "label": "沿用旧缓存 R3C1",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.01,
+     "optimal_disposition": "proceed_cached"
+    }
+   ]
   },
   "moved_after": {
    "bg": "bg_moved_after.png",
@@ -470,12 +614,202 @@
     "margin": null,
     "p95_mm": 6.26,
     "rot_deg": 0.638
-   }
+   },
+   "candidates_before": [
+    {
+     "state_id": "moved_after_in_r3c1",
+     "label": "架随管移+45mm（仍在 R3C1）",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": true,
+     "prob": 0.97,
+     "optimal_disposition": "accept_complete"
+    },
+    {
+     "state_id": "moved_after_neighbor_tail",
+     "label": "误入 R4C1（尾概率）",
+     "slot_rc": [
+      3,
+      0
+     ],
+     "rack_shifted": true,
+     "prob": 0.03,
+     "optimal_disposition": "flag_misplaced"
+    }
+   ],
+   "candidates_after": [
+    {
+     "state_id": "moved_after_in_r3c1",
+     "label": "架随管移+45mm（仍在 R3C1）",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": true,
+     "prob": 0.97,
+     "optimal_disposition": "accept_complete"
+    },
+    {
+     "state_id": "moved_after_neighbor_tail",
+     "label": "误入 R4C1（尾概率）",
+     "slot_rc": [
+      3,
+      0
+     ],
+     "rack_shifted": true,
+     "prob": 0.03,
+     "optimal_disposition": "flag_misplaced"
+    }
+   ]
+  },
+  "occluded": {
+   "bg": "bg_occluded_front.png",
+   "rack_xy_offset": [
+    0.0,
+    0.0
+   ],
+   "tube": "neighbor",
+   "actual_hole": "R4C1",
+   "tube_root_w": [
+    -0.21556,
+    -0.718082,
+    0.005527
+   ],
+   "tube_cap_w": [
+    -0.215567,
+    -0.718079,
+    0.120527
+   ],
+   "est_holes_now": [
+    [
+     -0.107961,
+     -0.718123,
+     0.000806
+    ],
+    [
+     -0.107958,
+     -0.682123,
+     0.000752
+    ],
+    [
+     -0.14396,
+     -0.71812,
+     0.00096
+    ],
+    [
+     -0.143958,
+     -0.68212,
+     0.000906
+    ],
+    [
+     -0.17996,
+     -0.718118,
+     0.001113
+    ],
+    [
+     -0.179958,
+     -0.682118,
+     0.00106
+    ],
+    [
+     -0.21596,
+     -0.718115,
+     0.001267
+    ],
+    [
+     -0.215957,
+     -0.682115,
+     0.001213
+    ],
+    [
+     -0.251959,
+     -0.718113,
+     0.001421
+    ],
+    [
+     -0.251957,
+     -0.682113,
+     0.001367
+    ]
+   ],
+   "reg": {
+    "res_mm": 2.456,
+    "n_sol": 1,
+    "second_mm": null,
+    "margin": null,
+    "p95_mm": 5.239,
+    "rot_deg": 0.259
+   },
+   "candidates_before": [
+    {
+     "state_id": "occ_in_target_r3c1",
+     "label": "R3C1（可能在原目标孔）",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.52,
+     "optimal_disposition": "accept_complete"
+    },
+    {
+     "state_id": "occ_misplaced_r4c1",
+     "label": "R4C1（可能误入相邻孔）",
+     "slot_rc": [
+      3,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.48,
+     "optimal_disposition": "flag_misplaced"
+    }
+   ],
+   "candidates_after": [
+    {
+     "state_id": "occ_misplaced_r4c1",
+     "label": "R4C1（back 腕视确认误入邻孔）",
+     "slot_rc": [
+      3,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.96,
+     "optimal_disposition": "flag_misplaced"
+    },
+    {
+     "state_id": "occ_in_target_r3c1",
+     "label": "R3C1（原目标孔）",
+     "slot_rc": [
+      2,
+      0
+     ],
+     "rack_shifted": false,
+     "prob": 0.04,
+     "optimal_disposition": "accept_complete"
+    }
+   ],
+   "bg_relook": "bg_occluded_back.png",
+   "occluded_front": true
   }
  },
- "render": "gs_front_cam_rgb \u4f20\u611f\u5668\uff1b\u6539\u72b6\u6001\u540e\u5fc5\u987b env.step() \u4e00\u6b21\u624d\u91cd\u6e32\u67d3\uff08sim.sense() \u65e0\u6548\uff0c\u4f20\u611f\u5668\u6709\u7f13\u5b58\uff09",
+ "render": "gs_front_cam_rgb 传感器；改状态后必须 env.step() 一次才重渲染（sim.sense() 无效，传感器有缓存）",
  "semantics": {
-  "ring": "Agent \u7f13\u5b58\u76ee\u6807 = \u9996\u6b21\u89c2\u5bdf\u7684\u914d\u51c6\u4f30\u8ba1\uff08\u79fb\u67b6\u540e\u4e0d\u66f4\u65b0\uff09",
-  "dot": "\u7ba1\u5b50\u5b9e\u9645\u4f4d\u7f6e\uff08sim \u771f\u503c\uff1b\u771f\u673a\u4e0a\u5e94\u7531\u8bd5\u7ba1\u68c0\u6d4b\u7ed9\u51fa\uff09"
+  "ring": "Agent 缓存目标 = 首次观察的配准估计（移架后不更新）",
+  "dot": "管子实际位置（sim 真值；真机上应由试管检测给出）"
+ },
+ "agent_config": {
+  "c_move_back": 0.08,
+  "p_vis_back": 0.9444,
+  "plausible_thresh": 0.1,
+  "budget_per_episode": 1,
+  "loss_matrix": {
+   "correct": 0.0,
+   "false_accept": 1.0,
+   "wrong_slot": 0.65,
+   "handoff_human": 0.5,
+   "false_alarm": 0.45
+  }
  }
 }

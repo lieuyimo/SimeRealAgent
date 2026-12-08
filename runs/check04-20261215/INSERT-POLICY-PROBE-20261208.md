@@ -95,3 +95,13 @@ while ...:
 ```
 
 **这条链路不需要任何学习模型，全部可离线复现。**
+
+## 七、根因定位与修复（2026-12-08）
+
+上述「落点偏 70 mm、三次全 WRONG、且 A 组自己动了 +10 mm」的三个现象已经定位清楚：
+
+1. **内置 `terminations["success"]` 触发了自动 `reset()`**：`ABPP-XHand-Tube-Insert` 配置在 `env_cfgs.py:806` 注册了 `"success": TerminationTermCfg(func=check_success, ...)`。原脚本 `verify_a.py` / `check_insert.py` 忽略了 `env.step()` 返回的 `done/terminated`，导致管子刚插入成功（约第 360–460 步）就被 `ManagerBasedRlEnv.step()` **立即自动重置**——管子瞬间被传回 1 号架（距目标孔 70–180 mm），`randomize_target_rack_xy` 也被重新执行（这就是 A 组未移架却出现 `rackShift=+10.0mm` 的原因）。
+2. **`check_insert.py` 补看分支误改 `qpos`**：原脚本第 55 行在 `relook=True` 时把 `env.sim.data.qpos[0,18:21]` 一起覆盖成了 `newp`，等价于直接瞬移试管而非只更新目标缓存。
+3. **官方 `check_success` 对 B 组（移架不补看）会假通过**：官方 `check_success` 读取缓存的 `abpp_xhand_tube_insert_target_tube_pose_w`，因此移架后管子插到原空处反而会被官方项判 `True`。
+
+**修复已落地**：见 [`runs/check05-20261217/run_closed_loop_abc.py`](../check05-20261217/run_closed_loop_abc.py)——移除 `cfg.terminations["success"]` 防止中途自重置、沿用 `collect.py` 的 `RslRlVecEnvWrapper + policy.reset() + obs=next_obs` 驱动、补看时只更新 `target_tube_pose_w` 绝不改 `qpos`，并使用 `src/webar_agent/scorer.py` 的派生真值评分器（由当前架姿与原始 `(row, col)` 重算真值孔心）。

@@ -2,17 +2,20 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<title>WebAR 双标记：缓存目标与实际落点</title>
+<title>WebAR 双标记与 EVOI 主动补看</title>
 <style>
-  :root { --bg:#0b0f14; --fg:#e6edf3; --dim:#8b949e; --line:#21262d; --accent:#58a6ff; --ok:#3fb950; --warn:#d29922; --bad:#f85149; }
+  :root { --bg:#0b0f14; --fg:#e6edf3; --dim:#8b949e; --line:#21262d; --accent:#58a6ff; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --cand:#f0b429; }
   * { box-sizing:border-box; }
   body { margin:0; padding:16px; background:var(--bg); color:var(--fg);
          font:13px/1.5 -apple-system,"Segoe UI","Noto Sans CJK SC",sans-serif; }
-  header { width:640px; max-width:100%; margin:0 auto 12px; }
+  header, #status, #stage, .ctrls, .ops, #agent-card, #panel, .note { width:640px; max-width:100%; margin-left:auto; margin-right:auto; }
+  header { margin-bottom:10px; }
   h1 { font-size:16px; margin:0 0 6px; }
   .tag { display:inline-block; padding:1px 8px; border:1px solid var(--line); border-radius:10px;
-         color:var(--dim); font-size:11px; margin-right:6px; }
-  #status { width:640px; max-width:100%; margin:0 auto 10px; padding:12px 14px; border-radius:8px;
+         color:var(--dim); font-size:11px; margin-right:6px; margin-bottom:4px; }
+  .mode-bar { display:flex; gap:6px; align-items:center; margin-top:6px; flex-wrap:wrap; }
+  .mode-bar .lbl { color:var(--dim); font-size:12px; margin-right:2px; }
+  #status { margin-bottom:10px; padding:12px 14px; border-radius:8px;
             border:1px solid var(--line); border-left-width:5px; background:#0f1419; }
   #status .t { font-size:17px; font-weight:600; margin-bottom:4px; }
   #status .d { font-size:13px; color:var(--dim); }
@@ -20,32 +23,50 @@
   #status.warn { border-left-color:var(--warn); } #status.warn .t { color:var(--warn); }
   #status.bad  { border-left-color:var(--bad);  } #status.bad  .t { color:var(--bad); }
   /* 不要固定 height：窗口变窄时图像会被非等比压扁、圈必然错位 */
-  #stage { position:relative; width:640px; max-width:100%; aspect-ratio:640/480; margin:0 auto; }
+  #stage { position:relative; aspect-ratio:640/480; }
   #stage > img, #stage > canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-  .ctrls { width:640px; max-width:100%; margin:10px auto; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .ctrls, .ops { margin:10px auto; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   button { background:#161b22; color:var(--fg); border:1px solid var(--line); border-radius:6px;
            padding:6px 10px; font:inherit; cursor:pointer; }
+  button:disabled { opacity:0.45; cursor:not-allowed; }
   button.on { border-color:var(--accent); color:var(--accent); }
   button.relk { border-color:var(--ok); color:var(--ok); }
-  #panel { width:640px; max-width:100%; margin:0 auto 24px; padding:12px; border:1px solid var(--line); border-radius:8px; }
+  button.op-btn.chosen { border-color:var(--ok); background:#132a1d; color:var(--ok); }
+  #agent-card { margin:0 auto 10px; padding:12px; border:1px solid #2b3441; border-radius:8px; background:#0e1520; }
+  #agent-card.hidden { display:none; }
+  #agent-card .hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  #agent-card .hdr b { font-size:13px; color:#8ecbff; }
+  .pill { font-size:11px; padding:2px 8px; border-radius:10px; border:1px solid var(--line); }
+  .pill.buy { border-color:var(--warn); color:var(--warn); background:rgba(210,153,34,0.12); }
+  .pill.skip { border-color:var(--ok); color:var(--ok); background:rgba(63,185,80,0.12); }
+  #panel { margin:0 auto 14px; padding:12px; border:1px solid var(--line); border-radius:8px; }
   .row { display:flex; gap:10px; padding:3px 0; border-bottom:1px dashed #1a1f26; }
   .row:last-child { border-bottom:0; }
-  .k { flex:0 0 152px; color:var(--dim); }
-  .v { flex:1; font-family:ui-monospace,Menlo,monospace; }
+  .k { flex:0 0 156px; color:var(--dim); }
+  .v { flex:1; font-family:ui-monospace,Menlo,monospace; word-break:break-word; }
   .v.ok { color:var(--ok); } .v.warn { color:var(--warn); } .v.bad { color:var(--bad); } .v.dim { color:var(--dim); }
   .mk { display:inline-block; width:11px; height:11px; border-radius:50%; vertical-align:-1px; margin-right:6px; }
   .mk.ring { border:2px solid var(--accent); }
   .mk.dot  { background:#ff9f43; }
+  .mk.cand { border:2px dashed var(--cand); }
   label { cursor:pointer; }
-  .note { width:640px; max-width:100%; margin:0 auto 16px; color:var(--dim); font-size:12px; }
+  .note { margin-bottom:16px; color:var(--dim); font-size:12px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>WebAR 双标记：缓存目标 vs 实际落点</h1>
+  <h1>WebAR 双标记与 EVOI 主动补看</h1>
   <span class="tag">ABPP-XHand-Tube-Insert</span>
-  <span class="tag">前视 D435 · 孔心来自 RGB-D 配准</span>
-  <span class="tag">背景与叠加层同源渲染</span>
+  <span class="tag">前视 D435 · 腕视 back 补看</span>
+  <span class="tag">同源双界面 · 因果审计</span>
+  <div class="mode-bar">
+    <span class="lbl">界面模式：</span>
+    <button data-mode="plain">普通 WebAR</button>
+    <button data-mode="agent" class="on">Agent 辅助 WebAR</button>
+    <span class="lbl" id="budget-pill" style="margin-left:auto">补看额度：1 / 1</span>
+    <button id="btn-reset-ep">重置回合</button>
+    <button id="btn-dl-log">导出因果日志 JSONL</button>
+  </div>
 </header>
 
 <div id="status" class="ok"><div class="t" id="st-t">—</div><div class="d" id="st-d">—</div></div>
@@ -60,8 +81,29 @@
   <button data-ev="neighbor">误入邻孔</button>
   <button data-ev="moved">放置前移架</button>
   <button data-ev="moved_after">放置后移架</button>
+  <button data-ev="occluded">遮挡分歧（需补看）</button>
   <button id="relk">补看一次</button>
   <label><input type="checkbox" id="chk-unc" style="vertical-align:-2px"> 显示 ±P95</label>
+</div>
+
+<div class="ops">
+  <span style="color:var(--dim);font-size:12px;">操作员处置：</span>
+  <button class="op-btn" data-op="accept_complete">接受完成</button>
+  <button class="op-btn" data-op="flag_misplaced">标为错孔/纠偏</button>
+  <button class="op-btn" data-op="manual_relook">人工补看</button>
+  <button class="op-btn" data-op="pause">暂停</button>
+  <span id="op-feedback" style="color:var(--dim);font-size:12px;margin-left:auto;">尚未提交处置</span>
+</div>
+
+<div id="agent-card">
+  <div class="hdr">
+    <b>Agent EVOI 决策卡（与 Python evoi.py 同式）</b>
+    <span class="pill skip" id="ag-pill">—</span>
+  </div>
+  <div class="row"><span class="k"><i class="mk cand"></i>候选解释集</span><span class="v" id="ag-cands">—</span></div>
+  <div class="row"><span class="k">处置分歧</span><span class="v" id="ag-div">—</span></div>
+  <div class="row"><span class="k">EVOI 数值</span><span class="v" id="ag-evoi">—</span></div>
+  <div class="row"><span class="k">建议处置</span><span class="v" id="ag-rec">—</span></div>
 </div>
 
 <div id="panel">
@@ -74,9 +116,8 @@
 </div>
 
 <div class="note">
-  四个事件的背景图都是<b>真实渲染</b>（架子/试管真的被移动），不是同一张图换叠加层。<br>
-  环 = Agent 首次观察后缓存的目标孔位，移架后<b>不更新</b>；点 = 试管实际位置（仿真真值）。
-  「补看一次」把环换成当前态重新配准的结果——这就是补看的收益。
+  普通 WebAR 与 Agent 辅助 WebAR 共用同一视频底图、单次补看额度（1 次/回合）与操作员处置入口。<br>
+  仅当两个可信解释导出<b>不同处置</b>且 <code>NetGain(back) = R_now − R_after − C_move &gt; 0</code> 时，Agent 才建议购买一次腕部 <code>back</code> 补看；否则省去移动。
 </div>
 
 <script type="module">
@@ -86,12 +127,24 @@ const { fx, fy, cx, cy } = cam.intrinsics;
 const pos = cam.pos, xmat = cam.xmat;
 const MOUTH_Z = D.hole_mouth_z_m;
 const TGT_IDX = (() => { const m = D.target_hole.match(/R(\d+)C(\d+)/); return (m[1]-1)*COLS + (m[2]-1); })();
-const NB_IDX  = (() => { const m = D.neighbor_hole.match(/R(\d+)C(\d+)/); return (m[1]-1)*COLS + (m[2]-1); })();
+const AG_CFG = D.agent_config || {
+  c_move_back: 0.08,
+  p_vis_back: 0.9444,
+  plausible_thresh: 0.10,
+  budget_per_episode: 1,
+  loss_matrix: { correct: 0.0, false_accept: 1.0, wrong_slot: 0.65, handoff_human: 0.50, false_alarm: 0.45 },
+};
 
 let event = 'normal';
-let relook = false;          // 补看一次
+let mode = 'agent';          // 'plain' | 'agent'
+let relook = false;
+let budgetRemaining = AG_CFG.budget_per_episode ?? 1;
 let showUnc = false;
-window.__state = () => ({ event, relook, showUnc });
+let lastOperatorAction = null;
+const causalLog = [];
+let seqCounter = 0;
+
+window.__state = () => ({ event, mode, relook, budgetRemaining, showUnc });
 
 function proj(P) {
   const d = [P[0]-pos[0], P[1]-pos[1], P[2]-pos[2]];
@@ -102,6 +155,86 @@ function proj(P) {
 const fmt = p => `[${p.map(v => (v*1000).toFixed(1)).join(', ')}] mm`;
 const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]) * 1000;
 
+const DISP_ZH = {
+  accept_complete: '接受完成',
+  flag_misplaced: '标为错孔并纠偏',
+  update_target_and_proceed: '更新目标孔后继续',
+  proceed_cached: '按原缓存目标继续',
+  handoff_human: '转人工确认',
+};
+
+function dispositionLoss(action, hypOpt, lossCfg) {
+  if (action === hypOpt) return lossCfg.correct;
+  if (action === 'handoff_human') return lossCfg.handoff_human;
+  const acceptLike = new Set(['accept_complete', 'proceed_cached']);
+  const alertLike = new Set(['flag_misplaced', 'update_target_and_proceed']);
+  if (acceptLike.has(action) && alertLike.has(hypOpt)) return lossCfg.false_accept;
+  if (alertLike.has(action) && acceptLike.has(hypOpt)) return lossCfg.false_alarm;
+  return lossCfg.wrong_slot;
+}
+
+function expectedRisk(hyps, action, lossCfg) {
+  return hyps.reduce((acc, h) => acc + h.prob * dispositionLoss(action, h.optimal_disposition, lossCfg), 0);
+}
+
+function bestDisposition(hyps, lossCfg) {
+  const opts = Array.from(new Set([...hyps.map(h => h.optimal_disposition), 'handoff_human'])).sort();
+  let bestAct = opts[0], bestRisk = Infinity;
+  for (const act of opts) {
+    const r = expectedRisk(hyps, act, lossCfg);
+    if (r < bestRisk - 1e-12) { bestRisk = r; bestAct = act; }
+  }
+  return { bestAct, bestRisk };
+}
+
+function computeEVOI(ev, isRelooked) {
+  const hyps = (isRelooked && ev.candidates_after) ? ev.candidates_after : (ev.candidates_before || []);
+  const lossCfg = AG_CFG.loss_matrix;
+  const thresh = AG_CFG.plausible_thresh ?? 0.10;
+  const pVis = AG_CFG.p_vis_back ?? 0.9444;
+  const cMove = AG_CFG.c_move_back ?? 0.08;
+
+  const { bestAct, bestRisk: rNow } = bestDisposition(hyps, lossCfg);
+  let plausible = hyps.filter(h => h.prob >= thresh);
+  if (plausible.length === 0) plausible = hyps;
+  const divergentActions = Array.from(new Set(plausible.map(h => h.optimal_disposition))).sort();
+  const hasDivergence = divergentActions.length > 1;
+
+  const rAfter = hasDivergence ? (1.0 - pVis) * rNow : rNow;
+  const netGain = rNow - rAfter - cMove;
+  const shouldRelook = !isRelooked && budgetRemaining > 0 && hasDivergence && netGain > 0.0;
+
+  return {
+    event,
+    relooked: isRelooked,
+    hyps,
+    plausible,
+    divergentActions,
+    hasDivergence,
+    bestAct,
+    rNow,
+    rAfter,
+    cMove,
+    netGain,
+    shouldRelook,
+    chosenView: shouldRelook ? 'back' : null,
+  };
+}
+
+function appendCausalLog(phase, extra) {
+  seqCounter += 1;
+  causalLog.push({
+    seq: seqCounter,
+    timestamp: new Date().toISOString(),
+    phase,
+    mode,
+    event,
+    target_hole: D.target_hole,
+    budget_remaining: budgetRemaining,
+    ...extra,
+  });
+}
+
 const STATUS = {
   normal: { cls:'ok', t:'正常',
     d:`管子在目标孔 ${D.target_hole} 里，缓存目标与实际一致。无需处置。` },
@@ -111,6 +244,8 @@ const STATUS = {
     d:`架子整体偏移 ${(D.rack_delta_xy_m[0]*1000).toFixed(0)} mm，管子还没插。缓存目标还在老位置——不补看就会把管子放到空处。点「补看一次」后环与当前目标孔重合。` },
   moved_after: { cls:'warn', t:'管子放对了，但缓存位置过期',
     d:`架子偏移 ${(D.rack_delta_xy_m[0]*1000).toFixed(0)} mm，管子跟着架子走，仍在 ${D.target_hole} 里。但缓存的世界坐标是老位置——不补看就会把管子位置报错。` },
+  occluded: { cls:'warn', t:'前视存在遮挡分歧（待判）',
+    d:`前视对 ${D.target_hole} 与 ${D.neighbor_hole} 存在分歧，导出不同处置；点「补看一次」切换腕部 back 视角核实。` },
 };
 
 const ov = document.getElementById('ov');
@@ -130,106 +265,243 @@ function ringWorld(ev) {
   return [p[0], p[1], MOUTH_Z];
 }
 function dotWorld(ev) {
-  if (ev.tube === 'hover') {              // 管子还没插：比的是「当前目标孔」
+  if (ev.tube === 'hover') {
     const p = ev.est_holes_now[TGT_IDX];
     return { p: [p[0], p[1], MOUTH_Z], kind: '当前目标孔（配准估计）' };
   }
-  // 画在孔口高度（与环同一平面），否则同一个孔也会因 z 不同而在屏幕上差几十 px
   const r = ev.tube_root_w;
   return { p: [r[0], r[1], MOUTH_Z], kind: ev.actual_hole ? `试管实际（${ev.actual_hole}）` : '试管实际' };
 }
 
 function render() {
   const ev = D.events[event];
-  el('bg').src = './' + ev.bg;
+  const usingWristRelookImg = Boolean(relook && ev.bg_relook);
+  el('bg').src = './' + (usingWristRelookImg ? ev.bg_relook : ev.bg);
   ctx.clearRect(0, 0, ov.width, ov.height);
 
+  const dec = computeEVOI(ev, relook);
   const ringW = ringWorld(ev);
   const dot = dotWorld(ev);
-  const rp = proj(ringW), dp = proj(dot.p);
 
-  // 试管竖线：把点（管根）连到管盖，避免「点看着不在管子上」
-  if (ev.tube !== 'hover') {
-    const cp = proj(ev.tube_cap_w);
-    if (!cp.behind && !dp.behind) {
-      ctx.strokeStyle = 'rgba(255,159,67,0.55)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(dp.x, dp.y); ctx.lineTo(cp.x, cp.y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,159,67,0.9)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(cp.x, cp.y, 3, 0, Math.PI*2); ctx.stroke();
+  if (usingWristRelookImg) {
+    // 腕部 back 视角与前视 cam 参数不同，不在腕视图上错画前视世界投影
+    ctx.fillStyle = 'rgba(11,15,20,0.78)';
+    ctx.fillRect(12, 12, 340, 44);
+    ctx.strokeStyle = '#3fb950'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(12, 12, 340, 44);
+    label(`腕部补看视角 back · 确认实际落点 ${ev.actual_hole || D.target_hole}`, 22, 39, '#7ee787', 12);
+  } else {
+    const rp = proj(ringW), dp = proj(dot.p);
+
+    // Agent 辅助模式下，若当前存在处置分歧且尚未补看，绘制虚线待判候选环
+    if (mode === 'agent' && dec.hasDivergence && !relook) {
+      dec.plausible.forEach((h, idx) => {
+        if (!h.slot_rc) return;
+        const slotIdx = h.slot_rc[0] * COLS + h.slot_rc[1];
+        const hp = ev.est_holes_now[slotIdx];
+        if (!hp) return;
+        const cp = proj([hp[0], hp[1], MOUTH_Z]);
+        if (!cp.behind) {
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = idx === 0 ? '#f0b429' : '#39c5cf';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cp.x, cp.y, 13.5, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          label(`候选 ${Math.round(h.prob * 100)}% R${h.slot_rc[0]+1}C${h.slot_rc[1]+1}`, cp.x + 16, cp.y + (idx === 0 ? -10 : 16), '#f8d477', 11);
+        }
+      });
+    }
+
+    if (ev.tube !== 'hover') {
+      const cp = proj(ev.tube_cap_w);
+      if (!cp.behind && !dp.behind) {
+        ctx.strokeStyle = 'rgba(255,159,67,0.55)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(dp.x, dp.y); ctx.lineTo(cp.x, cp.y); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,159,67,0.9)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cp.x, cp.y, 3, 0, Math.PI*2); ctx.stroke();
+      }
+    }
+
+    if (!rp.behind) {
+      if (showUnc) {
+        const pxPerM = fx / 1.046, K = 3;
+        const r = (ev.reg.p95_mm / 1000) * pxPerM * K;
+        ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(88,166,255,0.85)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, r, 0, Math.PI*2); ctx.stroke();
+        ctx.setLineDash([]);
+        label(`±${ev.reg.p95_mm.toFixed(1)}mm ×${K}`, rp.x + r + 3, rp.y + 4, '#8ecbff', 11);
+      }
+      ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(rp.x, rp.y, 9.5, 0, Math.PI*2); ctx.stroke();
+      label(`目标 ${D.target_hole}${relook ? '（补看后）' : '（缓存）'}`, rp.x + 14, rp.y - 6, '#8ecbff');
+    }
+
+    // 仅在不存在前视遮挡分歧时直接画真值落点；遮挡未补看时在 Agent 模式下保留未知语义
+    if (!dp.behind && !(mode === 'agent' && event === 'occluded' && !relook)) {
+      ctx.fillStyle = '#ff9f43';
+      ctx.beginPath(); ctx.arc(dp.x, dp.y, 3.5, 0, Math.PI*2); ctx.fill();
+      label(dot.kind, dp.x + 9, dp.y + 13, '#ffbe76', 11);
     }
   }
 
-  if (!rp.behind) {
-    if (showUnc) {
-      const pxPerM = fx / 1.046, K = 3;
-      const r = (ev.reg.p95_mm / 1000) * pxPerM * K;
-      ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(88,166,255,0.85)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(rp.x, rp.y, r, 0, Math.PI*2); ctx.stroke();
-      ctx.setLineDash([]);
-      label(`±${ev.reg.p95_mm.toFixed(1)}mm ×${K}`, rp.x + r + 3, rp.y + 4, '#8ecbff', 11);
-    }
-    ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(rp.x, rp.y, 9.5, 0, Math.PI*2); ctx.stroke();
-    label(`目标 ${D.target_hole}${relook ? '（补看后）' : '（缓存）'}`, rp.x + 14, rp.y - 6, '#8ecbff');
-  }
-  if (!dp.behind) {
-    ctx.fillStyle = '#ff9f43';
-    ctx.beginPath(); ctx.arc(dp.x, dp.y, 3.5, 0, Math.PI*2); ctx.fill();
-    label(dot.kind, dp.x + 9, dp.y + 13, '#ffbe76', 11);
-  }
-
-  const S = STATUS[event];
+  const S = (event === 'occluded' && relook)
+    ? { cls:'bad', t:'腕部补看确认：误入相邻孔 R4C1', d:`目标为 ${D.target_hole}，腕部 back 视角确认试管落在 ${ev.actual_hole}，应标为错孔并取回纠正。` }
+    : STATUS[event];
   el('status').className = S.cls;
   el('st-t').textContent = S.t;
   el('st-d').textContent = S.d;
 
+  el('budget-pill').textContent = `补看额度：${budgetRemaining} / ${AG_CFG.budget_per_episode ?? 1}`;
+  el('relk').disabled = !relook && budgetRemaining <= 0;
+
+  // Agent EVOI 卡片更新
+  el('agent-card').classList.toggle('hidden', mode !== 'agent');
+  if (mode === 'agent') {
+    const pill = el('ag-pill');
+    if (dec.shouldRelook) {
+      pill.textContent = '建议补看 back';
+      pill.className = 'pill buy';
+    } else if (relook) {
+      pill.textContent = '已完成补看';
+      pill.className = 'pill skip';
+    } else {
+      pill.textContent = '无需补看 · 省去移动';
+      pill.className = 'pill skip';
+    }
+    el('ag-cands').textContent = dec.hyps.map(h => `${h.label || h.state_id} (${(h.prob*100).toFixed(0)}% → ${DISP_ZH[h.optimal_disposition] || h.optimal_disposition})`).join(' | ');
+    el('ag-div').textContent = dec.hasDivergence
+      ? `是（${dec.divergentActions.map(a => DISP_ZH[a] || a).join(' vs ')}）`
+      : `否（仅 ${DISP_ZH[dec.divergentActions[0]] || dec.divergentActions[0]}）`;
+    el('ag-div').className = 'v ' + (dec.hasDivergence ? 'warn' : 'ok');
+    el('ag-evoi').textContent = `R_now=${dec.rNow.toFixed(4)}  R_after=${dec.rAfter.toFixed(4)}  C_move=${dec.cMove.toFixed(2)}  NetGain=${dec.netGain >= 0 ? '+' : ''}${dec.netGain.toFixed(4)}`;
+    el('ag-evoi').className = 'v ' + (dec.netGain > 0 ? 'warn' : 'dim');
+    el('ag-rec').textContent = `${DISP_ZH[dec.bestAct] || dec.bestAct}` + (dec.shouldRelook ? '（建议先执行 back 补看）' : '');
+  }
+
   const gap = dist(ringW, dot.p);
   el('p-ring').textContent = `${D.target_hole} · ${fmt(ringW)}`;
-  el('p-dot').textContent = `${dot.kind} · ${fmt(dot.p)}`;
+  el('p-dot').textContent = (mode === 'agent' && event === 'occluded' && !relook)
+    ? '待判区域（前视存在遮挡分歧）'
+    : `${dot.kind} · ${fmt(dot.p)}`;
   el('p-gap').textContent = `${gap.toFixed(1)} mm` + (gap < 1 ? '（重合）' : '（分离）');
-  el('p-gap').className = 'v ' + (gap < 1 ? 'ok' : (event === 'neighbor' ? 'bad' : 'warn'));
+  el('p-gap').className = 'v ' + (gap < 1 ? 'ok' : ((event === 'neighbor' || event === 'occluded') ? 'bad' : 'warn'));
   const gain = dist(
     [D.est_holes_cached[TGT_IDX][0], D.est_holes_cached[TGT_IDX][1], 0],
     [ev.est_holes_now[TGT_IDX][0], ev.est_holes_now[TGT_IDX][1], 0]);
-  el('p-gain').textContent = gain < 1
-    ? '0.0 mm — 补看没有收益（架子没动）'
-    : `${gain.toFixed(1)} mm — 补看能把环修正到当前目标孔`;
-  el('p-gain').className = 'v ' + (gain < 1 ? 'dim' : 'ok');
+  el('p-gain').textContent = event === 'occluded'
+    ? `EVOI NetGain = ${dec.netGain >= 0 ? '+' : ''}${dec.netGain.toFixed(4)}（解决遮挡处置分歧）`
+    : (gain < 1 ? '0.0 mm — 补看没有收益（架子没动）' : `${gain.toFixed(1)} mm — 补看能把环修正到当前目标孔`);
+  el('p-gain').className = 'v ' + ((gain < 1 && event !== 'occluded') ? 'dim' : 'ok');
   el('p-reg').textContent = `P95 ${ev.reg.p95_mm.toFixed(2)} mm · 旋转 ${ev.reg.rot_deg.toFixed(2)}° · `
     + `候选解 ${ev.reg.n_sol} 个 · ICP 残差 ${ev.reg.res_mm.toFixed(2)} mm`;
   el('p-src').textContent = relook
-    ? '当前态重新配准（补看后）'
+    ? (usingWristRelookImg ? '腕部 back 补看实图' : '当前态重新配准（补看后）')
     : `首次观察的配准估计（缓存，P95 ${D.cached_reg.p95_mm.toFixed(2)} mm）`;
 }
 
-document.querySelectorAll('button[data-ev]').forEach(b => b.addEventListener('click', () => {
-  event = b.dataset.ev;
-  document.querySelectorAll('button[data-ev]').forEach(x => x.classList.toggle('on', x === b));
+function resetEpisodeState(nextEvent = event) {
+  event = nextEvent;
+  relook = false;
+  budgetRemaining = AG_CFG.budget_per_episode ?? 1;
+  lastOperatorAction = null;
+  el('relk').classList.remove('relk');
+  el('relk').textContent = '补看一次';
+  el('op-feedback').textContent = '尚未提交处置';
+  document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('chosen'));
+  const dec = computeEVOI(D.events[event], false);
+  appendCausalLog('pre_reveal', {
+    decision: dec.shouldRelook ? 'relook' : 'skip',
+    approved_view: dec.chosenView,
+    r_now: Number(dec.rNow.toFixed(6)),
+    r_after_back: Number(dec.rAfter.toFixed(6)),
+    c_move_back: Number(dec.cMove.toFixed(6)),
+    net_gain_back: Number(dec.netGain.toFixed(6)),
+    divergent_actions: dec.divergentActions,
+    recommended_action: dec.bestAct,
+  });
+  render();
+}
+
+document.querySelectorAll('button[data-mode]').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('button[data-mode]').forEach(x => x.classList.toggle('on', x === b));
   render();
 }));
+
+document.querySelectorAll('button[data-ev]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('button[data-ev]').forEach(x => x.classList.toggle('on', x === b));
+  resetEpisodeState(b.dataset.ev);
+}));
+
 el('relk').addEventListener('click', () => {
-  relook = !relook;
+  if (!relook) {
+    if (budgetRemaining <= 0) return;
+    const preDec = computeEVOI(D.events[event], false);
+    appendCausalLog('pre_reveal', {
+      decision: 'relook',
+      approved_view: 'back',
+      r_now: Number(preDec.rNow.toFixed(6)),
+      r_after_back: Number(preDec.rAfter.toFixed(6)),
+      c_move_back: Number(preDec.cMove.toFixed(6)),
+      net_gain_back: Number(preDec.netGain.toFixed(6)),
+      divergent_actions: preDec.divergentActions,
+      recommended_action: preDec.bestAct,
+      trigger: 'operator_or_agent_click',
+    });
+    budgetRemaining -= 1;
+    relook = true;
+    const postDec = computeEVOI(D.events[event], true);
+    appendCausalLog('post_reveal', {
+      revealed_view: 'back',
+      recommended_action: postDec.bestAct,
+    });
+  } else {
+    relook = false;
+  }
   el('relk').classList.toggle('relk', relook);
   el('relk').textContent = relook ? '补看一次 ✓' : '补看一次';
   render();
 });
+
+document.querySelectorAll('.op-btn').forEach(b => b.addEventListener('click', () => {
+  lastOperatorAction = b.dataset.op;
+  document.querySelectorAll('.op-btn').forEach(x => x.classList.toggle('chosen', x === b));
+  el('op-feedback').textContent = `已提交：${b.textContent}`;
+  appendCausalLog('operator_action', { operator_action: lastOperatorAction, relooked: relook });
+}));
+
+el('btn-reset-ep').addEventListener('click', () => resetEpisodeState(event));
+el('btn-dl-log').addEventListener('click', () => {
+  const txt = causalLog.map(x => JSON.stringify(x)).join('\n') + '\n';
+  const blob = new Blob([txt], { type: 'application/x-ndjson' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'webar_causal_log.jsonl';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
 el('chk-unc').addEventListener('change', e => { showUnc = e.target.checked; render(); });
 
-render();
+resetEpisodeState('normal');
 
-// 自动化验证用
+// 自动化验证用（向后兼容旧接口 + 新增 Agent 探测接口）
 window.__webar = {
   probe() {
     const ev = D.events[event];
     const rp = proj(ringWorld(ev)), dp = proj(dotWorld(ev).p);
-    return { event, relook, showUnc,
+    const dec = computeEVOI(ev, relook);
+    return { event, mode, relook, budgetRemaining, showUnc,
              ringScreen: rp, dotScreen: dp,
              ringWorld: ringWorld(ev), dotWorld: dotWorld(ev).p,
              gapMM: dist(ringWorld(ev), dotWorld(ev).p),
-             reg: ev.reg, tube: ev.tube, actualHole: ev.actual_hole };
+             reg: ev.reg, tube: ev.tube, actualHole: ev.actual_hole,
+             agentDecision: dec };
   },
   setEvent(e) { document.querySelector(`button[data-ev="${e}"]`).click(); return this.probe(); },
+  setMode(m) { document.querySelector(`button[data-mode="${m}"]`).click(); return this.probe(); },
   setRelook(v) { if (relook !== v) el('relk').click(); return this.probe(); },
+  getAgentDecision() { return computeEVOI(D.events[event], relook); },
+  getCausalLog() { return causalLog.slice(); },
 };
 </script>
 </body>
