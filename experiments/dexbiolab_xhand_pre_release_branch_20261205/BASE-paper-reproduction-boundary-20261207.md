@@ -156,7 +156,9 @@ gsplat 的 CUDA 扩展在 sm_70 上**现场 JIT 编译成功**。
 - `dexbiolab_configs.py:698` 默认 `pytorch_training_precision: "bfloat16"`
 - **V100 是 sm_70，不支持原生 bf16** → 只能 fp32 → 权重 ~29 GB + Adam 状态 ~87 GB → 必须 FSDP 切 4 卡
 - 训练配置：`batch_size 32`、`single_arm_steps 30000`、`save_interval 10000`
-- V100 连不上 HF，14.47 GB 权重需经本机中转（实测 ~108 KB/s ≈ 37 h）
+- V100 连不上 HF，14.47 GB 权重需经本机中转
+  - **2026-12-08 更正**：本机→V100 有局域网直连 `192.168.8.137`，实测 **16.5 MB/s**（不是 108 KB/s）
+  - 14.47 GB 约 **15 分钟**，不再是 37 小时
 
 **估计：传权重 ~1.5 天 + 训练（fp32, 30k 步）~2–4 天 = 3.5–5.5 天**，且结果不可与论文比较。
 
