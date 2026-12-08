@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8"/>
+<title>对齐工具 · 一次性标定（不需要每次手动）</title>
+<style>
+  :root { --bg:#0d1117; --fg:#e6edf3; --dim:#8b949e; --accent:#58a6ff; --ok:#3fb950; --bad:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.5 ui-monospace,Menlo,monospace; background:var(--bg); color:var(--fg); padding:16px; }
+  h1 { font-size:15px; margin:0 0 4px; }
+  .sub { color:var(--dim); font-size:12px; margin-bottom:14px; }
+  .wrap { display:flex; gap:18px; flex-wrap:wrap; }
+  #stage { position:relative; width:640px; height:480px; flex:0 0 auto; border:1px solid #30363d; }
+  #bg, #ov { position:absolute; inset:0; width:640px; height:480px; }
+  #ov { pointer-events:none; }
+  #side { flex:1; min-width:300px; }
+  fieldset { border:1px solid #30363d; border-radius:8px; padding:10px 12px; margin:0 0 12px; }
+  legend { color:var(--accent); padding:0 6px; font-size:12px; }
+  label { display:flex; align-items:center; gap:8px; margin:6px 0; }
+  label span.n { color:var(--dim); width:74px; flex:0 0 74px; }
+  input[type=range] { flex:1; }
+  output { width:70px; text-align:right; color:var(--fg); }
+  button { background:#21262d; color:var(--fg); border:1px solid #30363d; padding:5px 12px; border-radius:6px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--accent); }
+  pre { background:#161b22; border:1px solid #30363d; border-radius:6px; padding:10px; overflow:auto; font-size:12px; max-height:220px; }
+  .ok{color:var(--ok)} .bad{color:var(--bad)} .dim{color:var(--dim)}
+</style>
+</head>
+<body>
+<h1>对齐工具：一次性测出偏移，之后固定使用</h1>
+<div class="sub">
+  先关掉「几何默认值」，用滑杆手动把 20 个孔标记对齐到背景图的孔上 →
+  读出偏移量 → 写入标定文件。<b>这是标定步骤，不是每次都要做的事。</b>
+</div>
+
+<div class="wrap">
+  <div id="stage">
+    <img id="bg" src="./bg_normal.png" alt=""/>
+    <canvas id="ov"></canvas>
+  </div>
+
+  <div id="side">
+    <fieldset>
+      <legend>偏移（世界系，mm）</legend>
+      <label><span class="n">dx</span><input id="dx" type="range" min="-80" max="80" step="0.5" value="0"><output id="odx">0.0</output></label>
+      <label><span class="n">dy</span><input id="dy" type="range" min="-80" max="80" step="0.5" value="0"><output id="ody">0.0</output></label>
+      <label><span class="n">dz</span><input id="dz" type="range" min="-60" max="60" step="0.5" value="0"><output id="odz">0.0</output></label>
+      <label style="margin-top:10px">
+        <input id="usegeom" type="checkbox" checked>
+        <span>使用几何默认值（孔口 z = 60 mm，来自 MJCF 立柱顶面）</span>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>当前参数</legend>
+      <pre id="out">—</pre>
+      <button id="reset">归零</button>
+      <button id="copy">复制为 JSON</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>如何「不每次手动」</legend>
+      <div style="font-size:12px;color:var(--dim);line-height:1.7">
+        1. 这里手动对齐 → 得到 (dx, dy, dz)<br>
+        2. 把这三个数写进 <code>scene-data.json</code> 的 <code>alignment</code> 字段<br>
+        3. 之后 <code>double-marker.html</code> 自动读取，**不再需要手动**<br>
+        4. 若偏移接近 0，说明几何正确、无需标定
+      </div>
+    </fieldset>
+  </div>
+</div>
+
+<script type="module">
+const DATA = await fetch('./scene-data.json').then(r => r.json());
+const { holes, camera: cam } = DATA;
+const HOLE_MOUTH_Z = 0.060;              // MJCF：立柱顶面 60.0 mm
+const GEO_OFFSET = [0, 0, 0];            // 已由几何决定的偏移（当前为 0）
+
+const ov = document.getElementById('ov');
+ov.width = cam.width; ov.height = cam.height;
+const ctx = ov.getContext('2d');
+const K = cam.intrinsics;
+function project(P) {
+  const d = [P[0]-cam.pos[0], P[1]-cam.pos[1], P[2]-cam.pos[2]];
+  const q = [0,1,2].map(i => cam.xmat[0][i]*d[0] + cam.xmat[1][i]*d[1] + cam.xmat[2][i]*d[2]);
+  if (q[2] >= -1e-9) return { behind: true };
+  return { x: K.cx + K.fx*q[0]/(-q[2]), y: K.cy - K.fy*q[1]/(-q[2]), behind: false };
+}
+
+const el = id => document.getElementById(id);
+function currentOffset() {
+  if (el('usegeom').checked) return GEO_OFFSET.slice();
+  return [ +el('dx').value/1000, +el('dy').value/1000, +el('dz').value/1000 ];
+}
+
+function draw() {
+  const off = currentOffset();
+  ctx.clearRect(0, 0, cam.width, cam.height);
+  ctx.font = '9px monospace';
+  let visible = 0;
+  for (const h of holes) {
+    const P = [h.xyz[0]+off[0], h.xyz[1]+off[1], HOLE_MOUTH_Z+off[2]];
+    const p = project(P);
+    if (p.behind) continue;
+    visible++;
+    ctx.strokeStyle = '#00e5ff';
+    ctx.beginPath(); ctx.moveTo(p.x-5,p.y); ctx.lineTo(p.x+5,p.y);
+    ctx.moveTo(p.x,p.y-5); ctx.lineTo(p.x,p.y+5); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,229,255,.35)';
+    ctx.beginPath(); ctx.arc(p.x,p.y,9,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillText(`${h.row+1},${h.col+1}`, p.x+6, p.y-4);
+  }
+  const used = el('usegeom').checked;
+  el('out').textContent =
+`模式        ${used ? '几何默认值（无需手动）' : '手动微调'}
+偏移 dx,dy,dz  ${(off[0]*1000).toFixed(1)}, ${(off[1]*1000).toFixed(1)}, ${(off[2]*1000).toFixed(1)} mm
+孔口 z       ${(HOLE_MOUTH_Z*1000).toFixed(1)} mm（MJCF 立柱顶面）
+可见孔        ${visible} / ${holes.length}
+
+若手动对齐后偏移量 |dx|,|dy| > 10 mm 或 |dz| > 15 mm，
+说明相机外参或孔口高度与背景图不同源，需回查而非硬调。`;
+  el('odx').textContent = (off[0]*1000).toFixed(1);
+  el('ody').textContent = (off[1]*1000).toFixed(1);
+  el('odz').textContent = (off[2]*1000).toFixed(1);
+}
+
+['dx','dy','dz','usegeom'].forEach(id => el(id).addEventListener('input', draw));
+el('reset').addEventListener('click', () => { ['dx','dy','dz'].forEach(i => el(i).value = 0); draw(); });
+el('copy').addEventListener('click', async () => {
+  const off = currentOffset();
+  const json = JSON.stringify({ hole_mouth_z_m: HOLE_MOUTH_Z,
+                                alignment: { dx_m: off[0], dy_m: off[1], dz_m: off[2] } }, null, 2);
+  try { await navigator.clipboard.writeText(json); el('out').textContent += '\n\n已复制到剪贴板'; }
+  catch { el('out').textContent += '\n\n复制失败，请手动选中等下文：\n' + json; }
+});
+draw();
+window.__align = { probe: () => ({ offset: currentOffset(), useGeom: el('usegeom').checked,
+                                   holes: holes.length }) };
+</script>
+</body>
+</html>
