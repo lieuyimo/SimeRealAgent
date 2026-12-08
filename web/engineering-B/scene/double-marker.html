@@ -1,366 +1,235 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh">
 <head>
-<meta charset="utf-8"/>
-<title>WebAR 双标记 · 逻辑目标与错放恢复</title>
+<meta charset="utf-8">
+<title>WebAR 双标记：缓存目标与实际落点</title>
 <style>
-  :root { --bg:#0d1117; --fg:#e6edf3; --dim:#8b949e; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --accent:#58a6ff; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--bg); color:var(--fg); }
-  header { padding:10px 14px; border-bottom:1px solid #21262d; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
-  h1 { font-size:15px; margin:0; font-weight:600; }
-  .tag { font-size:11px; color:var(--dim); border:1px solid #30363d; padding:1px 6px; border-radius:10px; }
-  #stage { position:relative; width:640px; height:480px; margin:14px auto 0; }
-  #bg, #gl { position:absolute; left:0; top:0; width:640px; height:480px; }
-  #gl { pointer-events:none; }
-  #hit { position:absolute; left:0; top:0; width:640px; height:480px; cursor:crosshair; }
-  .ctrls { display:flex; gap:8px; justify-content:center; margin:12px auto; flex-wrap:wrap; }
-  button { background:#21262d; color:var(--fg); border:1px solid #30363d; padding:6px 14px; border-radius:6px; cursor:pointer; font:inherit; }
-  button:hover { border-color:var(--accent); }
-  button.on { background:#1f6feb; border-color:#1f6feb; }
-  #status { width:640px; margin:0 auto 10px; padding:12px 14px; border-radius:8px;
-  border:1px solid #21262d; border-left-width:5px; background:#0f1419; }
-#status .t { font-size:17px; font-weight:600; margin-bottom:4px; }
-#status .d { font-size:13px; color:#8b949e; line-height:1.5; }
-#status.ok   { border-left-color:#3fb950; } #status.ok   .t { color:#3fb950; }
-#status.warn { border-left-color:#d29922; } #status.warn .t { color:#d29922; }
-#status.bad  { border-left-color:#f85149; } #status.bad  .t { color:#f85149; }
-#status.idle { border-left-color:#30363d; } #status.idle .t { color:#8b949e; }
-#panel { width:640px; margin:0 auto 24px; padding:12px; border:1px solid #21262d; border-radius:8px; }
-  .row { display:flex; gap:10px; padding:3px 0; }
-  .k { color:var(--dim); width:130px; flex:0 0 130px; }
-  .v { flex:1; }
-  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)} .dim{color:var(--dim)} .acc{color:var(--accent)}
-  #legend { width:640px; margin:8px auto; font-size:12px; color:var(--dim); }
-  #legend span { margin-right:16px; }
-  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+  :root { --bg:#0b0f14; --fg:#e6edf3; --dim:#8b949e; --line:#21262d; --accent:#58a6ff; --ok:#3fb950; --warn:#d29922; --bad:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg);
+         font:13px/1.5 -apple-system,"Segoe UI","Noto Sans CJK SC",sans-serif; }
+  header { width:640px; max-width:100%; margin:0 auto 12px; }
+  h1 { font-size:16px; margin:0 0 6px; }
+  .tag { display:inline-block; padding:1px 8px; border:1px solid var(--line); border-radius:10px;
+         color:var(--dim); font-size:11px; margin-right:6px; }
+  #status { width:640px; max-width:100%; margin:0 auto 10px; padding:12px 14px; border-radius:8px;
+            border:1px solid var(--line); border-left-width:5px; background:#0f1419; }
+  #status .t { font-size:17px; font-weight:600; margin-bottom:4px; }
+  #status .d { font-size:13px; color:var(--dim); }
+  #status.ok   { border-left-color:var(--ok);   } #status.ok   .t { color:var(--ok); }
+  #status.warn { border-left-color:var(--warn); } #status.warn .t { color:var(--warn); }
+  #status.bad  { border-left-color:var(--bad);  } #status.bad  .t { color:var(--bad); }
+  /* 不要固定 height：窗口变窄时图像会被非等比压扁、圈必然错位 */
+  #stage { position:relative; width:640px; max-width:100%; aspect-ratio:640/480; margin:0 auto; }
+  #stage > img, #stage > canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .ctrls { width:640px; max-width:100%; margin:10px auto; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  button { background:#161b22; color:var(--fg); border:1px solid var(--line); border-radius:6px;
+           padding:6px 10px; font:inherit; cursor:pointer; }
+  button.on { border-color:var(--accent); color:var(--accent); }
+  button.relk { border-color:var(--ok); color:var(--ok); }
+  #panel { width:640px; max-width:100%; margin:0 auto 24px; padding:12px; border:1px solid var(--line); border-radius:8px; }
+  .row { display:flex; gap:10px; padding:3px 0; border-bottom:1px dashed #1a1f26; }
+  .row:last-child { border-bottom:0; }
+  .k { flex:0 0 152px; color:var(--dim); }
+  .v { flex:1; font-family:ui-monospace,Menlo,monospace; }
+  .v.ok { color:var(--ok); } .v.warn { color:var(--warn); } .v.bad { color:var(--bad); } .v.dim { color:var(--dim); }
+  .mk { display:inline-block; width:11px; height:11px; border-radius:50%; vertical-align:-1px; margin-right:6px; }
+  .mk.ring { border:2px solid var(--accent); }
+  .mk.dot  { background:#ff9f43; }
+  label { cursor:pointer; }
+  .note { width:640px; max-width:100%; margin:0 auto 16px; color:var(--dim); font-size:12px; }
 </style>
-<script type="importmap">
-{ "imports": { "three": "../arjs/vendor/three.module.min.js" } }
-</script>
 </head>
 <body>
 <header>
-  <h1>WebAR 双标记：逻辑目标与错放恢复</h1>
-  <span class="tag">ABPP-XHand-Tube-Insert · 前视 D435 · 孔心来自 RGB-D 配准</span>
+  <h1>WebAR 双标记：缓存目标 vs 实际落点</h1>
+  <span class="tag">ABPP-XHand-Tube-Insert</span>
+  <span class="tag">前视 D435 · 孔心来自 RGB-D 配准</span>
+  <span class="tag">背景与叠加层同源渲染</span>
 </header>
 
-<div id="status" class="idle">
-  <div class="t" id="st-title">未选孔</div>
-  <div class="d" id="st-detail">先点一个孔作为逻辑目标。</div>
-</div>
+<div id="status" class="ok"><div class="t" id="st-t">—</div><div class="d" id="st-d">—</div></div>
 
 <div id="stage">
-  <img id="bg" src="./bg_normal.png" alt=""/>
-  <canvas id="gl"></canvas>
-  <canvas id="hit"></canvas>
-</div>
-
-<div id="legend">
-  <span><i class="dot" style="border:2px solid var(--accent);background:transparent"></i>空心环 = 逻辑目标孔（跟架更新）</span>
-  <span><i class="dot" style="background:#ff9f43"></i>实心点 = 实际落点</span>
+  <img id="bg" alt=""/>
+  <canvas id="ov" width="640" height="480"></canvas>
 </div>
 
 <div class="ctrls">
-  <button data-ev="normal" class="on">正常放置</button>
-  <button data-ev="moved">用户确认后移架</button>
-  <button data-ev="moved_after">放置后再移架</button>
+  <button data-ev="normal" class="on">正常</button>
   <button data-ev="neighbor">误入邻孔</button>
-  <button id="toggle-est">切换 估计/真值</button>
-  <button id="reset">清除重选</button>
+  <button data-ev="moved">放置前移架</button>
+  <button data-ev="moved_after">放置后移架</button>
+  <button id="relk">补看一次</button>
+  <label><input type="checkbox" id="chk-unc" style="vertical-align:-2px"> 显示 ±P95</label>
 </div>
 
 <div id="panel">
-  <div class="row"><span class="k">逻辑目标（用户所指）</span><span class="v acc" id="p-target">—</span></div>
-  <div class="row"><span class="k">当前孔心（架姿更新）</span><span class="v" id="p-hole">—</span></div>
-  <div class="row"><span class="k">实际落点</span><span class="v" id="p-actual">—</span></div>
-  <div class="row"><span class="k">应看到</span><span class="v dim" id="p-expect">—</span></div>
-  <div class="row"><span class="k">判读</span><span class="v" id="p-verdict">—</span></div>
-  <div class="row"><span class="k">孔心来源</span><span class="v" id="p-est">—</span></div>
-  <div class="row"><span class="k">图例</span><span class="v dim">
-    <span style="color:#58a6ff">○ 蓝环</span>=目标孔位 ·
-    <span style="color:#ff9f43">● 橙点</span>=实际落点 ·
-    <label style="cursor:pointer"><input type="checkbox" id="chk-unc" style="vertical-align:-2px"> 虚线圆</label>=±P95（放大 3× 才画得出）
-  </span></div>
-  <div class="row"><span class="k">事件日志</span><span class="v dim" id="p-log">—</span></div>
+  <div class="row"><span class="k"><i class="mk ring"></i>环 = 目标孔位</span><span class="v" id="p-ring">—</span></div>
+  <div class="row"><span class="k"><i class="mk dot"></i>点 = 实际</span><span class="v" id="p-dot">—</span></div>
+  <div class="row"><span class="k">环点间距</span><span class="v" id="p-gap">—</span></div>
+  <div class="row"><span class="k">补看收益</span><span class="v" id="p-gain">—</span></div>
+  <div class="row"><span class="k">配准（当前态）</span><span class="v dim" id="p-reg">—</span></div>
+  <div class="row"><span class="k">环的来源</span><span class="v dim" id="p-src">—</span></div>
+</div>
+
+<div class="note">
+  四个事件的背景图都是<b>真实渲染</b>（架子/试管真的被移动），不是同一张图换叠加层。<br>
+  环 = Agent 首次观察后缓存的目标孔位，移架后<b>不更新</b>；点 = 试管实际位置（仿真真值）。
+  「补看一次」把环换成当前态重新配准的结果——这就是补看的收益。
 </div>
 
 <script type="module">
-import * as THREE from 'three';
+const D = await fetch('./scene-data.json').then(r => r.json());
+const { camera: cam, hole_gap: GAP, rack_rows: ROWS, rack_cols: COLS } = D;
+const { fx, fy, cx, cy } = cam.intrinsics;
+const pos = cam.pos, xmat = cam.xmat;
+const MOUTH_Z = D.hole_mouth_z_m;
+const TGT_IDX = (() => { const m = D.target_hole.match(/R(\d+)C(\d+)/); return (m[1]-1)*COLS + (m[2]-1); })();
+const NB_IDX  = (() => { const m = D.neighbor_hole.match(/R(\d+)C(\d+)/); return (m[1]-1)*COLS + (m[2]-1); })();
 
-const DATA = await fetch('./scene-data.json').then(r => r.json());
-const { holes, camera: cam } = DATA;
-const RACK_DY = 0.045;      // 移架位移（文档示例 45 mm，沿 y）
 let event = 'normal';
-window.__useEst = true;           // 用 RGB-D 配准的估计孔心（而非真值）
-const useEst = () => window.__useEst;
-const EST = DATA.estimated || null;
-let targetId = null;         // 逻辑目标：'slot_2/3,1' 形式
-let log = [];
+let relook = false;          // 补看一次
+let showUnc = false;
+window.__state = () => ({ event, relook, showUnc });
 
-/* ---------- three.js 场景 ---------- */
-const canvas = document.getElementById('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-renderer.setSize(cam.width, cam.height, false);
-
-const scene = new THREE.Scene();
-const camObj = new THREE.PerspectiveCamera(cam.fovy, cam.width / cam.height, 0.01, 100);
-
-// 用 MuJoCo 相机的 pos + xmat 设置位姿：xmat 三列 = (right, up, backward)
-// calibration.yaml 的 xmat 是行主序；MuJoCo 语义为「列 = (right, up, backward)」，
-// 故取列（等价于转置后再按列读）
-const col = i => new THREE.Vector3(cam.xmat[0][i], cam.xmat[1][i], cam.xmat[2][i]);
-const basis = new THREE.Matrix4().makeBasis(col(0), col(1), col(2));
-camObj.quaternion.setFromRotationMatrix(basis);
-camObj.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
-camObj.updateMatrixWorld(true);
-
-/* ---------- 标记：2D canvas 绘制（与 MuJoCo 投影严格一致） ---------- */
-
-/* ---------- 架位姿偏移（移架事件） ---------- */
-function rackOffset(rack) {
-  const shifted = (event === 'moved' || event === 'moved_after');
-  return (shifted && rack === 'slot_2') ? RACK_DY : 0;
+function proj(P) {
+  const d = [P[0]-pos[0], P[1]-pos[1], P[2]-pos[2]];
+  const v = [0,1,2].map(i => xmat[0][i]*d[0] + xmat[1][i]*d[1] + xmat[2][i]*d[2]);
+  if (v[2] >= -1e-9) return { behind: true };
+  return { x: cx + fx*v[0]/(-v[2]), y: cy - fy*v[1]/(-v[2]), behind: false };
 }
-const HOLE_MOUTH_Z = 0.060;   // 孔口高度（世界 z）；孔心 z=0.006 是管根落点，视觉上在架底
-// 估计孔心（slot_2 的 10 个，顺序 r0c0..r4c1）
-function estXZ(h) {
-  if (!useEst() || !EST || h.rack !== EST.rack) return null;
-  const k = h.row * DATA.rack_cols + h.col;
-  return EST.holes[k] || null;
-}
-function holeWorld(h) {
-  const e = estXZ(h);
-  const base = e ? [e[0], e[1], e[2]] : [h.xyz[0], h.xyz[1], h.xyz[2]];
-  return [base[0], base[1] + rackOffset(h.rack), HOLE_MOUTH_Z];
-}
-function keyOf(h) { return `${h.rack}/${h.id}`; }
-function findHole(key) { return holes.find(h => keyOf(h) === key); }
+const fmt = p => `[${p.map(v => (v*1000).toFixed(1)).join(', ')}] mm`;
+const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]) * 1000;
 
-/* ---------- 投影：与 MuJoCo 相机公式一致（背景图由该相机渲染） ---------- */
-// 用 D435 落地内参（fx,fy,cx,cy）投影，主点不在图像中心
-const K = cam.intrinsics;
-function project(P) {
-  const d = [P[0] - cam.pos[0], P[1] - cam.pos[1], P[2] - cam.pos[2]];
-  // cam.xmat 行主序；q = xmat^T · d
-  const q = [0,1,2].map(i => cam.xmat[0][i]*d[0] + cam.xmat[1][i]*d[1] + cam.xmat[2][i]*d[2]);
-  if (q[2] >= -1e-9) return { x: 0, y: 0, behind: true };
-  return { x: K.cx + K.fx * q[0] / (-q[2]), y: K.cy - K.fy * q[1] / (-q[2]), behind: false };
-}
+const STATUS = {
+  normal: { cls:'ok', t:'正常',
+    d:`管子在目标孔 ${D.target_hole} 里，缓存目标与实际一致。无需处置。` },
+  neighbor: { cls:'bad', t:'放进了相邻孔',
+    d:`缓存目标是 ${D.target_hole}，管子实际在 ${D.neighbor_hole}（差一个孔距 ${(GAP*1000).toFixed(0)} mm）。补看也挽回不了——已经放错了。` },
+  moved: { cls:'warn', t:'架子移动了，缓存目标过期',
+    d:`架子整体偏移 ${(D.rack_delta_xy_m[0]*1000).toFixed(0)} mm，管子还没插。缓存目标还在老位置——不补看就会把管子放到空处。点「补看一次」后环与当前目标孔重合。` },
+  moved_after: { cls:'warn', t:'管子放对了，但缓存位置过期',
+    d:`架子偏移 ${(D.rack_delta_xy_m[0]*1000).toFixed(0)} mm，管子跟着架子走，仍在 ${D.target_hole} 里。但缓存的世界坐标是老位置——不补看就会把管子位置报错。` },
+};
 
-/* ---------- 实际落点 ---------- */
-function actualHole(t) {
-  if (!t) return null;
-  if (event === 'neighbor') {
-    // 落到相邻孔（行 +1，越界则行 -1）
-    const r2 = t.row + 1 < DATA.rack_rows ? t.row + 1 : t.row - 1;
-    return holes.find(h => h.rack === t.rack && h.row === r2 && h.col === t.col) || t;
-  }
-  return t;
-}
-// 实际落点的世界坐标：moved_after 事件下管子在架移动前就已放下，故不跟架
-function actualWorldOf(t) {
-  const a = actualHole(t);
-  if (event === 'moved_after' && keyOf(a) === keyOf(t)) return [t.xyz[0], t.xyz[1], HOLE_MOUTH_Z];
-  return holeWorld(a);
-}
-
-/* ---------- 渲染 ---------- */
-function render() {
-  const t = targetId ? findHole(targetId) : null;
-  hitCtx.clearRect(0, 0, cam.width, cam.height);
-  if (t) {
-    const rp = project(holeWorld(t));
-    const dp = project(actualWorldOf(t));
-    if (!rp.behind) {
-      // ① 不确定范围：真实 P95 只有 ≈5.9 px，画不出来；仅在显式放大时绘制
-      if (window.__showUnc && estXZ(t)) {
-        const pxPerM = 607.08 / 1.046;              // ≈580 px/m，1 px ≈ 1.72 mm
-        const K = 3;                                // 放大倍数（明确标注）
-        const rUnc = (EST.p95_mm / 1000) * pxPerM * K;
-        hitCtx.setLineDash([4, 4]);
-        hitCtx.strokeStyle = 'rgba(88,166,255,0.85)'; hitCtx.lineWidth = 1.5;
-        hitCtx.beginPath(); hitCtx.arc(rp.x, rp.y, rUnc, 0, Math.PI*2); hitCtx.stroke();
-        hitCtx.setLineDash([]);
-        hitCtx.font = 'bold 12px ui-monospace,monospace';
-        hitCtx.lineWidth = 3; hitCtx.strokeStyle = 'rgba(8,20,35,0.85)';
-        hitCtx.strokeText(`±${EST.p95_mm}mm ×${K}`, rp.x + rUnc + 3, rp.y + 4);
-        hitCtx.fillStyle = '#8ecbff';
-        hitCtx.fillText(`±${EST.p95_mm}mm ×${K}`, rp.x + rUnc + 3, rp.y + 4);
-      }
-      // ② 目标环：指示器（不是测量），r=9.5 → 直径 19 px < 孔间距 22 px
-      hitCtx.strokeStyle = '#58a6ff'; hitCtx.lineWidth = 2.5;
-      hitCtx.beginPath(); hitCtx.arc(rp.x, rp.y, 9.5, 0, Math.PI*2); hitCtx.stroke();
-    }
-    if (!dp.behind) {
-      // ③ 实际落点
-      hitCtx.fillStyle = '#ff9f43';
-      hitCtx.beginPath(); hitCtx.arc(dp.x, dp.y, 3.5, 0, Math.PI*2); hitCtx.fill();
-    }
-  }
-  const S = statusFor(t);
-  const sd = document.getElementById('status');
-  sd.className = S.cls;
-  document.getElementById('st-title').textContent = S.title;
-  document.getElementById('st-detail').textContent = S.detail;
-  updatePanel(t);
-  drawDebug();
-}
-
-/* ---------- 状态说明（界面自解释：发生了什么 / 对不对 / 该干什么） ---------- */
-function statusFor(t) {
-  if (!t) return { cls:'idle', title:'未选孔', detail:'先点一个孔作为逻辑目标。' };
-  const act = actualHole(t);
-  const name = h => `${h.row + 1},${h.col + 1}`;
-  if (event === 'neighbor') {
-    return { cls:'bad', title:'放进了相邻孔',
-      detail:`逻辑目标是 ${name(t)}，管子实际落在 ${name(act)}。相差一个孔距（36 mm）——橙点跑到了环外面。` };
-  }
-  if (event === 'moved_after') {
-    return { cls:'bad', title:'架子移动后，管子没跟上',
-      detail:`架子整体偏移，环（目标 ${name(t)}）跟着移到新的物理位置，但管子和橙点留在老位置。环与点分离 = 需要处置。` };
-  }
-  if (event === 'moved') {
-    return { cls:'warn', title:'架子移动了（目标已跟随）',
-      detail:`架子整体偏移，逻辑孔号仍是 ${name(t)}（不变），但它的物理位置跟着变了。管子还没放，按环的新位置放即可——此时环与点重合，看不出异常。` };
-  }
-  return { cls:'ok', title:'正常',
-    detail:`管子已放到目标孔 ${name(t)}，环与点重合。无需处置。` };
-}
-
-/* ---------- 面板 ---------- */
+const ov = document.getElementById('ov');
+const ctx = ov.getContext('2d');
 const el = id => document.getElementById(id);
-function fmt(xyz) { return `[${xyz.map(v => (v * 1000).toFixed(1)).join(', ')}] mm`; }
-function updatePanel(t) {
-  if (!t) return;
-  const act = actualHole(t);
-  const hw = holeWorld(t);
-  const aw = actualWorldOf(t);
 
-  el('p-target').textContent = `${t.rack} · R${t.row + 1}C${t.col + 1}（逻辑孔号不变）`;
-  el('p-hole').textContent = fmt(hw);
-  el('p-actual').textContent = fmt(aw) + (keyOf(act) !== keyOf(t) ? `  ← ${act.rack} R${act.row + 1}C${act.col + 1}` : '');
-
-  const same = keyOf(act) === keyOf(t);
-  const drift = Math.hypot(hw[0] - aw[0], hw[1] - aw[1]) * 1000;
-  const splitByMove = event === 'moved_after' && drift > 1;
-
-  el('p-expect').textContent = same
-    ? '目标环与实际落点重合 → 允许继续或完成'
-    : `空心环保留正确孔，实心点标出错入孔 → 指出实际孔并给出纠正目的地`;
-
-  const v = el('p-verdict');
-  if (same && splitByMove) {
-    v.textContent = `环已随架移到新孔心（${drift.toFixed(1)} mm），但管子仍在原处 → 需重新对准或告知搬运`;
-    v.className = 'v warn';
-  } else if (same) {
-    v.textContent = event === 'moved'
-      ? `完成（目标环随架更新到新孔心，逻辑孔号 R${t.row + 1}C${t.col + 1} 保留）`
-      : '完成';
-    v.className = 'v ok';
-  } else {
-    v.textContent = `错放：实际 R${act.row + 1}C${act.col + 1}，应回到 R${t.row + 1}C${t.col + 1}（径向偏差 ${drift.toFixed(1)} mm）`;
-    v.className = 'v bad';
-  }
-  el('p-log').textContent = log.slice(-3).join(' · ') || '—';
-  const eg = el('p-est');
-  if (eg) {
-    eg.textContent = EST
-      ? (useEst()
-          ? `RGB-D 配准（σ=${EST.depth_sigma_mm}mm）P95 ${EST.p95_mm} mm · 旋转 ${EST.rot_err_deg}° · 仅用观测`
-          : `真值（对照）— 估计值 P95 ${EST.p95_mm} mm`)
-      : '无估计数据';
-  }
+function label(txt, x, y, color, size = 12) {
+  ctx.font = `bold ${size}px ui-monospace,Menlo,monospace`;
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,20,35,0.9)';
+  ctx.strokeText(txt, x, y);
+  ctx.fillStyle = color; ctx.fillText(txt, x, y);
 }
 
-/* ---------- debug 叠层：所有孔投影 ---------- */
-const hit = document.getElementById('hit');
-hit.width = cam.width; hit.height = cam.height;   // 默认 300x150，必须显式设置
-const hitCtx = hit.getContext('2d');
-function drawDebug() {
-  if (!location.search.includes('debug')) return;
-  hitCtx.clearRect(0, 0, cam.width, cam.height);
-  hitCtx.font = '9px monospace';
-  for (const h of holes) {
-    const p = project(holeWorld(h));
-    if (p.behind) continue;
-    hitCtx.strokeStyle = '#00e5ff';
-    hitCtx.beginPath();
-    hitCtx.moveTo(p.x - 4, p.y); hitCtx.lineTo(p.x + 4, p.y);
-    hitCtx.moveTo(p.x, p.y - 4); hitCtx.lineTo(p.x, p.y + 4);
-    hitCtx.stroke();
-    hitCtx.fillStyle = '#00e5ff';
-    hitCtx.fillText(`${h.row + 1},${h.col + 1}`, p.x + 5, p.y - 3);
+function ringWorld(ev) {
+  const src = relook ? ev.est_holes_now : D.est_holes_cached;
+  const p = src[TGT_IDX];
+  return [p[0], p[1], MOUTH_Z];
+}
+function dotWorld(ev) {
+  if (ev.tube === 'hover') {              // 管子还没插：比的是「当前目标孔」
+    const p = ev.est_holes_now[TGT_IDX];
+    return { p: [p[0], p[1], MOUTH_Z], kind: '当前目标孔（配准估计）' };
   }
+  // 画在孔口高度（与环同一平面），否则同一个孔也会因 z 不同而在屏幕上差几十 px
+  const r = ev.tube_root_w;
+  return { p: [r[0], r[1], MOUTH_Z], kind: ev.actual_hole ? `试管实际（${ev.actual_hole}）` : '试管实际' };
 }
 
-/* ---------- 点孔交互（屏幕最近孔） ---------- */
-hit.addEventListener('click', (ev) => {
-  const rect = hit.getBoundingClientRect();
-  const mx = (ev.clientX - rect.left) * (cam.width / rect.width);
-  const my = (ev.clientY - rect.top) * (cam.height / rect.height);
+function render() {
+  const ev = D.events[event];
+  el('bg').src = './' + ev.bg;
+  ctx.clearRect(0, 0, ov.width, ov.height);
 
-  let best = null, bestD = 26;   // 26px 命中阈值
-  for (const h of holes) {
-    const p = project(holeWorld(h));
-    if (p.behind) continue;
-    const d = Math.hypot(p.x - mx, p.y - my);
-    if (d < bestD) { bestD = d; best = h; }
-  }
-  if (best) {
-    targetId = keyOf(best);
-    log.push(`点选 ${best.rack} R${best.row + 1}C${best.col + 1}`);
-    render();
-  } else {
-    log.push('点击未命中孔（阈值 26 px）');
-    updatePanel(targetId ? findHole(targetId) : null);
-  }
-});
+  const ringW = ringWorld(ev);
+  const dot = dotWorld(ev);
+  const rp = proj(ringW), dp = proj(dot.p);
 
-/* ---------- 事件切换 ---------- */
-document.querySelectorAll('.ctrls button[data-ev]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.ctrls button[data-ev]').forEach(b => b.classList.remove('on'));
-    btn.classList.add('on');
-    event = btn.dataset.ev;
-    log.push(`事件→${event}`);
-    render();
-  });
-});
-window.__showUnc = false;
-document.getElementById('chk-unc').addEventListener('change', e => {
-  window.__showUnc = e.target.checked; render();
-});
-document.getElementById('toggle-est').addEventListener('click', () => {
-  window.__useEst = !window.__useEst;
-  log.push(useEst() ? '孔心→RGB-D估计' : '孔心→真值');
-  document.getElementById('p-est') && (document.getElementById('p-est').textContent = '');
+  // 试管竖线：把点（管根）连到管盖，避免「点看着不在管子上」
+  if (ev.tube !== 'hover') {
+    const cp = proj(ev.tube_cap_w);
+    if (!cp.behind && !dp.behind) {
+      ctx.strokeStyle = 'rgba(255,159,67,0.55)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(dp.x, dp.y); ctx.lineTo(cp.x, cp.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,159,67,0.9)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cp.x, cp.y, 3, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+
+  if (!rp.behind) {
+    if (showUnc) {
+      const pxPerM = fx / 1.046, K = 3;
+      const r = (ev.reg.p95_mm / 1000) * pxPerM * K;
+      ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(88,166,255,0.85)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(rp.x, rp.y, r, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+      label(`±${ev.reg.p95_mm.toFixed(1)}mm ×${K}`, rp.x + r + 3, rp.y + 4, '#8ecbff', 11);
+    }
+    ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(rp.x, rp.y, 9.5, 0, Math.PI*2); ctx.stroke();
+    label(`目标 ${D.target_hole}${relook ? '（补看后）' : '（缓存）'}`, rp.x + 14, rp.y - 6, '#8ecbff');
+  }
+  if (!dp.behind) {
+    ctx.fillStyle = '#ff9f43';
+    ctx.beginPath(); ctx.arc(dp.x, dp.y, 3.5, 0, Math.PI*2); ctx.fill();
+    label(dot.kind, dp.x + 9, dp.y + 13, '#ffbe76', 11);
+  }
+
+  const S = STATUS[event];
+  el('status').className = S.cls;
+  el('st-t').textContent = S.t;
+  el('st-d').textContent = S.d;
+
+  const gap = dist(ringW, dot.p);
+  el('p-ring').textContent = `${D.target_hole} · ${fmt(ringW)}`;
+  el('p-dot').textContent = `${dot.kind} · ${fmt(dot.p)}`;
+  el('p-gap').textContent = `${gap.toFixed(1)} mm` + (gap < 1 ? '（重合）' : '（分离）');
+  el('p-gap').className = 'v ' + (gap < 1 ? 'ok' : (event === 'neighbor' ? 'bad' : 'warn'));
+  const gain = dist(
+    [D.est_holes_cached[TGT_IDX][0], D.est_holes_cached[TGT_IDX][1], 0],
+    [ev.est_holes_now[TGT_IDX][0], ev.est_holes_now[TGT_IDX][1], 0]);
+  el('p-gain').textContent = gain < 1
+    ? '0.0 mm — 补看没有收益（架子没动）'
+    : `${gain.toFixed(1)} mm — 补看能把环修正到当前目标孔`;
+  el('p-gain').className = 'v ' + (gain < 1 ? 'dim' : 'ok');
+  el('p-reg').textContent = `P95 ${ev.reg.p95_mm.toFixed(2)} mm · 旋转 ${ev.reg.rot_deg.toFixed(2)}° · `
+    + `候选解 ${ev.reg.n_sol} 个 · ICP 残差 ${ev.reg.res_mm.toFixed(2)} mm`;
+  el('p-src').textContent = relook
+    ? '当前态重新配准（补看后）'
+    : `首次观察的配准估计（缓存，P95 ${D.cached_reg.p95_mm.toFixed(2)} mm）`;
+}
+
+document.querySelectorAll('button[data-ev]').forEach(b => b.addEventListener('click', () => {
+  event = b.dataset.ev;
+  document.querySelectorAll('button[data-ev]').forEach(x => x.classList.toggle('on', x === b));
+  render();
+}));
+el('relk').addEventListener('click', () => {
+  relook = !relook;
+  el('relk').classList.toggle('relk', relook);
+  el('relk').textContent = relook ? '补看一次 ✓' : '补看一次';
   render();
 });
-document.getElementById('reset').addEventListener('click', () => {
-  targetId = null; log = [];
-  render();
-  ['p-target','p-hole','p-actual','p-expect','p-verdict','p-log'].forEach(i => el(i).textContent = '—');
-  const sd0 = document.getElementById('status');
-  if (sd0) { sd0.className = 'idle';
-    document.getElementById('st-title').textContent = '未选孔';
-    document.getElementById('st-detail').textContent = '先点一个孔作为逻辑目标。'; }
-});
+el('chk-unc').addEventListener('change', e => { showUnc = e.target.checked; render(); });
 
 render();
-// 供自动化验证
+
+// 自动化验证用
 window.__webar = {
-  probe: () => ({
-    event, targetId,
-    ringScreen: targetId ? project(holeWorld(findHole(targetId))) : null,
-    dotScreen: targetId ? project(actualWorldOf(findHole(targetId))) : null,
-    holeCount: holes.length,
-    visibleHoles: holes.filter(h => !project(holeWorld(h)).behind).length,
-    useEstimated: useEst(), estP95mm: EST ? EST.p95_mm : null, showUnc: !!window.__showUnc,
-    targetWorld: targetId ? holeWorld(findHole(targetId)) : null,
-  }),
-  pick: (key) => { targetId = key; log.push('probe pick ' + key); render(); return window.__webar.probe(); },
-  setEvent: (e) => { event = e; render(); return window.__webar.probe(); },
+  probe() {
+    const ev = D.events[event];
+    const rp = proj(ringWorld(ev)), dp = proj(dotWorld(ev).p);
+    return { event, relook, showUnc,
+             ringScreen: rp, dotScreen: dp,
+             ringWorld: ringWorld(ev), dotWorld: dotWorld(ev).p,
+             gapMM: dist(ringWorld(ev), dotWorld(ev).p),
+             reg: ev.reg, tube: ev.tube, actualHole: ev.actual_hole };
+  },
+  setEvent(e) { document.querySelector(`button[data-ev="${e}"]`).click(); return this.probe(); },
+  setRelook(v) { if (relook !== v) el('relk').click(); return this.probe(); },
 };
 </script>
 </body>
