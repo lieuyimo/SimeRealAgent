@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<meta charset="utf-8"/>
+<title>AR.js 3.4.8 module load check</title>
+<script type="importmap">
+{ "imports": { "threex": "./ar-threex.mjs", "three": "./vendor/three.module.min.js" } }
+</script>
+<body style="font-family:monospace;padding:12px">
+<pre id="out">loading…</pre>
+<script type="module">
+const lines = [];
+try {
+  const THREE = await import('three');
+  lines.push(`three REVISION = ${THREE.REVISION}`);
+} catch (e) { lines.push(`three import FAILED: ${e}`); }
+try {
+  const tx = await import('threex');
+  const keys = ['ArToolkitSource','ArToolkitContext','ArMarkerControls','ArSmoothedControls'];
+  lines.push(`threex exports: ${keys.map(k => `${k}=${k in tx ? 'Y' : 'N'}`).join(' ')}`);
+} catch (e) { lines.push(`threex import FAILED: ${e}`); }
+document.getElementById('out').textContent = lines.join('\n');
+window.__probe = lines;
+</script>
+</body>
