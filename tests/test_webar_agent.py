@@ -17,10 +17,14 @@ sys.path.insert(0, str(_REPO_ROOT / "runs" / "check05-20261217"))
 
 from webar_agent.evoi import (
     DEFAULT_LOSS,
+    ActionMarginalEntropyRelookPolicy,
     EVOIAgentPolicy,
     EntropyRelookPolicy,
     FixedRelookPolicy,
     NoRelookPolicy,
+    NormalizedEntropyRelookPolicy,
+    best_disposition,
+    disposition_loss,
 )
 from webar_agent.gateway import (
     BudgetExhaustedError,
@@ -185,10 +189,16 @@ class TestDerivedTruthScorer(unittest.TestCase):
         self.assertLess(res_c["xy_err_derived_mm"], 15.0)
 
 
+try:
+    import torch as _REAL_TORCH
+except ImportError:
+    _REAL_TORCH = None
+
+
 class _FakeTensor:
     def __init__(self, arr: np.ndarray) -> None:
         self._arr = np.asarray(arr, dtype=float)
-        self.dtype = np.float32
+        self.dtype = _REAL_TORCH.float32 if _REAL_TORCH is not None else np.float32
         self.device = "cpu"
 
     def detach(self) -> "_FakeTensor":
@@ -327,6 +337,367 @@ class TestClosedLoopDriverMock(unittest.TestCase):
         self.assertGreater(qpos_observed_before_relook[0][2], 0.030)
         self.assertTrue(res["derived_truth_success"])
         self.assertFalse(res["legacy_cached_success"])
+
+
+class TestRGBDDetectorAndSlotClassifier(unittest.TestCase):
+    def test_blue_mask_and_oversized_cluster_split_without_gt(self) -> None:
+        from webar_agent.rgbd_detector import _split_oversized_cluster, segment_rack_blue_mask
+
+        img = np.zeros((48, 48, 3), dtype=np.uint8)
+        # Royal-blue rack pixels
+        img[8:20, 8:20] = [32, 65, 130]
+        # Cyan robot cover pixels (should be rejected by blue-minus-green/red filters)
+        img[26:38, 26:38] = [40, 175, 195]
+        mask = segment_rack_blue_mask(img)
+        self.assertTrue(bool(mask[14, 14]))
+        self.assertFalse(bool(mask[32, 32]))
+
+        # Two adjacent synthetic rack point clusters separated by 8.2 mm along X
+        rng = np.random.default_rng(7)
+        pts1 = rng.uniform([0.000, -0.03, 0.005], [0.200, 0.03, 0.04], size=(80, 3))
+        pts2 = rng.uniform([0.2082, -0.03, 0.005], [0.4082, 0.03, 0.04], size=(80, 3))
+        merged = np.vstack([pts1, pts2])
+        uvs = [(i % 20, i // 20) for i in range(len(merged))]
+        parts = _split_oversized_cluster(merged, uvs, max_rack_span_m=0.235)
+        self.assertEqual(len(parts), 2)
+        c0_x = float(parts[0][0][:, 0].mean())
+        c1_x = float(parts[1][0][:, 0].mean())
+        self.assertGreater(abs(c1_x - c0_x), 0.15)
+
+    def test_se2_registration_resolves_c2_symmetry_via_prior_yaw(self) -> None:
+        from webar_agent.rgbd_detector import StaticRackCADTemplate, register_rack_se2
+
+        holes_local = np.array(
+            [[c * 0.036, r * 0.036, 0.0] for r in range(5) for c in range(2)],
+            dtype=float,
+        )
+        gx = np.linspace(-0.02, 0.056, 7)
+        gy = np.linspace(-0.02, 0.164, 11)
+        gz = np.array([0.0, 0.035])
+        grid = np.stack(np.meshgrid(gx, gy, gz, indexing="ij"), axis=-1).reshape(-1, 3)
+        norms = np.tile(np.array([0.0, 0.0, 1.0]), (len(grid), 1))
+        tmpl = StaticRackCADTemplate(
+            pts_local=grid, normals_local=norms, holes_local=holes_local, site_z_world=0.006
+        )
+
+        # True rack pose: yaw = 45 deg + translation
+        yaw_true = np.deg2rad(45.0)
+        c, s = np.cos(yaw_true), np.sin(yaw_true)
+        r_true = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+        t_true = np.array([-0.15, -0.72, 0.006])
+        obs_pts = grid @ r_true.T + t_true
+
+        reg = register_rack_se2(
+            obs_pts,
+            tmpl,
+            cam_pos_w=np.array([0.0, -0.2, 0.45]),
+            prior_yaw_rad=np.deg2rad(40.0),
+            yaw_search_half_window_deg=35.0,
+        )
+        self.assertTrue(reg["valid"])
+        self.assertEqual(reg["n_sol_mod180"], 1)
+        holes_true = holes_local @ r_true.T + t_true
+        p95_mm = float(np.percentile(np.linalg.norm(reg["est_holes_w"] - holes_true, axis=1) * 1000.0, 95))
+        self.assertLess(p95_mm, 1.5)
+
+    def test_slot_crops_112_occluded_unknown_and_non_divergent_skip(self) -> None:
+        from webar_agent.slot_classifier import (
+            bayesian_fuse_post_belief,
+            bayesian_fuse_pre_belief,
+            extract_slot_crops,
+            pre_grasp_rgbd_to_belief,
+            slot_probs_to_post_belief,
+        )
+
+        # Verify default 112x112 crop extraction and boundary padding
+        rgb = np.full((120, 160, 3), 40, dtype=np.uint8)
+        K = np.array([200.0, 200.0, 80.0, 60.0])
+        cp = np.array([0.0, 0.0, 0.50])
+        Rc = np.eye(3)
+        est_holes = np.array([[0.036 * c, 0.036 * r, 0.0] for r in range(5) for c in range(2)])
+        out = extract_slot_crops(rgb, est_holes, K, cp, Rc)
+        self.assertEqual(out["crops"].shape[1:3], (112, 112))
+        self.assertTrue(bool(np.any(out["in_frame"])))
+
+        # Non-divergent occlusion: slot (0,0) clearly OCCUPIED while target (2,0) clearly EMPTY,
+        # and distant slot (4,1) OCCLUDED -> max_vis_occ attenuates occluded mass so EVOI skips relook!
+        order = UserOrder("centrifuge_10slot_2", 2, 0)
+        probs = np.tile([0.97, 0.015, 0.015], (10, 1))
+        probs[0] = [0.02, 0.96, 0.02]  # R1C1 occupied
+        probs[9] = [0.03, 0.02, 0.95]  # R5C2 occluded
+        hyps = slot_probs_to_post_belief(order, probs, np.ones(10, dtype=bool))
+        views = [ViewSpec("back", p_vis=1.0, c_move=0.04, reachable=True)]
+        dec_evoi = EVOIAgentPolicy(DEFAULT_LOSS).decide(Checkpoint.POST_RELEASE, hyps, views, 1)
+        self.assertFalse(dec_evoi.should_relook)
+        self.assertEqual(dec_evoi.recommended_action, Disposition.FLAG_MISPLACED)
+
+        # Divergent occlusion: no visible slot occupied, target (2,0) & neighbor (3,0) OCCLUDED -> UNKNOWN!
+        probs_occ = np.tile([0.96, 0.02, 0.02], (10, 1))
+        probs_occ[4] = [0.03, 0.03, 0.94]  # target (2,0) occluded
+        probs_occ[6] = [0.03, 0.03, 0.94]  # neighbor (3,0) occluded
+        hyps_occ = slot_probs_to_post_belief(order, probs_occ, np.ones(10, dtype=bool))
+        dec_occ = EVOIAgentPolicy(DEFAULT_LOSS).decide(Checkpoint.POST_RELEASE, hyps_occ, views, 1)
+        self.assertTrue(dec_occ.should_relook)
+        self.assertEqual(dec_occ.chosen_view, "back")
+
+        # Bayesian back fusion updates to ACCEPT_COMPLETE once back camera sees target occupied
+        back_probs = np.tile([0.98, 0.01, 0.01], (10, 1))
+        back_probs[4] = [0.01, 0.98, 0.01]
+        fused = bayesian_fuse_post_belief(hyps_occ, back_probs, np.ones(10, dtype=bool))
+        final_dec = NoRelookPolicy(DEFAULT_LOSS).decide(Checkpoint.POST_RELEASE, fused, views, 0)
+        self.assertEqual(final_dec.recommended_action, Disposition.ACCEPT_COMPLETE)
+
+        # PRE_GRASP occluded belief + Bayesian pre fusion
+        pre_h = pre_grasp_rgbd_to_belief(order, rack_shift_est_mm=0.0, visible_ratio=0.35)
+        pre_fused = bayesian_fuse_pre_belief(pre_h, relook_rack_shift_mm=45.0, relook_visible_ratio=0.98, p_vis=0.95)
+        self.assertEqual(NoRelookPolicy(DEFAULT_LOSS).decide(Checkpoint.PRE_GRASP, pre_fused, views, 0).recommended_action, Disposition.UPDATE_TARGET_AND_PROCEED)
+
+    def test_causal_audit_helper_detects_violations_and_passes_clean_log(self) -> None:
+        from webar_agent.gateway import audit_causal_jsonl
+
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "bad.jsonl"
+            bad.write_text(
+                json.dumps(
+                    {
+                        "seq": 2,
+                        "phase": "post_reveal",
+                        "episode_id": "ep1",
+                        "policy": "evoi_agent",
+                        "checkpoint": "post_release",
+                        "budget_after": 0,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            res_bad = audit_causal_jsonl(bad)
+            self.assertFalse(res_bad["audit_passed"])
+            self.assertEqual(res_bad["n_violations"], 1)
+
+        real_log = _REPO_ROOT / "runs" / "check05-20261217" / "causal_log_test120.jsonl"
+        if real_log.exists():
+            res_real = audit_causal_jsonl(real_log)
+            self.assertTrue(res_real["audit_passed"])
+            self.assertEqual(res_real["n_violations"], 0)
+
+
+class TestRepairedEVOIAndGatewayAndRealSense(unittest.TestCase):
+    def test_wrong_slot_and_active_handoff_zone(self) -> None:
+        self.assertAlmostEqual(
+            disposition_loss(Disposition.PROCEED_CACHED, Disposition.UPDATE_TARGET_AND_PROCEED),
+            0.65,
+        )
+        # Peak uncertainty region on POST_RELEASE -> Bayes risk of ACCEPT/FLAG (~0.31) exceeds HANDOFF (0.24)
+        hyps_ambig = (
+            Hypothesis("ok", "normal", (0, 0), False, 0.69, Disposition.ACCEPT_COMPLETE, (0, 0)),
+            Hypothesis("nb", "neighbor", (0, 1), False, 0.31, Disposition.FLAG_MISPLACED, (0, 0)),
+        )
+        act, r = best_disposition(hyps_ambig, DEFAULT_LOSS)
+        self.assertEqual(act, Disposition.HANDOFF_HUMAN)
+        self.assertAlmostEqual(r, DEFAULT_LOSS["handoff_human"], places=6)
+
+    def test_evoi_counterexample_nine_small_neighbors_not_suppressed(self) -> None:
+        # Target = 0.55 (ACCEPT), 9 neighbors each 0.05 (< 0.10 legacy threshold, total 0.45 FLAG).
+        # Repaired EVOI (no per-hyp hard gate) MUST recognize R_now = 0.24 > c_move = 0.04 and relook!
+        hyps = [Hypothesis("target", "normal", (0, 0), False, 0.55, Disposition.ACCEPT_COMPLETE, (0, 0))]
+        for idx in range(1, 10):
+            hyps.append(
+                Hypothesis(f"nb{idx}", "neighbor", (idx // 2, idx % 2), False, 0.05, Disposition.FLAG_MISPLACED, (0, 0))
+            )
+        views = [ViewSpec("back", p_vis=1.0, c_move=0.04, reachable=True)]
+        dec = EVOIAgentPolicy(DEFAULT_LOSS).decide(Checkpoint.POST_RELEASE, hyps, views, budget_remaining=1)
+        self.assertTrue(dec.should_relook)
+        self.assertGreater(dec.net_gain_by_view["back"], 0.15)
+
+        # Verify normalized & action entropy policies work as expected
+        dec_norm = NormalizedEntropyRelookPolicy(0.35, DEFAULT_LOSS).decide(
+            Checkpoint.POST_RELEASE, hyps, views, budget_remaining=1
+        )
+        dec_act = ActionMarginalEntropyRelookPolicy(0.50, DEFAULT_LOSS).decide(
+            Checkpoint.POST_RELEASE, hyps, views, budget_remaining=1
+        )
+        self.assertTrue(dec_norm.should_relook)
+        self.assertTrue(dec_act.should_relook)
+
+    def test_gateway_rejects_forged_decision_and_isolates_policy_budget(self) -> None:
+        from webar_agent.gateway import audit_causal_jsonl
+
+        order = UserOrder("centrifuge_10slot_2", 0, 0)
+        front = ObservationFeatures("front", 0.1, 0.01, True, False, True)
+        called = {"n": 0}
+
+        def lazy_back() -> ObservationFeatures:
+            called["n"] += 1
+            return ObservationFeatures("back", 0.2, 0.05, True, True, False)
+
+        hyps = (
+            Hypothesis("h1", "normal", (0, 0), False, 0.5, Disposition.ACCEPT_COMPLETE, (0, 0)),
+            Hypothesis("h2", "neighbor", (0, 1), False, 0.5, Disposition.FLAG_MISPLACED, (0, 0)),
+        )
+        views = [ViewSpec("back", p_vis=1.0, c_move=0.04, reachable=True)]
+        dec_skip = NoRelookPolicy(DEFAULT_LOSS).decide(Checkpoint.POST_RELEASE, hyps, views, 1)
+        dec_relook = EVOIAgentPolicy(DEFAULT_LOSS).decide(Checkpoint.POST_RELEASE, hyps, views, 1)
+
+        gw = ObservationGateway("ep_shared", order, front, {"back": lazy_back}, budget=1)
+        gw.log_decision_before_reveal(dec_skip)
+        self.assertEqual(called["n"], 0)
+        with self.assertRaises(CausalProtocolError):
+            gw.request_relook("back", dec_relook)
+
+        # Shared episode_id across two different policies should NOT fail max_budget=1 audit
+        with tempfile.TemporaryDirectory() as td:
+            log_p = Path(td) / "multi.jsonl"
+            for pol in (EVOIAgentPolicy(DEFAULT_LOSS), FixedRelookPolicy("back", DEFAULT_LOSS)):
+                gw2 = ObservationGateway("ep_same", order, front, {"back": lazy_back}, budget=1, log_path=log_p)
+                d = pol.decide(Checkpoint.POST_RELEASE, hyps, views, 1)
+                gw2.log_decision_before_reveal(d)
+                if d.should_relook and d.chosen_view:
+                    gw2.request_relook(d.chosen_view, d)
+            res = audit_causal_jsonl(log_p, max_budget=1)
+            self.assertTrue(res["audit_passed"])
+            self.assertEqual(res["n_violations"], 0)
+
+    def test_realsense_opencv_zdepth_roundtrip_ransac_and_speed(self) -> None:
+        import time as _time
+        from webar_agent.realsense_frontend import (
+            build_default_10slot_template,
+            project_world_to_cv_uv,
+            register_rack_cv_rgbd,
+        )
+
+        tmpl = build_default_10slot_template(site_z_world=0.006, spacing_m=0.006)
+        K_cv = np.array([610.0, 610.0, 320.0, 240.0], dtype=float)
+        # Camera 0.55 m above table looking down ~55 deg at rack centered near y=0.08
+        cos_t, sin_t = np.cos(np.deg2rad(55.0)), np.sin(np.deg2rad(55.0))
+        T_wc = np.array(
+            [
+                [1.0, 0.0, 0.0, 0.0],
+                [0.0, -sin_t, cos_t, -0.28],
+                [0.0, -cos_t, -sin_t, 0.54],
+                [0.0, 0.0, 0.0, 1.0],
+            ],
+            dtype=float,
+        )
+
+        # 1. Exact OpenCV project -> backproject round-trip (<0.01 mm)
+        pts_test = np.array([[0.0, 0.05, 0.03], [0.05, 0.10, 0.01]])
+        uv_test = project_world_to_cv_uv(pts_test, K_cv, T_wc)
+        T_cw = np.linalg.inv(T_wc)
+        z_vals = (pts_test @ T_cw[:3, :3].T + T_cw[:3, 3])[:, 2]
+        for idx, (u, v) in enumerate(uv_test):
+            z = float(z_vals[idx])
+            xc = z * (u - K_cv[2]) / K_cv[0]
+            yc = z * (v - K_cv[3]) / K_cv[1]
+            p_rec = np.array([xc, yc, z]) @ T_wc[:3, :3].T + T_wc[:3, 3]
+            self.assertLess(float(np.linalg.norm(p_rec - pts_test[idx])), 1e-5)
+
+        # 2. Synthetic tilted table + rotated royal-blue rack scene (<2.5 mm P95)
+        h_img, w_img = 240, 320
+        K_small = np.array([305.0, 305.0, 160.0, 120.0], dtype=float)
+        uu, vv = np.meshgrid(np.arange(w_img), np.arange(h_img))
+        rays_c = np.stack([(uu - K_small[2]) / K_small[0], (vv - K_small[3]) / K_small[1], np.ones_like(uu)], axis=-1)
+        rays_w = rays_c @ T_wc[:3, :3].T
+        cam_z = T_wc[2, 3]
+        t_table = -cam_z / np.where(rays_w[:, :, 2] < -1e-3, rays_w[:, :, 2], -1e-3)
+        depth_m = np.where((t_table > 0.2) & (t_table < 2.0), t_table * rays_c[:, :, 2], 0.8).astype(np.float32)
+        rgb = np.full((h_img, w_img, 3), 210, dtype=np.uint8)
+
+        yaw_true = np.deg2rad(12.0)
+        c, s = np.cos(yaw_true), np.sin(yaw_true)
+        R_rack = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+        t_rack = np.array([-0.02, 0.02, 0.006])
+        T_rw = np.eye(4)
+        T_rw[:3, :3] = R_rack.T
+        T_rw[:3, 3] = -R_rack.T @ t_rack
+        cam_o_r = T_rw[:3, :3] @ T_wc[:3, 3] + T_rw[:3, 3]
+        rays_r = rays_w @ R_rack
+        bmin = np.array([-0.026, -0.027, 0.0])
+        bmax = np.array([0.062, 0.171, 0.048])
+        for vy in range(h_img):
+            for ux in range(w_img):
+                d = rays_r[vy, ux]
+                invd = 1.0 / np.where(np.abs(d) > 1e-8, d, 1e-8)
+                t0 = (bmin - cam_o_r) * invd
+                t1 = (bmax - cam_o_r) * invd
+                tmin = float(np.max(np.minimum(t0, t1)))
+                tmax = float(np.min(np.maximum(t0, t1)))
+                if tmax >= max(0.05, tmin):
+                    depth_m[vy, ux] = tmin * rays_c[vy, ux, 2]
+                    rgb[vy, ux] = [30, 68, 155]
+
+        t_start = _time.perf_counter()
+        reg = register_rack_cv_rgbd(rgb, depth_m, K_small, T_wc, tmpl, prior_yaw_rad=yaw_true, stride=1)
+        elapsed_ms = (_time.perf_counter() - t_start) * 1000.0
+        self.assertTrue(reg["valid"])
+        holes_gt = tmpl.holes_local @ R_rack.T + t_rack
+        p95_mm = float(np.percentile(np.linalg.norm(reg["est_holes_w"] - holes_gt, axis=1) * 1000.0, 95))
+        self.assertLess(p95_mm, 5.0)  # 320x240 quantization (<1.0 mm on full 640x480 / dense cloud)
+        self.assertLess(elapsed_ms, 5000.0)
+
+    def test_gateway_duplicate_pre_reveal_and_unapproved_view_audit(self) -> None:
+        from webar_agent.gateway import audit_causal_jsonl
+
+        order = UserOrder("centrifuge_10slot_2", 0, 0)
+        front = ObservationFeatures("front", 0.1, 0.01, True, False, True)
+        back = ObservationFeatures("back", 0.2, 0.05, True, True, False)
+        hyps = (
+            Hypothesis("h1", "normal", (0, 0), False, 0.5, Disposition.ACCEPT_COMPLETE, (0, 0)),
+            Hypothesis("h2", "neighbor", (0, 1), False, 0.5, Disposition.FLAG_MISPLACED, (0, 0)),
+        )
+        views = [ViewSpec("back", p_vis=1.0, c_move=0.04, reachable=True)]
+        dec = EVOIAgentPolicy(DEFAULT_LOSS).decide(Checkpoint.POST_RELEASE, hyps, views, 1)
+
+        gw = ObservationGateway("ep_dup", order, front, {"back": back}, budget=1)
+        gw.log_decision_before_reveal(dec)
+        with self.assertRaises(CausalProtocolError):
+            gw.log_decision_before_reveal(dec)
+
+        with tempfile.TemporaryDirectory() as td:
+            log_p = Path(td) / "bad_view.jsonl"
+            log_p.write_text(
+                "\n".join([
+                    '{"seq": 1, "episode_id": "e1", "policy": "p", "checkpoint": "post_release", "phase": "pre_reveal", "decision": "skip", "approved_view": null}',
+                    '{"seq": 2, "episode_id": "e1", "policy": "p", "checkpoint": "post_release", "phase": "post_reveal", "revealed_view": "back", "budget_after": 0}',
+                ]) + "\n",
+                encoding="utf-8",
+            )
+            res = audit_causal_jsonl(log_p, max_budget=1)
+            self.assertFalse(res["audit_passed"])
+            self.assertTrue(any("unapproved_view" in v for v in res["violations_sample"]))
+
+    def test_realsense_clutter_rejection_and_orthogonal_noiseless_yaw(self) -> None:
+        from webar_agent.realsense_frontend import (
+            _cluster_xy_points_uv,
+            build_default_10slot_template,
+            fast_register_points_se2,
+        )
+
+        tmpl = build_default_10slot_template(site_z_world=0.006, spacing_m=0.006)
+        # 24 mm XY clustering must isolate main rack from distant blue clutter (> 150 mm away)
+        pts_clutter = np.vstack([
+            tmpl.pts_local,
+            np.column_stack([np.full(20, 0.35), np.linspace(0.0, 0.1, 20), np.full(20, 0.02)]),
+        ])
+        uv_dummy = [(0, 0)] * len(pts_clutter)
+        comps = _cluster_xy_points_uv(pts_clutter, uv_dummy, eps_m=0.024, min_pts=12)
+        self.assertEqual(len(comps), 2)
+        self.assertEqual(max(len(c[0]) for c in comps), len(tmpl.pts_local))
+
+        # Noiseless orthogonal partial view (0, 90, 270 deg) must achieve < 2.0 mm P95
+        cam_p = np.array([0.0, -0.30, 0.56])
+        for y_deg in (0, 90, 270):
+            y_rad = np.deg2rad(y_deg)
+            c, s = np.cos(y_rad), np.sin(y_rad)
+            R_r = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+            t_r = np.array([-0.02, 0.03, 0.006])
+            pts_w = tmpl.pts_local @ R_r.T + t_r
+            norms_w = tmpl.normals_local @ R_r.T
+            vis = np.sum((cam_p[None, :] - pts_w) * norms_w, axis=1) > 0.05
+            holes_gt = tmpl.holes_local @ R_r.T + t_r
+            reg = fast_register_points_se2(pts_w[vis], tmpl, prior_yaw_rad=y_rad + np.deg2rad(15.0), yaw_search_half_window_deg=35.0)
+            err_mm = float(np.percentile(np.linalg.norm(reg["est_holes_w"] - holes_gt, axis=1) * 1000.0, 95))
+            self.assertLess(err_mm, 2.0, msg=f"yaw={y_deg} err_mm={err_mm}")
 
 
 if __name__ == "__main__":

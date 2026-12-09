@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neuro-Symbolic WebAR Rack Agent (10-Slot EVOI Workbench)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">Three.js WebGL WebAR</span>
+      <h1>10-Slot Centrifuge Rack Supervisory Workbench</h1>
+    </div>
+    <div class="status-pills">
+      <span id="pillMode" class="pill pill-info">Mode: Replay (Test-120)</span>
+      <span id="pillRealSense" class="pill pill-muted">RealSense: Probing…</span>
+      <span id="pillFps" class="pill pill-ok">FPS: --</span>
+      <span id="pillReproj" class="pill pill-ok">PnP Sync: -- px</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Main Spatial WebAR Viewport + Gated Wrist PiP -->
+    <section class="viewport-card">
+      <div class="toolbar">
+        <div class="control-group">
+          <label for="sceneSelect">Scenario</label>
+          <select id="sceneSelect">
+            <option value="live">Live RealSense D435i (USB)</option>
+            <option value="clear">Clear (+45 mm Shifted Rack)</option>
+            <option value="target_occl" selected>Target Occluded (R1C2 Blocked)</option>
+            <option value="nontarget_occl">Non-Target Occluded (Distant Corner)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="condSelect">Study Condition</label>
+          <select id="condSelect">
+            <option value="neuro_evoi" selected>C3: Neuro-Symbolic WebAR + EVOI</option>
+            <option value="naive_entropy">C2: Binary WebAR + Norm. Entropy</option>
+            <option value="separated_2d">C1: Separated 2D (No AR Overlay)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="cMoveInput">Relook Cost c_move</label>
+          <input id="cMoveInput" type="number" step="0.01" min="0.01" max="0.30" value="0.04" />
+        </div>
+        <div class="control-group">
+          <label for="debugViewSelect">Debug View</label>
+          <select id="debugViewSelect">
+            <option value="rgb" selected>RGB</option>
+            <option value="mask">Blue HSV Mask</option>
+            <option value="depth">Depth Heatmap</option>
+          </select>
+        </div>
+        <button id="btnResetPlane" class="btn btn-secondary">Reset Plane</button>
+        <button id="btnQuest" class="btn btn-secondary">NASA-TLX / SUS</button>
+      </div>
+
+      <div class="ar-stage" id="arStage">
+        <img id="cameraFeed" alt="Front RGB-D Feed" />
+        <canvas id="threeCanvas"></canvas>
+
+        <!-- Non-intrusive uncertainty / suppression banner -->
+        <div id="arBanner" class="ar-banner hidden"></div>
+
+        <!-- EVOI-Gated Auxiliary Wrist Camera Picture-in-Picture -->
+        <div id="wristPip" class="wrist-pip hidden">
+          <div class="pip-header">
+            <span id="pipTitle">AUXILIARY WRIST VIEW (EVOI &gt; 0)</span>
+            <span id="pipBudget" class="pip-budget">Budget 1→0</span>
+          </div>
+          <img id="wristFeed" alt="Auxiliary Wrist Feed" />
+          <div id="pipFooter" class="pip-footer">Bayesian fusion active…</div>
+        </div>
+      </div>
+
+      <div class="legend-bar">
+        <span><i class="dot dot-empty"></i>EMPTY (Visible)</span>
+        <span><i class="dot dot-occ"></i>OCCUPIED (Tube Present)</span>
+        <span><i class="dot dot-unk"></i>UNKNOWN (Arm Occluded)</span>
+        <span><i class="dot dot-tgt"></i>Ordered Target Slot (Click any 3D slot to retarget)</span>
+      </div>
+    </section>
+
+    <!-- Right Column: Neuro-Symbolic EVOI Inspector & Supervisory Decision Log -->
+    <aside class="inspector-card">
+      <h2>Neuro-Symbolic EVOI Decision Panel</h2>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <span class="kpi-label">Target Slot</span>
+          <strong id="kpiTarget">R1C2</strong>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Bayes Risk R_now</span>
+          <strong id="kpiRnow">0.000</strong>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">EVOI (Back)</span>
+          <strong id="kpiEvoi">+0.000</strong>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Entropy H / H_norm</span>
+          <strong id="kpiEntropy">0.00 / 0.00</strong>
+        </div>
+      </div>
+
+      <div class="disposition-box">
+        <div>
+          <div class="disp-sub">Recommended Supervisory Disposition</div>
+          <div id="dispAction" class="disp-main">ACCEPT_COMPLETE</div>
+          <div id="dispReason" class="disp-reason">Waiting for backend…</div>
+        </div>
+        <div class="disp-buttons">
+          <button class="btn btn-accept" data-op="accept_complete">Operator Accept</button>
+          <button class="btn btn-flag" data-op="flag_misplaced">Flag Misplaced</button>
+          <button class="btn btn-handoff" data-op="handoff_human">Human Inspect</button>
+        </div>
+      </div>
+
+      <h3>Calibrated Per-Slot Beliefs (P_emp / P_occ / P_unk)</h3>
+      <table class="slot-table">
+        <thead>
+          <tr><th>Slot</th><th>Front State</th><th>b(s_i)</th></tr>
+        </thead>
+        <tbody id="slotTableBody"></tbody>
+      </table>
+
+      <div class="timing-box">
+        <span>Pose PnP: <strong id="tPose">--</strong> ms</span>
+        <span>EVOI Gateway: <strong id="tEvoi">--</strong> ms</span>
+        <span>API Total: <strong id="tTotal">--</strong> ms</span>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Post-Condition Human-Factors Questionnaire Modal (Full 6-Dim NASA-TLX + 10-Item SUS + 6-Item Trust) -->
+  <dialog id="questDialog" class="modal">
+    <form method="dialog" id="questForm">
+      <h3>Human-Factors Evaluation (IRB Protocol)</h3>
+      <p class="modal-sub">Condition: <strong id="modalCond"></strong> (Full 6-Dim NASA-TLX + 10-Item SUS + 6-Item Jian Trust Subscale)</p>
+      <div class="q-sec">NASA-TLX (0–100, 6 Dimensions)</div>
+      <div class="q-grid">
+        <label>Mental Demand <input type="range" name="tlx_mental" min="0" max="100" value="30" /></label>
+        <label>Physical Demand <input type="range" name="tlx_physical" min="0" max="100" value="15" /></label>
+        <label>Temporal Demand <input type="range" name="tlx_temporal" min="0" max="100" value="25" /></label>
+        <label>Performance (0=Perfect) <input type="range" name="tlx_performance" min="0" max="100" value="20" /></label>
+        <label>Effort <input type="range" name="tlx_effort" min="0" max="100" value="30" /></label>
+        <label>Frustration <input type="range" name="tlx_frustration" min="0" max="100" value="20" /></label>
+      </div>
+      <div class="q-sec">System Usability Scale (Brooke SUS, 1=Strongly Disagree .. 5=Strongly Agree)</div>
+      <div class="q-grid q-grid-compact">
+        <label>1. Like to use frequently <input type="number" name="sus_1" min="1" max="5" value="4" /></label>
+        <label>2. Found unnecessarily complex <input type="number" name="sus_2" min="1" max="5" value="2" /></label>
+        <label>3. Thought easy to use <input type="number" name="sus_3" min="1" max="5" value="5" /></label>
+        <label>4. Needed technical support <input type="number" name="sus_4" min="1" max="5" value="1" /></label>
+        <label>5. Functions well integrated <input type="number" name="sus_5" min="1" max="5" value="5" /></label>
+        <label>6. Too much inconsistency <input type="number" name="sus_6" min="1" max="5" value="1" /></label>
+        <label>7. Most would learn quickly <input type="number" name="sus_7" min="1" max="5" value="5" /></label>
+        <label>8. Very cumbersome to use <input type="number" name="sus_8" min="1" max="5" value="1" /></label>
+        <label>9. Felt very confident using <input type="number" name="sus_9" min="1" max="5" value="4" /></label>
+        <label>10. Needed to learn a lot first <input type="number" name="sus_10" min="1" max="5" value="2" /></label>
+      </div>
+      <div class="q-sec">Jian Trust in Automation Subscale (6-item, 1–7)</div>
+      <div class="q-grid q-grid-compact">
+        <label>T1. System is deceptive (rev.) <input type="number" name="trust_1_rev" min="1" max="7" value="1" /></label>
+        <label>T2. Behaves in an underhanded manner (rev.) <input type="number" name="trust_2_rev" min="1" max="7" value="1" /></label>
+        <label>T3. I am confident in the system <input type="number" name="trust_3" min="1" max="7" value="6" /></label>
+        <label>T4. System provides security <input type="number" name="trust_4" min="1" max="7" value="6" /></label>
+        <label>T5. System has integrity <input type="number" name="trust_5" min="1" max="7" value="6" /></label>
+        <label>T6. System is dependable <input type="number" name="trust_6" min="1" max="7" value="6" /></label>
+      </div>
+      <div class="modal-actions">
+        <button id="btnSaveQuest" type="button" class="btn btn-accept">Save JSONL Response</button>
+        <button value="cancel" class="btn btn-secondary">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+{
+  "ckpt_sha256": "f046c04b74d52c83bfcf9c31b93cfdcbd910775f9e6c440667f32206e9533eaa",
+  "fitted_temperature": 0.95496,
+  "loss_cfg": {
+    "correct": 0.0,
+    "false_accept": 1.0,
+    "wrong_slot": 0.65,
+    "handoff_human": 0.24,
+    "false_alarm": 0.45
+  },
+  "frozen_params": {
+    "p_vis_back": 1.0,
+    "shift_thresh_mm": 18.0,
+    "plausible_thresh": 0.0,
+    "vis_occl_thresh": 0.6,
+    "occl_prior_weight": 0.2,
+    "c_move_back": 0.04,
+    "entropy_thresh": 0.4,
+    "norm_entropy_thresh": 0.25,
+    "action_entropy_thresh": 0.4,
+    "fixed_checkpoint": "post_release",
+    "hsv_cap_thresh": 0.015,
+    "hsv_hand_thresh": 0.22,
+    "hsv_norm_entropy_thresh": 0.25
+  },
+  "val_method_summary": {
+    "heuristic_hsv_relook": {
+      "n": 60,
+      "first_disp_acc": 0.3333,
+      "pre_acc": 1.0,
+      "post_acc": 0.3333,
+      "false_accept_rate": 0.0,
+      "false_alarm_rate": 0.6667,
+      "handoff_rate": 0.0,
+      "relook_rate": 1.0,
+      "total_relooks": 60,
+      "mean_decision_loss": 0.3,
+      "total_cost_at_cfg_c": 0.34,
+      "total_cost_at_c10": 0.4,
+      "by_regime": {
+        "clear": {
+          "n": 27,
+          "first_disp_acc": 0.3333,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "pre_occluded": {
+          "n": 9,
+          "first_disp_acc": 0.3333,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "post_target_occluded": {
+          "n": 15,
+          "first_disp_acc": 0.3333,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "post_nontarget_occluded": {
+          "n": 9,
+          "first_disp_acc": 0.3333,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        }
+      },
+      "by_actual_target_occl": {
+        "target_actually_occluded": {
+          "n": 11,
+          "first_disp_acc": 0.4545,
+          "relook_rate": 1.0
+        },
+        "target_visible": {
+          "n": 49,
+          "first_disp_acc": 0.3061,
+          "relook_rate": 1.0
+        }
+      }
+    },
+    "no_relook": {
+      "n": 60,
+      "first_disp_acc": 0.65,
+      "pre_acc": 0.9,
+      "post_acc": 0.75,
+      "false_accept_rate": 0.0,
+      "false_alarm_rate": 0.25,
+      "handoff_rate": 0.1,
+      "relook_rate": 0.0,
+      "total_relooks": 0,
+      "mean_decision_loss": 0.1365,
+      "total_cost_at_cfg_c": 0.1365,
+      "total_cost_at_c10": 0.1365,
+      "by_regime": {
+        "clear": {
+          "n": 27,
+          "first_disp_acc": 0.963,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.0
+        },
+        "pre_occluded": {
+          "n": 9,
+          "first_disp_acc": 0.3333,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.0
+        },
+        "post_target_occluded": {
+          "n": 15,
+          "first_disp_acc": 0.4,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.0
+        },
+        "post_nontarget_occluded": {
+          "n": 9,
+          "first_disp_acc": 0.4444,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.0
+        }
+      },
+      "by_actual_target_occl": {
+        "target_actually_occluded": {
+          "n": 11,
+          "first_disp_acc": 0.4545,
+          "relook_rate": 0.0
+        },
+        "target_visible": {
+          "n": 49,
+          "first_disp_acc": 0.6939,
+          "relook_rate": 0.0
+        }
+      }
+    },
+    "fixed_back": {
+      "n": 60,
+      "first_disp_acc": 0.85,
+      "pre_acc": 0.9,
+      "post_acc": 0.95,
+      "false_accept_rate": 0.0,
+      "false_alarm_rate": 0.1,
+      "handoff_rate": 0.05,
+      "relook_rate": 1.0,
+      "total_relooks": 60,
+      "mean_decision_loss": 0.057,
+      "total_cost_at_cfg_c": 0.097,
+      "total_cost_at_c10": 0.157,
+      "by_regime": {
+        "clear": {
+          "n": 27,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "pre_occluded": {
+          "n": 9,
+          "first_disp_acc": 0.3333,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "post_target_occluded": {
+          "n": 15,
+          "first_disp_acc": 0.8,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "post_nontarget_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        }
+      },
+      "by_actual_target_occl": {
+        "target_actually_occluded": {
+          "n": 11,
+          "first_disp_acc": 0.7273,
+          "relook_rate": 1.0
+        },
+        "target_visible": {
+          "n": 49,
+          "first_disp_acc": 0.8776,
+          "relook_rate": 1.0
+        }
+      }
+    },
+    "always_relook": {
+      "n": 60,
+      "first_disp_acc": 0.95,
+      "pre_acc": 1.0,
+      "post_acc": 0.95,
+      "false_accept_rate": 0.0,
+      "false_alarm_rate": 0.0,
+      "handoff_rate": 0.05,
+      "relook_rate": 2.0,
+      "total_relooks": 120,
+      "mean_decision_loss": 0.012,
+      "total_cost_at_cfg_c": 0.092,
+      "total_cost_at_c10": 0.212,
+      "by_regime": {
+        "clear": {
+          "n": 27,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 2.0
+        },
+        "pre_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 2.0
+        },
+        "post_target_occluded": {
+          "n": 15,
+          "first_disp_acc": 0.8,
+          "false_accept_rate": 0.0,
+          "relook_rate": 2.0
+        },
+        "post_nontarget_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 2.0
+        }
+      },
+      "by_actual_target_occl": {
+        "target_actually_occluded": {
+          "n": 11,
+          "first_disp_acc": 0.7273,
+          "relook_rate": 2.0
+        },
+        "target_visible": {
+          "n": 49,
+          "first_disp_acc": 1.0,
+          "relook_rate": 2.0
+        }
+      }
+    },
+    "entropy_relook": {
+      "n": 60,
+      "first_disp_acc": 0.95,
+      "pre_acc": 1.0,
+      "post_acc": 0.95,
+      "false_accept_rate": 0.0,
+      "false_alarm_rate": 0.0,
+      "handoff_rate": 0.05,
+      "relook_rate": 0.5833,
+      "total_relooks": 35,
+      "mean_decision_loss": 0.012,
+      "total_cost_at_cfg_c": 0.0353,
+      "total_cost_at_c10": 0.0703,
+      "by_regime": {
+        "clear": {
+          "n": 27,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.0741
+        },
+        "pre_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "post_target_occluded": {
+          "n": 15,
+          "first_disp_acc": 0.8,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "post_nontarget_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        }
+      },
+      "by_actual_target_occl": {
+        "target_actually_occluded": {
+          "n": 11,
+          "first_disp_acc": 0.7273,
+          "relook_rate": 1.0
+        },
+        "target_visible": {
+          "n": 49,
+          "first_disp_acc": 1.0,
+          "relook_rate": 0.4898
+        }
+      }
+    },
+    "norm_entropy_relook": {
+      "n": 60,
+      "first_disp_acc": 0.95,
+      "pre_acc": 1.0,
+      "post_acc": 0.95,
+      "false_accept_rate": 0.0,
+      "false_alarm_rate": 0.0,
+      "handoff_rate": 0.05,
+      "relook_rate": 0.55,
+      "total_relooks": 33,
+      "mean_decision_loss": 0.012,
+      "total_cost_at_cfg_c": 0.034,
+      "total_cost_at_c10": 0.067,
+      "by_regime": {
+        "clear": {
+          "n": 27,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.037
+        },
+        "pre_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "post_target_occluded": {
+          "n": 15,
+          "first_disp_acc": 0.8,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.9333
+        },
+        "post_nontarget_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        }
+      },
+      "by_actual_target_occl": {
+        "target_actually_occluded": {
+          "n": 11,
+          "first_disp_acc": 0.7273,
+          "relook_rate": 1.0
+        },
+        "target_visible": {
+          "n": 49,
+          "first_disp_acc": 1.0,
+          "relook_rate": 0.449
+        }
+      }
+    },
+    "action_entropy_relook": {
+      "n": 60,
+      "first_disp_acc": 0.9333,
+      "pre_acc": 1.0,
+      "post_acc": 0.9333,
+      "false_accept_rate": 0.0,
+      "false_alarm_rate": 0.0167,
+      "handoff_rate": 0.05,
+      "relook_rate": 0.5,
+      "total_relooks": 30,
+      "mean_decision_loss": 0.0195,
+      "total_cost_at_cfg_c": 0.0395,
+      "total_cost_at_c10": 0.0695,
+      "by_regime": {
+        "clear": {
+          "n": 27,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.0741
+        },
+        "pre_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "post_target_occluded": {
+          "n": 15,
+          "first_disp_acc": 0.7333,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.8667
+        },
+        "post_nontarget_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.6667
+        }
+      },
+      "by_actual_target_occl": {
+        "target_actually_occluded": {
+          "n": 11,
+          "first_disp_acc": 0.6364,
+          "relook_rate": 0.8182
+        },
+        "target_visible": {
+          "n": 49,
+          "first_disp_acc": 1.0,
+          "relook_rate": 0.4286
+        }
+      }
+    },
+    "evoi_agent": {
+      "n": 60,
+      "first_disp_acc": 0.9333,
+      "pre_acc": 1.0,
+      "post_acc": 0.9333,
+      "false_accept_rate": 0.0,
+      "false_alarm_rate": 0.0167,
+      "handoff_rate": 0.05,
+      "relook_rate": 0.55,
+      "total_relooks": 33,
+      "mean_decision_loss": 0.0195,
+      "total_cost_at_cfg_c": 0.0415,
+      "total_cost_at_c10": 0.0745,
+      "by_regime": {
+        "clear": {
+          "n": 27,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.1852
+        },
+        "pre_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 1.0
+        },
+        "post_target_occluded": {
+          "n": 15,
+          "first_disp_acc": 0.7333,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.8667
+        },
+        "post_nontarget_occluded": {
+          "n": 9,
+          "first_disp_acc": 1.0,
+          "false_accept_rate": 0.0,
+          "relook_rate": 0.6667
+        }
+      },
+      "by_actual_target_occl": {
+        "target_actually_occluded": {
+          "n": 11,
+          "first_disp_acc": 0.6364,
+          "relook_rate": 0.8182
+        },
+        "target_visible": {
+          "n": 49,
+          "first_disp_acc": 1.0,
+          "relook_rate": 0.4898
+        }
+      }
+    }
+  }
+}

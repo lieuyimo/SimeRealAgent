@@ -1,0 +1,825 @@
+{
+  "summary": {
+    "moved_relook": {
+      "n": 12,
+      "derived_success": 12,
+      "mean_xy_err_mm": 0.91,
+      "median_xy_err_mm": 1.02,
+      "max_xy_err_mm": 1.31,
+      "mean_icp_p95_mm": 0.87,
+      "mean_t0_err_mm": 0.8,
+      "e2e_accept_count": 11,
+      "e2e_occluded_relook_triggers": 4
+    },
+    "moved_no_relook": {
+      "n": 4,
+      "derived_success": 0,
+      "mean_xy_err_mm": 84.19
+    },
+    "causal_audit": {
+      "n_pre_reveal": 12,
+      "n_post_reveal": 5,
+      "n_violations": 0,
+      "violations_sample": [],
+      "audit_passed": true
+    }
+  },
+  "results": [
+    {
+      "idx": 0,
+      "mode": "moved_relook",
+      "perturbation": "plus_y_45mm_0deg",
+      "delta_mm_deg": [
+        0.0,
+        45.0,
+        0.0
+      ],
+      "target_hole": "R1C1",
+      "t0_pure_rgbd_p95_mm": 0.966,
+      "t0_init_target_err_mm": 0.442,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 0.691,
+        "yaw_err_deg": 0.33,
+        "res_mm": 3.105,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": true,
+        "target_front_probs": [
+          0.0099,
+          0.5779,
+          0.4122
+        ],
+        "evoi_relook_triggered": true,
+        "r_now": 0.1476,
+        "evoi_net_gain": 0.1076,
+        "relooked_wrist_live": true,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 99.11,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 46.042,
+      "xy_err_derived_mm": 1.152,
+      "z_mm": 5.468,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        0,
+        0
+      ],
+      "actual_hole_rc": [
+        0,
+        0
+      ],
+      "nearest_hole_xy_mm": 1.152,
+      "derived_target_w": [
+        -0.11277,
+        -0.689201,
+        0.006
+      ]
+    },
+    {
+      "idx": 1,
+      "mode": "moved_relook",
+      "perturbation": "diag_nw_35mm_p6deg",
+      "delta_mm_deg": [
+        -35.0,
+        35.0,
+        6.0
+      ],
+      "target_hole": "R1C1",
+      "t0_pure_rgbd_p95_mm": 1.139,
+      "t0_init_target_err_mm": 1.118,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 0.97,
+        "yaw_err_deg": 0.2,
+        "res_mm": 3.09,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": true,
+        "target_front_probs": [
+          0.0013,
+          0.9756,
+          0.0231
+        ],
+        "evoi_relook_triggered": true,
+        "r_now": 0.24,
+        "evoi_net_gain": 0.2,
+        "relooked_wrist_live": true,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 99.73,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 53.233,
+      "xy_err_derived_mm": 1.041,
+      "z_mm": 5.471,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        0,
+        0
+      ],
+      "actual_hole_rc": [
+        0,
+        0
+      ],
+      "nearest_hole_xy_mm": 1.041,
+      "derived_target_w": [
+        -0.146283,
+        -0.691577,
+        0.006
+      ]
+    },
+    {
+      "idx": 2,
+      "mode": "moved_relook",
+      "perturbation": "minus_y_45mm_m6deg",
+      "delta_mm_deg": [
+        0.0,
+        -45.0,
+        -6.0
+      ],
+      "target_hole": "R1C1",
+      "t0_pure_rgbd_p95_mm": 1.026,
+      "t0_init_target_err_mm": 0.937,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 0.69,
+        "yaw_err_deg": 0.14,
+        "res_mm": 3.071,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": true,
+        "target_front_probs": [
+          0.0096,
+          0.0011,
+          0.9892
+        ],
+        "evoi_relook_triggered": true,
+        "r_now": 0.0591,
+        "evoi_net_gain": 0.0191,
+        "relooked_wrist_live": true,
+        "final_disposition": "flag_misplaced"
+      },
+      "elapsed_s": 99.06,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 53.329,
+      "xy_err_derived_mm": 0.913,
+      "z_mm": 5.515,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        0,
+        0
+      ],
+      "actual_hole_rc": [
+        0,
+        0
+      ],
+      "nearest_hole_xy_mm": 0.913,
+      "derived_target_w": [
+        -0.115046,
+        -0.786629,
+        0.006
+      ]
+    },
+    {
+      "idx": 3,
+      "mode": "moved_relook",
+      "perturbation": "diag_sw_40mm_p8deg",
+      "delta_mm_deg": [
+        -40.0,
+        -25.0,
+        8.0
+      ],
+      "target_hole": "R1C1",
+      "t0_pure_rgbd_p95_mm": 0.757,
+      "t0_init_target_err_mm": 0.76,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 0.961,
+        "yaw_err_deg": 0.1,
+        "res_mm": 3.067,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": true,
+        "target_front_probs": [
+          0.0059,
+          0.604,
+          0.3901
+        ],
+        "evoi_relook_triggered": true,
+        "r_now": 0.2399,
+        "evoi_net_gain": 0.1999,
+        "relooked_wrist_live": true,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 99.07,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 40.798,
+      "xy_err_derived_mm": 0.792,
+      "z_mm": 5.53,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        0,
+        0
+      ],
+      "actual_hole_rc": [
+        0,
+        0
+      ],
+      "nearest_hole_xy_mm": 0.792,
+      "derived_target_w": [
+        -0.150966,
+        -0.749006,
+        0.006
+      ]
+    },
+    {
+      "idx": 4,
+      "mode": "moved_relook",
+      "perturbation": "plus_y_45mm_0deg",
+      "delta_mm_deg": [
+        0.0,
+        45.0,
+        0.0
+      ],
+      "target_hole": "R3C1",
+      "t0_pure_rgbd_p95_mm": 0.636,
+      "t0_init_target_err_mm": 0.626,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 0.905,
+        "yaw_err_deg": 0.14,
+        "res_mm": 3.064,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": false,
+        "target_front_probs": [
+          0.0057,
+          0.9942,
+          0.0
+        ],
+        "evoi_relook_triggered": false,
+        "r_now": 0.0051,
+        "evoi_net_gain": -0.0349,
+        "relooked_wrist_live": false,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 103.67,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 46.039,
+      "xy_err_derived_mm": 1.313,
+      "z_mm": 5.464,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        2,
+        0
+      ],
+      "actual_hole_rc": [
+        2,
+        0
+      ],
+      "nearest_hole_xy_mm": 1.313,
+      "derived_target_w": [
+        -0.197331,
+        -0.696784,
+        0.006
+      ]
+    },
+    {
+      "idx": 5,
+      "mode": "moved_relook",
+      "perturbation": "diag_nw_35mm_p6deg",
+      "delta_mm_deg": [
+        -35.0,
+        35.0,
+        6.0
+      ],
+      "target_hole": "R3C1",
+      "t0_pure_rgbd_p95_mm": 0.982,
+      "t0_init_target_err_mm": 0.901,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 1.125,
+        "yaw_err_deg": 0.04,
+        "res_mm": 3.12,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": false,
+        "target_front_probs": [
+          0.0039,
+          0.9959,
+          0.0003
+        ],
+        "evoi_relook_triggered": false,
+        "r_now": 0.0177,
+        "evoi_net_gain": -0.0223,
+        "relooked_wrist_live": false,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 108.07,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 47.682,
+      "xy_err_derived_mm": 0.99,
+      "z_mm": 5.468,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        2,
+        0
+      ],
+      "actual_hole_rc": [
+        2,
+        0
+      ],
+      "nearest_hole_xy_mm": 0.99,
+      "derived_target_w": [
+        -0.230449,
+        -0.706685,
+        0.006
+      ]
+    },
+    {
+      "idx": 6,
+      "mode": "moved_relook",
+      "perturbation": "minus_y_45mm_m6deg",
+      "delta_mm_deg": [
+        0.0,
+        -45.0,
+        -6.0
+      ],
+      "target_hole": "R3C1",
+      "t0_pure_rgbd_p95_mm": 0.892,
+      "t0_init_target_err_mm": 0.809,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 0.77,
+        "yaw_err_deg": 0.22,
+        "res_mm": 3.077,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": false,
+        "target_front_probs": [
+          0.0019,
+          0.9978,
+          0.0003
+        ],
+        "evoi_relook_triggered": false,
+        "r_now": 0.033,
+        "evoi_net_gain": -0.007,
+        "relooked_wrist_live": false,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 103.58,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 44.661,
+      "xy_err_derived_mm": 0.285,
+      "z_mm": 5.577,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        2,
+        0
+      ],
+      "actual_hole_rc": [
+        2,
+        0
+      ],
+      "nearest_hole_xy_mm": 0.285,
+      "derived_target_w": [
+        -0.199212,
+        -0.786685,
+        0.006
+      ]
+    },
+    {
+      "idx": 7,
+      "mode": "moved_relook",
+      "perturbation": "diag_sw_40mm_p8deg",
+      "delta_mm_deg": [
+        -40.0,
+        -25.0,
+        8.0
+      ],
+      "target_hole": "R3C1",
+      "t0_pure_rgbd_p95_mm": 0.838,
+      "t0_init_target_err_mm": 0.737,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 0.465,
+        "yaw_err_deg": 0.13,
+        "res_mm": 3.078,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": false,
+        "target_front_probs": [
+          0.0116,
+          0.9877,
+          0.0007
+        ],
+        "evoi_relook_triggered": false,
+        "r_now": 0.0336,
+        "evoi_net_gain": -0.0064,
+        "relooked_wrist_live": false,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 107.9,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 44.852,
+      "xy_err_derived_mm": 0.268,
+      "z_mm": 5.566,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        2,
+        0
+      ],
+      "actual_hole_rc": [
+        2,
+        0
+      ],
+      "nearest_hole_xy_mm": 0.268,
+      "derived_target_w": [
+        -0.234825,
+        -0.766609,
+        0.006
+      ]
+    },
+    {
+      "idx": 8,
+      "mode": "moved_relook",
+      "perturbation": "plus_y_45mm_0deg",
+      "delta_mm_deg": [
+        0.0,
+        45.0,
+        0.0
+      ],
+      "target_hole": "R5C2",
+      "t0_pure_rgbd_p95_mm": 0.706,
+      "t0_init_target_err_mm": 0.553,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 0.827,
+        "yaw_err_deg": 0.1,
+        "res_mm": 3.114,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": false,
+        "target_front_probs": [
+          0.0048,
+          0.9951,
+          0.0
+        ],
+        "evoi_relook_triggered": false,
+        "r_now": 0.0011,
+        "evoi_net_gain": -0.0389,
+        "relooked_wrist_live": false,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 107.36,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 45.477,
+      "xy_err_derived_mm": 1.138,
+      "z_mm": 5.471,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        4,
+        1
+      ],
+      "actual_hole_rc": [
+        4,
+        1
+      ],
+      "nearest_hole_xy_mm": 1.138,
+      "derived_target_w": [
+        -0.261693,
+        -0.655811,
+        0.006
+      ]
+    },
+    {
+      "idx": 9,
+      "mode": "moved_relook",
+      "perturbation": "diag_nw_35mm_p6deg",
+      "delta_mm_deg": [
+        -35.0,
+        35.0,
+        6.0
+      ],
+      "target_hole": "R5C2",
+      "t0_pure_rgbd_p95_mm": 1.01,
+      "t0_init_target_err_mm": 0.977,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 1.044,
+        "yaw_err_deg": 0.34,
+        "res_mm": 3.1,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": false,
+        "target_front_probs": [
+          0.0421,
+          0.9578,
+          0.0001
+        ],
+        "evoi_relook_triggered": true,
+        "r_now": 0.1768,
+        "evoi_net_gain": 0.1368,
+        "relooked_wrist_live": true,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 108.64,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 45.086,
+      "xy_err_derived_mm": 1.09,
+      "z_mm": 5.476,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        4,
+        1
+      ],
+      "actual_hole_rc": [
+        4,
+        1
+      ],
+      "nearest_hole_xy_mm": 1.09,
+      "derived_target_w": [
+        -0.29818,
+        -0.673435,
+        0.006
+      ]
+    },
+    {
+      "idx": 10,
+      "mode": "moved_relook",
+      "perturbation": "minus_y_45mm_m6deg",
+      "delta_mm_deg": [
+        0.0,
+        -45.0,
+        -6.0
+      ],
+      "target_hole": "R5C2",
+      "t0_pure_rgbd_p95_mm": 0.834,
+      "t0_init_target_err_mm": 0.851,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 0.626,
+        "yaw_err_deg": 0.25,
+        "res_mm": 3.049,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": false,
+        "target_front_probs": [
+          0.0451,
+          0.9548,
+          0.0002
+        ],
+        "evoi_relook_triggered": false,
+        "r_now": 0.0229,
+        "evoi_net_gain": -0.0171,
+        "relooked_wrist_live": false,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 108.05,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 37.96,
+      "xy_err_derived_mm": 1.14,
+      "z_mm": 5.469,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        4,
+        1
+      ],
+      "actual_hole_rc": [
+        4,
+        1
+      ],
+      "nearest_hole_xy_mm": 1.14,
+      "derived_target_w": [
+        -0.259417,
+        -0.738383,
+        0.006
+      ]
+    },
+    {
+      "idx": 11,
+      "mode": "moved_relook",
+      "perturbation": "diag_sw_40mm_p8deg",
+      "delta_mm_deg": [
+        -40.0,
+        -25.0,
+        8.0
+      ],
+      "target_hole": "R5C2",
+      "t0_pure_rgbd_p95_mm": 0.829,
+      "t0_init_target_err_mm": 0.846,
+      "relooked": true,
+      "relook_info": {
+        "p95_mm": 1.317,
+        "yaw_err_deg": 0.55,
+        "res_mm": 3.123,
+        "visible_ratio": 1.0
+      },
+      "e2e_post_verification": {
+        "occlude_injected": false,
+        "target_front_probs": [
+          0.4858,
+          0.5128,
+          0.0014
+        ],
+        "evoi_relook_triggered": false,
+        "r_now": 0.0137,
+        "evoi_net_gain": -0.0263,
+        "relooked_wrist_live": false,
+        "final_disposition": "accept_complete"
+      },
+      "elapsed_s": 107.63,
+      "legacy_cached_success": false,
+      "derived_truth_success": true,
+      "xy_err_cached_mm": 53.903,
+      "xy_err_derived_mm": 0.752,
+      "z_mm": 5.461,
+      "z_in_bounds": true,
+      "target_hole_rc": [
+        4,
+        1
+      ],
+      "actual_hole_rc": [
+        4,
+        1
+      ],
+      "nearest_hole_xy_mm": 0.752,
+      "derived_target_w": [
+        -0.303497,
+        -0.736006,
+        0.006
+      ]
+    },
+    {
+      "idx": 12,
+      "mode": "moved_no_relook",
+      "perturbation": "plus_y_45mm_0deg",
+      "delta_mm_deg": [
+        0.0,
+        45.0,
+        0.0
+      ],
+      "target_hole": "R1C1",
+      "t0_pure_rgbd_p95_mm": 0.575,
+      "t0_init_target_err_mm": 0.575,
+      "relooked": false,
+      "relook_info": null,
+      "e2e_post_verification": null,
+      "elapsed_s": 98.44,
+      "legacy_cached_success": false,
+      "derived_truth_success": false,
+      "xy_err_cached_mm": 164.438,
+      "xy_err_derived_mm": 208.987,
+      "z_mm": 13.87,
+      "z_in_bounds": false,
+      "target_hole_rc": [
+        0,
+        0
+      ],
+      "actual_hole_rc": [
+        0,
+        0
+      ],
+      "nearest_hole_xy_mm": 208.987,
+      "derived_target_w": [
+        -0.11277,
+        -0.689201,
+        0.006
+      ]
+    },
+    {
+      "idx": 13,
+      "mode": "moved_no_relook",
+      "perturbation": "diag_nw_35mm_p6deg",
+      "delta_mm_deg": [
+        -35.0,
+        35.0,
+        6.0
+      ],
+      "target_hole": "R3C1",
+      "t0_pure_rgbd_p95_mm": 0.639,
+      "t0_init_target_err_mm": 0.622,
+      "relooked": false,
+      "relook_info": null,
+      "e2e_post_verification": null,
+      "elapsed_s": 154.23,
+      "legacy_cached_success": false,
+      "derived_truth_success": false,
+      "xy_err_cached_mm": 2.644,
+      "xy_err_derived_mm": 50.73,
+      "z_mm": 9.447,
+      "z_in_bounds": false,
+      "target_hole_rc": [
+        2,
+        0
+      ],
+      "actual_hole_rc": [
+        1,
+        0
+      ],
+      "nearest_hole_xy_mm": 39.995,
+      "derived_target_w": [
+        -0.230449,
+        -0.706685,
+        0.006
+      ]
+    },
+    {
+      "idx": 14,
+      "mode": "moved_no_relook",
+      "perturbation": "minus_y_45mm_m6deg",
+      "delta_mm_deg": [
+        0.0,
+        -45.0,
+        -6.0
+      ],
+      "target_hole": "R5C2",
+      "t0_pure_rgbd_p95_mm": 1.005,
+      "t0_init_target_err_mm": 0.308,
+      "relooked": false,
+      "relook_info": null,
+      "e2e_post_verification": null,
+      "elapsed_s": 153.06,
+      "legacy_cached_success": false,
+      "derived_truth_success": false,
+      "xy_err_cached_mm": 3.549,
+      "xy_err_derived_mm": 37.659,
+      "z_mm": 8.894,
+      "z_in_bounds": false,
+      "target_hole_rc": [
+        4,
+        1
+      ],
+      "actual_hole_rc": [
+        4,
+        1
+      ],
+      "nearest_hole_xy_mm": 37.659,
+      "derived_target_w": [
+        -0.259417,
+        -0.738383,
+        0.006
+      ]
+    },
+    {
+      "idx": 15,
+      "mode": "moved_no_relook",
+      "perturbation": "diag_sw_40mm_p8deg",
+      "delta_mm_deg": [
+        -40.0,
+        -25.0,
+        8.0
+      ],
+      "target_hole": "R1C1",
+      "t0_pure_rgbd_p95_mm": 1.155,
+      "t0_init_target_err_mm": 1.181,
+      "relooked": false,
+      "relook_info": null,
+      "e2e_post_verification": null,
+      "elapsed_s": 155.27,
+      "legacy_cached_success": false,
+      "derived_truth_success": false,
+      "xy_err_cached_mm": 5.803,
+      "xy_err_derived_mm": 39.367,
+      "z_mm": 10.584,
+      "z_in_bounds": false,
+      "target_hole_rc": [
+        0,
+        0
+      ],
+      "actual_hole_rc": [
+        0,
+        0
+      ],
+      "nearest_hole_xy_mm": 39.367,
+      "derived_target_w": [
+        -0.150966,
+        -0.749006,
+        0.006
+      ]
+    }
+  ]
+}
