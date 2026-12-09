@@ -37,9 +37,18 @@
         <div class="control-group">
           <label for="condSelect">Study Condition</label>
           <select id="condSelect">
-            <option value="neuro_evoi" selected>C3: Neuro-Symbolic WebAR + EVOI</option>
-            <option value="naive_entropy">C2: Binary WebAR + Norm. Entropy</option>
-            <option value="separated_2d">C1: Separated 2D (No AR Overlay)</option>
+            <option value="neuro_evoi" selected>C: Selective Relook (EVOI gate)</option>
+            <option value="no_relook">A: Baseline (no relook, overlay on)</option>
+            <option value="always_relook">B: Uniform Relook (every checkpoint)</option>
+            <option value="naive_entropy">Legacy: Norm. Entropy gate</option>
+            <option value="separated_2d">Legacy: separated 2D (no overlay)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="stageSelect">Checkpoint</label>
+          <select id="stageSelect">
+            <option value="pre">PRE_GRASP (before placement)</option>
+            <option value="post" selected>POST_RELEASE (after placement)</option>
           </select>
         </div>
         <div class="control-group">

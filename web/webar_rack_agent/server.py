@@ -38,6 +38,7 @@ from webar_agent.evoi import (
     DEFAULT_LOSS,
     EVOIAgentPolicy,
     EntropyRelookPolicy,
+    FixedRelookPolicy,
     NoRelookPolicy,
     NormalizedEntropyRelookPolicy,
     shannon_entropy,
@@ -55,11 +56,127 @@ from webar_agent.realsense_frontend import (
 from webar_agent.slot_classifier import (
     SlotOccupancyNet,
     bayesian_fuse_post_belief,
+    bayesian_fuse_pre_belief,
     extract_slot_crops,
     hsv_cap_pseudo_probs,
+    pre_grasp_rgbd_to_belief,
     slot_probs_to_post_belief,
 )
 from webar_agent.types import Checkpoint, ObservationFeatures, UserOrder, ViewSpec
+
+
+# ---------------------------------------------------------------------------
+# Study conditions
+# ---------------------------------------------------------------------------
+# no_relook      : front view + Tier-0 WebAR overlay, never relooks (Baseline A)
+# always_relook  : force a wrist relook at EVERY checkpoint (Uniform B), budget 2
+# neuro_evoi     : observation-marginalized EVOI gate (Selective C)
+# naive_entropy  : normalized-entropy gate, kept as a legacy comparison arm
+# separated_2d   : no relook AND no spatial overlay (legacy C1, NOT the Baseline;
+#                  it confounds overlay with relook policy and must not be used
+#                  as the control condition in the human study)
+CONDITIONS = ("neuro_evoi", "no_relook", "always_relook", "naive_entropy", "separated_2d")
+
+
+def relook_budget_for(condition: str) -> int:
+    return 2 if condition == "always_relook" else 1
+
+
+def make_relook_policy(condition: str, loss_cfg=DEFAULT_LOSS, obs_error_rate: float = 0.0):
+    """Return (policy, budget) for a study condition."""
+    if condition in ("no_relook", "separated_2d"):
+        return NoRelookPolicy(loss_cfg), relook_budget_for(condition)
+    if condition == "naive_entropy":
+        return NormalizedEntropyRelookPolicy(0.25, loss_cfg), relook_budget_for(condition)
+    if condition == "always_relook":
+        return FixedRelookPolicy("back", loss_cfg), relook_budget_for(condition)
+    return EVOIAgentPolicy(loss_cfg, obs_error_rate=obs_error_rate), relook_budget_for(condition)
+
+
+PRE_SHIFT_THRESH_MM = 18.0
+PRE_VIS_OCCL_THRESH = 0.6
+
+
+def pre_grasp_block(
+    ep: dict[str, Any],
+    ep_key: str,
+    order: "UserOrder",
+    views: list,
+    front_obs: "ObservationFeatures",
+    condition: str,
+    loss_cfg=DEFAULT_LOSS,
+    obs_error_rate: float = 0.0,
+) -> dict[str, Any]:
+    """Run the PRE_GRASP checkpoint for one episode and return its payload.
+
+    The pre-grasp event is fully determined by pure RGB-D registration metrics
+    (shift estimate, visible ratio, symmetry multiplicity); it needs no image.
+    If the episode metadata carries no pre-grasp record the block reports
+    available=False instead of silently reusing post-release data.
+    """
+    pre = ep.get("pre_grasp")
+    if not pre:
+        return {
+            "available": False,
+            "reason": "pre_grasp metadata missing for this episode",
+            "front_img_url": None,
+            "back_img_url": None,
+        }
+
+    hyps = pre_grasp_rgbd_to_belief(
+        user_order=order,
+        rack_shift_est_mm=float(pre["rack_shift_est_mm"]),
+        visible_ratio=float(pre["visible_ratio"]),
+        n_sol=int(pre.get("n_sol_mod180", pre.get("n_sol", 1)) or 1),
+        pose_margin=pre.get("margin"),
+        shift_thresh_mm=PRE_SHIFT_THRESH_MM,
+        vis_occl_thresh=PRE_VIS_OCCL_THRESH,
+    )
+    pol, budget = make_relook_policy(condition, loss_cfg, obs_error_rate)
+    gw = ObservationGateway(
+        f"{ep_key}:pre_grasp",
+        order,
+        front_obs,
+        {"back": ObservationFeatures("back", 0.3, 0.05, True, True, False)},
+        budget=budget,
+    )
+    dec = pol.decide(Checkpoint.PRE_GRASP, hyps, views, gw.budget)
+    gw.log_decision_before_reveal(dec)
+
+    final_hyps, final_dec = hyps, dec
+    if dec.should_relook and dec.chosen_view == "back" and condition != "separated_2d":
+        _ = gw.request_relook("back", dec)
+        pb = ep.get("pre_back") or {}
+        if pb.get("rack_shift_est_mm") is not None:
+            final_hyps = bayesian_fuse_pre_belief(
+                hyps,
+                relook_rack_shift_mm=float(pb["rack_shift_est_mm"]),
+                relook_visible_ratio=float(pb.get("visible_ratio", 0.0)),
+                shift_thresh_mm=PRE_SHIFT_THRESH_MM,
+                p_vis=1.0,
+            )
+        final_dec = NoRelookPolicy(loss_cfg).decide(Checkpoint.PRE_GRASP, final_hyps, views, gw.budget)
+
+    gains = dec.net_gain_by_view or {}
+    return {
+        "available": True,
+        "checkpoint": "pre_grasp",
+        "shift_est_mm": round(float(pre["rack_shift_est_mm"]), 3),
+        "visible_ratio": round(float(pre["visible_ratio"]), 4),
+        "n_sol_mod180": int(pre.get("n_sol_mod180", pre.get("n_sol", 1)) or 1),
+        "prior": [round(float(h.prob), 4) for h in hyps],
+        "r_now": round(float(dec.r_now), 4),
+        "evoi_net_gain": round(float(gains.get("back", float("nan"))), 4) if gains else None,
+        "should_relook": bool(dec.should_relook),
+        "budget_after": int(gw.budget),
+        "initial_action": dec.recommended_action.value,
+        "final_action": final_dec.recommended_action.value,
+        "reason": dec.reason,
+        # No pre-grasp camera frame exists in the current dataset (all rendered
+        # assets are post-placement). Reported as null rather than faked.
+        "front_img_url": None,
+        "back_img_url": None,
+    }
 
 
 DEFAULT_OBS_ERROR_RATE = 0.0161
@@ -522,13 +639,8 @@ class WorkbenchState:
         post_hyps = slot_probs_to_post_belief(order, front_probs, in_frame_arr, rack_shifted=True, occl_prior_weight=0.20)
         views = [ViewSpec("back", p_vis=1.0, c_move=float(c_move), reachable=True)]
         front_obs = ObservationFeatures("front", mean_blue, max_orange, rack_detected, True, bool(rack_detected and (temporal_gate_active or vis_ratio < 0.6)))
-        gw = ObservationGateway("realsense_live", order, front_obs, {}, budget=1)
-        if condition == "naive_entropy":
-            pol = NormalizedEntropyRelookPolicy(0.25, DEFAULT_LOSS)
-        elif condition == "separated_2d":
-            pol = NoRelookPolicy(DEFAULT_LOSS)
-        else:
-            pol = EVOIAgentPolicy(DEFAULT_LOSS, obs_error_rate=self.obs_error_rate)
+        pol, budget_live = make_relook_policy(condition, DEFAULT_LOSS, self.obs_error_rate)
+        gw = ObservationGateway("realsense_live", order, front_obs, {}, budget=budget_live)
         dec = pol.decide(Checkpoint.POST_RELEASE, post_hyps, views, gw.budget)
         gw.log_decision_before_reveal(dec)
         evoi_ms = (time.perf_counter() - t_dec0) * 1000.0
@@ -602,6 +714,7 @@ class WorkbenchState:
         target_rc: tuple[int, int] | None = None,
         c_move: float = 0.04,
         debug_view: str = "rgb",
+        stage: str = "post",
     ) -> dict[str, Any]:
         if self.mode == "realsense" and scene_key == "live":
             return self._evaluate_live_realsense(condition=condition, target_rc=target_rc, c_move=c_move, debug_view=debug_view)
@@ -645,14 +758,14 @@ class WorkbenchState:
         )
         views = [ViewSpec("back", p_vis=1.0, c_move=float(c_move), reachable=True)]
         front_obs = ObservationFeatures("front", 0.25, 0.02, True, True, ep["regime"] != "clear")
-        gw = ObservationGateway(ep_key, order, front_obs, {"back": ObservationFeatures("back", 0.3, 0.05, True, True, False)}, budget=1)
-
-        if condition == "naive_entropy":
-            pol = NormalizedEntropyRelookPolicy(0.25, DEFAULT_LOSS)
-        elif condition == "separated_2d":
-            pol = NoRelookPolicy(DEFAULT_LOSS)
-        else:
-            pol = EVOIAgentPolicy(DEFAULT_LOSS, obs_error_rate=self.obs_error_rate)
+        pol_post, budget_post = make_relook_policy(condition, DEFAULT_LOSS, self.obs_error_rate)
+        gw = ObservationGateway(
+            ep_key,
+            order,
+            front_obs,
+            {"back": ObservationFeatures("back", 0.3, 0.05, True, True, False)},
+            budget=budget_post,
+        )
 
         dec = pol.decide(Checkpoint.POST_RELEASE, post_hyps, views, gw.budget)
         gw.log_decision_before_reveal(dec)
@@ -663,6 +776,12 @@ class WorkbenchState:
             _ = gw.request_relook("back", dec)
             final_hyps = bayesian_fuse_post_belief(post_hyps, back_probs, in_frame, occl_prior_weight=0.20)
             final_dec = NoRelookPolicy(DEFAULT_LOSS).decide(Checkpoint.POST_RELEASE, final_hyps, views, gw.budget)
+
+        pre_payload = None
+        if stage == "pre":
+            pre_payload = pre_grasp_block(
+                ep, ep_key, order, views, front_obs, condition, DEFAULT_LOSS, self.obs_error_rate
+            )
 
         evoi_ms = (time.perf_counter() - t_dec0) * 1000.0
         total_ms = (time.perf_counter() - t0) * 1000.0
@@ -704,6 +823,8 @@ class WorkbenchState:
             "regime": ep["regime"],
             "event": ep["event"],
             "condition": condition,
+            "stage": stage,
+            "pre": pre_payload,
             "target_rc": list(rc_tgt),
             "target_label": f"R{rc_tgt[0] + 1}C{rc_tgt[1] + 1}",
             "gt_actual_rc": ep["gt_actual_rc"],
@@ -917,12 +1038,17 @@ class WebARHandler(SimpleHTTPRequestHandler):
             cond = qs.get("condition", ["neuro_evoi"])[0]
             c_move = float(qs.get("c_move", ["0.04"])[0])
             debug_view = qs.get("debug_view", ["rgb"])[0]
+            stage = qs.get("stage", ["post"])[0]
+            if stage not in ("pre", "post"):
+                stage = "post"
             tgt = qs.get("target", [None])[0]
             tgt_rc = None
             if tgt and "_" in tgt:
                 parts = tgt.split("_")
                 tgt_rc = (int(parts[0]), int(parts[1]))
-            self._send_json(STATE.evaluate_scene(scene, cond, tgt_rc, c_move, debug_view=debug_view))
+            self._send_json(
+                STATE.evaluate_scene(scene, cond, tgt_rc, c_move, debug_view=debug_view, stage=stage)
+            )
             return
 
         if parsed.path == "/api/benchmark":

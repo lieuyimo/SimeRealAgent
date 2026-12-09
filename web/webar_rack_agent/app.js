@@ -3,6 +3,7 @@ import * as THREE from "./vendor/three.module.min.js";
 const els = {
   sceneSelect: document.getElementById("sceneSelect"),
   condSelect: document.getElementById("condSelect"),
+  stageSelect: document.getElementById("stageSelect"),
   cMoveInput: document.getElementById("cMoveInput"),
   debugViewSelect: document.getElementById("debugViewSelect"),
   auxPipSelect: document.getElementById("auxPipSelect"),
@@ -44,6 +45,7 @@ const els = {
 const params = new URLSearchParams(window.location.search);
 if (params.has("scene")) els.sceneSelect.value = params.get("scene");
 if (params.has("condition")) els.condSelect.value = params.get("condition");
+if (params.has("stage") && els.stageSelect) els.stageSelect.value = params.get("stage");
 if (params.has("c_move")) els.cMoveInput.value = params.get("c_move");
 if (params.has("debug_view")) els.debugViewSelect.value = params.get("debug_view");
 if (params.has("aux_pip") && els.auxPipSelect) els.auxPipSelect.value = params.get("aux_pip");
@@ -349,7 +351,7 @@ function updateSceneData(data) {
       if (m.should_relook) {
         revealWristCharged(
           data,
-          "AUX WRIST CAM (EVOI > 0)",
+          data.condition === "always_relook" ? "WRIST CAM (UNIFORM)" : "AUX WRIST CAM (EVOI > 0)",
           "Budget 1→0",
           data.aux_msg || "USB HD Camera",
         );
@@ -368,7 +370,11 @@ function updateSceneData(data) {
   } else if (m.should_relook && data.back_img_url && data.condition !== "separated_2d") {
     revealWristCharged(
       data,
-      data.condition === "naive_entropy" ? "WRIST VIEW (ENTROPY)" : "WRIST CAMERA (EVOI > 0)",
+      data.condition === "naive_entropy"
+        ? "WRIST VIEW (ENTROPY)"
+        : data.condition === "always_relook"
+          ? "WRIST CAM (UNIFORM)"
+          : "WRIST CAMERA (EVOI > 0)",
       `Budget 1→${m.budget_after}`,
       `Resolved: ${data.target_label} → ${m.final_action.toUpperCase()}`,
     );
@@ -387,6 +393,44 @@ function updateSceneData(data) {
     } else if (data.condition === "separated_2d") {
       els.arBanner.className = "ar-banner warn";
       els.arBanner.textContent = "Separated 2D Condition: Spatial WebAR overlay disabled";
+    }
+  }
+
+  // ---- PRE_GRASP checkpoint -------------------------------------------------
+  // The pre-grasp decision is fully determined by pure RGB-D registration
+  // metrics, so it can be shown without any camera frame. What does NOT yet
+  // exist in this dataset is a pre-grasp *image* (every rendered asset is
+  // post-placement), so the wrist relook cannot be visually presented at this
+  // checkpoint yet. We say so explicitly instead of reusing the post-release
+  // frame, which would silently corrupt the study.
+  if (data.stage === "pre") {
+    els.wristPip.classList.add("hidden");
+    setOperatorControlsEnabled(true);
+    const pre = data.pre;
+    if (!pre || pre.available !== true) {
+      els.arBanner.className = "ar-banner warn";
+      els.arBanner.textContent =
+        "PRE_GRASP — no pre-grasp metadata for this episode; checkpoint unavailable.";
+      els.dispReason.textContent = "PRE_GRASP: metadata missing";
+      els.dispAction.textContent = "N/A";
+    } else {
+      els.kpiRnow.textContent = pre.r_now.toFixed(4);
+      els.kpiEvoi.textContent =
+        pre.evoi_net_gain === null || Number.isNaN(pre.evoi_net_gain)
+          ? "n/a"
+          : (pre.evoi_net_gain >= 0 ? "+" : "") + pre.evoi_net_gain.toFixed(4);
+      els.dispAction.textContent = pre.final_action.toUpperCase();
+      els.dispAction.style.color =
+        pre.final_action === "proceed_cached" ? "#10b981" : "#f59e0b";
+      els.dispReason.textContent =
+        `PRE_GRASP: shift=${pre.shift_est_mm.toFixed(1)} mm · vis=${(pre.visible_ratio * 100).toFixed(0)}% · ` +
+        `n_sol=${pre.n_sol_mod180} · prior=[${pre.prior.join(", ")}] → ${pre.final_action.toUpperCase()}`;
+      els.arBanner.className = "ar-banner warn";
+      els.arBanner.textContent =
+        `PRE_GRASP (geometry-only — no pre-grasp camera frame rendered yet): ` +
+        `shift ${pre.shift_est_mm.toFixed(1)} mm, visible ${(pre.visible_ratio * 100).toFixed(0)}%` +
+        `${pre.should_relook ? " → wrist relook requested" : " → relook skipped"} ` +
+        `→ ${pre.final_action.toUpperCase()}`;
     }
   }
 
@@ -411,6 +455,7 @@ async function fetchFrame() {
     const qs = new URLSearchParams({
       scene: els.sceneSelect.value,
       condition: els.condSelect.value,
+      stage: els.stageSelect ? els.stageSelect.value : "post",
       c_move: els.cMoveInput.value || "0.04",
       debug_view: els.debugViewSelect ? els.debugViewSelect.value : "rgb",
     });
@@ -553,6 +598,7 @@ if (els.btnResetPlane) {
       livePollTimer = null;
     }
     if (el === els.sceneSelect) selectedTarget = null;
+    cancelRelook();
     fetchFrame();
   });
 });

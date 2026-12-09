@@ -11,16 +11,21 @@
 
 ## 0. 前置条件（未完成不得开始招募）
 
+> 状态更新 2026-12-09：P1 / P2 / P3b（决策层）已完成并通过浏览器验证；**P7（PRE 相机帧渲染）与 P8（试次调度）仍缺失**，二者未完成前不得开始招募。
+
 本协议定义的三个条件，**当前工作台尚未全部接线**。开跑前必须完成下列改动并复核：
 
 | # | 事项 | 现状 | 要求 |
 |---|---|---|---|
-| P1 | 条件 `no_relook`（仅主视角 + AR 叠加，不补看） | **缺失**。现有 `separated_2d` 是「不补看 **且关掉 AR 叠加**」，与本协议的 Baseline **不是同一个条件** | 新增 `no_relook` = `NoRelookPolicy` 但保留 Tier 0 叠加 |
-| P2 | 条件 `always_relook`（每个检查点都触发腕部移动） | **缺失**。现有 `naive_entropy` 是熵阈值门控；`aux_pip=always` 是**常驻双摄监看，零延迟**，**不是本条件** | 新增 `always_relook` = `FixedRelookPolicy("back")`，两个检查点都强制补看 |
-| P3 | 条件 `agent_relook`（选择性补看） | 已有 `neuro_evoi` | 沿用，作为 Selective 条件 |
+| P1 | 条件 `no_relook`（仅主视角 + AR 叠加，不补看） | ✅ **已完成** | `server.py` 新增 `make_relook_policy()` 工厂；`no_relook` = `NoRelookPolicy` 且保留 Tier 0 叠加。注意 `separated_2d` **仍存在但不得用作 Baseline**（它同时关掉了叠加） |
+| P2 | 条件 `always_relook`（每个检查点都触发腕部移动） | ✅ **已完成** | `always_relook` = `FixedRelookPolicy("back")`，`relook_budget_for()` 返回 **budget=2**，PRE 与 POST 都强制补看；前端 PiP 标题显示 `WRIST CAM (UNIFORM)` 而非 EVOI |
+| P3 | 条件 `agent_relook`（选择性补看） | ✅ 已有 `neuro_evoi` | 沿用，作为 Selective 条件 |
+| P3b | **PRE_GRASP 检查点** | ✅ **决策层已完成**（`pre_grasp_block()` + `?stage=pre` + 前端渲染）<br>⚠️ **视觉刺激缺失**：数据集中只有 `post_front` / `post_back`（720 张，0 张 pre），PRE 阶段目前只能呈现几何读数，**不能呈现相机画面** | 见 P7 |
 | P4 | 补看延迟 | 已实现（默认 2600 ms，`?relook_delay=` 可覆盖） | 三个条件**统一** 2600 ms；Baseline 不触发故不产生延迟 |
 | P5 | 逐试次埋点 | 已有 `trial_duration_ms`、`relook_delay_ms`、`relook_triggered`、`relook_waited_ms`、`relook_completed` | **追加** `t_decision_a_ms`（呈现→首次作答）、`t_after_wait_ms`（补看完成→作答）、`answer_before_wait` / `answer_after_wait`、`changed_after_wait`（见 §7） |
 | P6 | 盲法 | — | 作答前**不得**显示真值、正确/错误反馈、或"本次是否真的错放"；反馈仅在整块结束后可选展示 |
+| P7 | **PRE_GRASP 相机帧渲染** | ❌ **缺失** | 需为试次池的每条 episode 渲出 `pre_front` / `pre_back` 各一张。属**纯增量**：`eval_v2_comprehensive.py` 从未使用 `pre_grasp.front_img`，因此新增渲染不影响任何冻结数字 |
+| P8 | **试次调度 / episode 浏览器** | ❌ **缺失** | 目前 `qualitative_meta.json` 只有 3 个固定场景 + 1 个 clear demo，没有按拉丁方调度 36 试次的层 |
 
 > **P2 是本次协议最易出错的一处**：若误用 `aux_pip=always` 作为 Uniform 条件，则腕部画面常驻且零等待，**操作员感受不到任何中断代价**，"按需 vs 均匀打断"这一核心假设将被测成空气。协议要求 Uniform 条件与 Selective 条件**共用同一条 2600 ms 延迟路径**。
 
