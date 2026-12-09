@@ -87,25 +87,14 @@ class WorkbenchState:
         self._capture_thread: threading.Thread | None = None
         self._latest_frame: tuple[np.ndarray, np.ndarray, np.ndarray, float] | None = None
         self.live_started = False
+        self.live_connected = False
         self.cached_plane: dict[str, Any] | None = None
         self._last_valid_pose: dict[str, Any] | None = None
         self._last_valid_ts: float = 0.0
         self.last_rgb: np.ndarray | None = None
         self.last_rgb_jpg: bytes | None = None
         self.cls_model: SlotOccupancyNet | None = None
-        if self.mode == "realsense" and self.rs_connected:
-            self.live_started = self.realsense.start()
-            if self.live_started:
-                for _ in range(3):
-                    warm = self.realsense.read(timeout_ms=1500)
-                    if warm is not None:
-                        rgb_w, depth_w, k_w = warm
-                        self._latest_frame = (rgb_w, depth_w, k_w, time.perf_counter())
-                        ok_w, buf_w = cv2.imencode(".jpg", cv2.cvtColor(rgb_w, cv2.COLOR_RGB2BGR), [int(cv2.IMWRITE_JPEG_QUALITY), 88])
-                        if ok_w:
-                            self.last_rgb_jpg = buf_w.tobytes()
-                self._capture_thread = threading.Thread(target=self._capture_loop, name="realsense-capture", daemon=True)
-                self._capture_thread.start()
+        if self.mode == "realsense":
             ckpt_p = REPO_ROOT / "runs" / "check05-20261217" / "slot_classifier_frozen.pt"
             if ckpt_p.is_file():
                 try:
@@ -120,17 +109,103 @@ class WorkbenchState:
                     self.cls_model = mdl
                 except Exception:
                     self.cls_model = None
+            if self.rs_connected:
+                self.live_started = self.realsense.start()
+                self.live_connected = self.live_started
+                if self.live_started:
+                    for _ in range(3):
+                        try:
+                            warm = self.realsense.read(timeout_ms=1500)
+                        except Exception:
+                            warm = None
+                        if warm is not None:
+                            rgb_w, depth_w, k_w = warm
+                            self._latest_frame = (rgb_w, depth_w, k_w, time.perf_counter())
+                            ok_w, buf_w = cv2.imencode(".jpg", cv2.cvtColor(rgb_w, cv2.COLOR_RGB2BGR), [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                            if ok_w:
+                                self.last_rgb_jpg = buf_w.tobytes()
+            if not self.live_connected:
+                self.last_rgb_jpg = self._make_disconnected_jpg(self.rs_msg)
+            self._capture_thread = threading.Thread(target=self._capture_loop, name="realsense-capture", daemon=True)
+            self._capture_thread.start()
+
+    @staticmethod
+    def _make_disconnected_jpg(msg: str) -> bytes | None:
+        canvas = np.full((480, 640, 3), (30, 23, 15), dtype=np.uint8)
+        cv2.putText(canvas, "RealSense D435i Disconnected", (125, 215), cv2.FONT_HERSHEY_SIMPLEX, 0.85, (147, 197, 253), 2, cv2.LINE_AA)
+        cv2.putText(canvas, str(msg)[:58], (115, 255), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (203, 213, 225), 1, cv2.LINE_AA)
+        cv2.putText(canvas, "Plug USB cable in to auto-reconnect...", (140, 290), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (110, 231, 183), 1, cv2.LINE_AA)
+        ok_j, buf = cv2.imencode(".jpg", canvas, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+        return buf.tobytes() if ok_j else None
 
     def _capture_loop(self) -> None:
-        while not self._stop_evt.is_set() and self.live_started:
-            try:
-                frame = self.realsense.read(timeout_ms=1000)
-            except Exception:
-                frame = None
-            if frame is not None:
-                rgb_u8, depth_m, k_cv = frame
-                with self._rs_lock:
-                    self._latest_frame = (rgb_u8, depth_m, k_cv, time.perf_counter())
+        consec_fail = 0
+        while not self._stop_evt.is_set():
+            with self._rs_lock:
+                connected = self.live_connected
+            if connected:
+                try:
+                    frame = self.realsense.read(timeout_ms=1000)
+                except Exception:
+                    frame = None
+                if frame is not None:
+                    consec_fail = 0
+                    rgb_u8, depth_m, k_cv = frame
+                    with self._rs_lock:
+                        self._latest_frame = (rgb_u8, depth_m, k_cv, time.perf_counter())
+                else:
+                    consec_fail += 1
+                    if consec_fail >= 2:
+                        self.realsense.stop()
+                        consec_fail = 0
+                        disc_msg = "Disconnected — waiting for USB reconnect"
+                        disc_jpg = self._make_disconnected_jpg(disc_msg)
+                        with self._rs_lock:
+                            self._latest_frame = None
+                            self.cached_plane = None
+                            self._last_valid_pose = None
+                            self._last_valid_ts = 0.0
+                            self.live_connected = False
+                            self.rs_connected = False
+                            self.rs_msg = disc_msg
+                            self.last_rgb_jpg = disc_jpg
+                        print("[RealSense] Stream lost; waiting for USB reconnect...", flush=True)
+            else:
+                if self._stop_evt.wait(1.0):
+                    break
+                ok, dev_msg = RealSenseCapture.probe_device()
+                if not ok:
+                    with self._rs_lock:
+                        self.rs_connected = False
+                        self.rs_msg = dev_msg
+                    continue
+                if self._stop_evt.wait(0.5):
+                    break
+                started = self.realsense.start()
+                if started:
+                    last_warm = None
+                    last_jpg = None
+                    for _ in range(3):
+                        try:
+                            w = self.realsense.read(timeout_ms=1500)
+                        except Exception:
+                            w = None
+                        if w is not None:
+                            rgb_w, depth_w, k_w = w
+                            last_warm = (rgb_w, depth_w, k_w, time.perf_counter())
+                            ok_w, buf_w = cv2.imencode(".jpg", cv2.cvtColor(rgb_w, cv2.COLOR_RGB2BGR), [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                            if ok_w:
+                                last_jpg = buf_w.tobytes()
+                    consec_fail = 0
+                    with self._rs_lock:
+                        self._latest_frame = last_warm
+                        if last_jpg is not None:
+                            self.last_rgb_jpg = last_jpg
+                        self.live_started = True
+                        self.live_connected = True
+                        self.rs_connected = True
+                        self.rs_msg = dev_msg
+                    print(f"[RealSense] Reconnected: {dev_msg}", flush=True)
 
     def reset_plane_cache(self) -> None:
         with self._rs_lock:
@@ -142,8 +217,7 @@ class WorkbenchState:
         self._stop_evt.set()
         if self._capture_thread is not None and self._capture_thread.is_alive():
             self._capture_thread.join(timeout=1.5)
-        if self.live_started:
-            self.realsense.stop()
+        self.realsense.stop()
 
     def _render_debug_jpg(
         self,
@@ -186,19 +260,76 @@ class WorkbenchState:
         target_rc: tuple[int, int] | None = None,
         c_move: float = 0.04,
         debug_view: str = "rgb",
-    ) -> dict[str, Any] | None:
+    ) -> dict[str, Any]:
         with self._rs_lock:
             frame = self._latest_frame
             plane_cache_local = self.cached_plane
             prev_pose = self._last_valid_pose
             prev_ts = self._last_valid_ts
-        if frame is None:
-            raw = self.realsense.read(timeout_ms=1000)
-            if raw is None:
-                return None
-            rgb_u8, depth_m, k_cv = raw
-        else:
-            rgb_u8, depth_m, k_cv, _ = frame
+            live_ok = self.live_connected
+            rs_msg_local = self.rs_msg
+        now_t = time.perf_counter()
+        rc_tgt = tuple(target_rc) if target_rc is not None else (0, 0)
+        tgt_idx = rc_tgt[0] * 2 + rc_tgt[1]
+        camera_connected = bool(live_ok and frame is not None and (now_t - frame[3]) <= 3.0)
+        if not camera_connected:
+            empty_holes = []
+            for idx in range(10):
+                r, c = divmod(idx, 2)
+                empty_holes.append({
+                    "index": idx,
+                    "label": f"R{r + 1}C{c + 1}",
+                    "rc": [r, c],
+                    "local_xyz": self.template.holes_local[idx].tolist(),
+                    "uv": [320.0, 240.0],
+                    "front_probs": [1.0, 0.0, 0.0],
+                    "back_probs": [1.0, 0.0, 0.0],
+                    "front_class": "empty",
+                    "belief_prob": 0.1,
+                    "is_target": idx == tgt_idx,
+                })
+            return {
+                "mode": "realsense_live",
+                "scene_key": "live",
+                "debug_view": debug_view,
+                "camera_connected": False,
+                "realsense_msg": rs_msg_local,
+                "rack_detected": False,
+                "temporal_gate_active": False,
+                "plane_cached": False,
+                "table_inlier_ratio": 0.0,
+                "res_mm": None,
+                "episode_id": "realsense_live",
+                "regime": "live",
+                "event": "live",
+                "condition": condition,
+                "target_rc": list(rc_tgt),
+                "target_label": f"R{rc_tgt[0] + 1}C{rc_tgt[1] + 1}",
+                "gt_actual_rc": list(rc_tgt),
+                "front_img_url": f"/api/live_rgb.jpg?t={time.time_ns()}",
+                "back_img_url": None,
+                "intrinsics_cv": [604.0, 604.0, 320.0, 240.0],
+                "image_size": [640, 480],
+                "pose_gl": {"R": np.eye(3).tolist(), "t": [0.0, 0.0, -0.85]},
+                "reprojection_err_px": 0.0,
+                "holes": empty_holes,
+                "metrics": {
+                    "entropy_bits": 0.0,
+                    "norm_entropy": 0.0,
+                    "r_now": 0.0,
+                    "c_move": float(c_move),
+                    "evoi_net_gain": -float(c_move),
+                    "should_relook": False,
+                    "budget_after": 1,
+                    "initial_action": "handoff_human",
+                    "final_action": "handoff_human",
+                    "reason": "realsense_disconnected",
+                    "suppressed_nontarget_occl": False,
+                },
+                "timing_ms": {"pose_solve_ms": 0.0, "evoi_gateway_ms": 0.0, "api_total_ms": 0.0},
+            }
+        assert frame is not None
+        rgb_u8, depth_m, k_cv, _ = frame
         t0 = time.perf_counter()
         h_img, w_img = rgb_u8.shape[:2]
 
@@ -230,7 +361,8 @@ class WorkbenchState:
 
         jpg_bytes = self._render_debug_jpg(rgb_u8, depth_m, debug_view, inlier_ratio)
         if jpg_bytes is not None:
-            self.last_rgb_jpg = jpg_bytes
+            with self._rs_lock:
+                self.last_rgb_jpg = jpg_bytes
 
         est_holes = np.asarray(reg["est_holes_w"], dtype=np.float64).reshape(10, 3)
         raw_locked = bool(reg.get("valid", False) and float(reg.get("res_mm", 999.0)) <= 12.0 and int(reg.get("n_obs", 0)) >= 60)
@@ -340,6 +472,8 @@ class WorkbenchState:
             "mode": "realsense_live",
             "scene_key": "live",
             "debug_view": debug_view,
+            "camera_connected": True,
+            "realsense_msg": rs_msg_local,
             "rack_detected": rack_detected,
             "temporal_gate_active": temporal_gate_active,
             "plane_cached": plane_was_cached,
@@ -383,10 +517,8 @@ class WorkbenchState:
         c_move: float = 0.04,
         debug_view: str = "rgb",
     ) -> dict[str, Any]:
-        if self.live_started and scene_key == "live":
-            live_res = self._evaluate_live_realsense(condition=condition, target_rc=target_rc, c_move=c_move, debug_view=debug_view)
-            if live_res is not None:
-                return live_res
+        if self.mode == "realsense" and scene_key == "live":
+            return self._evaluate_live_realsense(condition=condition, target_rc=target_rc, c_move=c_move, debug_view=debug_view)
         t0 = time.perf_counter()
         ep_key = SCENE_ALIASES.get(scene_key, scene_key)
         if ep_key not in self.meta:
@@ -620,25 +752,33 @@ class WebARHandler(SimpleHTTPRequestHandler):
             return
 
         if parsed.path == "/api/live_rgb.jpg":
-            if STATE.last_rgb_jpg is not None:
+            with STATE._rs_lock:
+                jpg_data = STATE.last_rgb_jpg
+            if jpg_data is not None:
                 self.send_response(200)
                 self.send_header("Content-Type", "image/jpeg")
-                self.send_header("Content-Length", str(len(STATE.last_rgb_jpg)))
+                self.send_header("Content-Length", str(len(jpg_data)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
-                self.wfile.write(STATE.last_rgb_jpg)
+                self.wfile.write(jpg_data)
                 return
             self.send_error(404)
             return
 
         if parsed.path == "/api/status":
+            with STATE._rs_lock:
+                rs_conn = STATE.rs_connected
+                rs_msg = STATE.rs_msg
+                live_conn = STATE.live_connected
+                live_start = STATE.live_started
             self._send_json(
                 {
                     "ok": True,
                     "mode": STATE.mode,
-                    "realsense_connected": STATE.rs_connected,
-                    "realsense_msg": STATE.rs_msg,
-                    "live_started": STATE.live_started,
+                    "realsense_connected": rs_conn,
+                    "realsense_msg": rs_msg,
+                    "live_started": live_start,
+                    "live_connected": live_conn,
                 }
             )
             return
@@ -661,7 +801,7 @@ class WebARHandler(SimpleHTTPRequestHandler):
 
         if parsed.path == "/api/frame":
             qs = parse_qs(parsed.query)
-            default_scene = "live" if STATE.live_started else "target_occl"
+            default_scene = "live" if STATE.mode == "realsense" else "target_occl"
             scene = qs.get("scene", [default_scene])[0]
             cond = qs.get("condition", ["neuro_evoi"])[0]
             c_move = float(qs.get("c_move", ["0.04"])[0])

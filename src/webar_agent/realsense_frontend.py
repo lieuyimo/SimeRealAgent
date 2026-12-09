@@ -691,21 +691,27 @@ class RealSenseCapture:
             return False
         import pyrealsense2 as rs  # type: ignore[import-not-found]
 
-        pipe = rs.pipeline()
-        cfg = rs.config()
-        cfg.enable_stream(rs.stream.color, self.width, self.height, rs.format.rgb8, self.fps)
-        cfg.enable_stream(rs.stream.depth, self.width, self.height, rs.format.z16, self.fps)
-        profile = pipe.start(cfg)
-        self._depth_scale = float(profile.get_device().first_depth_sensor().get_depth_scale())
-        self._align = rs.align(rs.stream.color)
-        intr = (
-            profile.get_stream(rs.stream.color)
-            .as_video_stream_profile()
-            .get_intrinsics()
-        )
-        self._K_cv = np.array([intr.fx, intr.fy, intr.ppx, intr.ppy], dtype=float)
-        self._pipeline = pipe
-        return True
+        if self._pipeline is not None:
+            self.stop()
+        try:
+            pipe = rs.pipeline()
+            cfg = rs.config()
+            cfg.enable_stream(rs.stream.color, self.width, self.height, rs.format.rgb8, self.fps)
+            cfg.enable_stream(rs.stream.depth, self.width, self.height, rs.format.z16, self.fps)
+            profile = pipe.start(cfg)
+            self._depth_scale = float(profile.get_device().first_depth_sensor().get_depth_scale())
+            self._align = rs.align(rs.stream.color)
+            intr = (
+                profile.get_stream(rs.stream.color)
+                .as_video_stream_profile()
+                .get_intrinsics()
+            )
+            self._K_cv = np.array([intr.fx, intr.fy, intr.ppx, intr.ppy], dtype=float)
+            self._pipeline = pipe
+            return True
+        except Exception:  # pragma: no cover
+            self.stop()
+            return False
 
     def read(self, timeout_ms: int = 1000) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
         if self._pipeline is None or self._align is None or self._K_cv is None:
@@ -721,6 +727,12 @@ class RealSenseCapture:
         return rgb, depth_m, self._K_cv.copy()
 
     def stop(self) -> None:
-        if self._pipeline is not None:
-            self._pipeline.stop()
-            self._pipeline = None
+        pipe = self._pipeline
+        self._pipeline = None
+        self._align = None
+        self._K_cv = None
+        if pipe is not None:
+            try:
+                pipe.stop()
+            except Exception:
+                pass

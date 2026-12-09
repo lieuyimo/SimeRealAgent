@@ -699,6 +699,22 @@ class TestRepairedEVOIAndGatewayAndRealSense(unittest.TestCase):
             err_mm = float(np.percentile(np.linalg.norm(reg["est_holes_w"] - holes_gt, axis=1) * 1000.0, 95))
             self.assertLess(err_mm, 2.0, msg=f"yaw={y_deg} err_mm={err_mm}")
 
+    def test_realsense_stop_handles_disconnect_exception(self) -> None:
+        from webar_agent.realsense_frontend import RealSenseCapture
+
+        class _DeadPipe:
+            def stop(self) -> None:
+                raise RuntimeError("device already disconnected")
+
+        cap = RealSenseCapture()
+        cap._pipeline = _DeadPipe()
+        cap._align = object()
+        cap._K_cv = np.array([600.0, 600.0, 320.0, 240.0])
+        cap.stop()
+        self.assertIsNone(cap._pipeline)
+        self.assertIsNone(cap._align)
+        self.assertIsNone(cap._K_cv)
+
 
 if __name__ == "__main__":
     unittest.main()

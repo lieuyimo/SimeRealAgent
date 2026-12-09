@@ -209,8 +209,17 @@ function updateSceneData(data) {
   // EVOI-Gated Wrist PiP & Interruption-Suppression Banner
   els.arBanner.className = "ar-banner hidden";
   if (data.mode === "realsense_live") {
+    const camOk = data.camera_connected !== false;
+    els.pillRealSense.textContent = camOk
+      ? `RealSense: Ready (${data.realsense_msg || "D435i"})`
+      : "RealSense: Reconnecting...";
+    els.pillMode.textContent = camOk ? "Mode: Live RealSense" : "Mode: Waiting for RealSense";
     const inlPct = ((data.table_inlier_ratio || 0) * 100).toFixed(1);
-    if (!data.rack_detected) {
+    if (!camOk) {
+      rackGroup.visible = false;
+      els.arBanner.className = "ar-banner warn";
+      els.arBanner.textContent = "RealSense D435i disconnected — plug USB back in to auto-reconnect...";
+    } else if (!data.rack_detected) {
       els.arBanner.className = "ar-banner";
       els.arBanner.textContent = `RealSense D435i Live — Waiting for blue 10-slot rack (Table inliers: ${inlPct}%)`;
     } else if (data.temporal_gate_active) {
@@ -276,7 +285,8 @@ async function fetchFrame() {
   } finally {
     isFetching = false;
     if (liveStarted && els.sceneSelect.value === "live") {
-      livePollTimer = setTimeout(fetchFrame, 33);
+      const delayMs = currentData && currentData.camera_connected === false ? 500 : 33;
+      livePollTimer = setTimeout(fetchFrame, delayMs);
     }
   }
 }
@@ -284,14 +294,20 @@ async function fetchFrame() {
 async function initStatus() {
   const resp = await fetch("/api/status");
   const st = await resp.json();
-  liveStarted = Boolean(st.live_started);
-  if (liveStarted && !params.has("scene")) {
+  liveStarted = Boolean(st.live_started || st.mode === "realsense");
+  if (st.mode === "realsense" && !params.has("scene")) {
     els.sceneSelect.value = "live";
   }
   els.pillRealSense.textContent = st.realsense_connected
     ? `RealSense: Ready (${st.realsense_msg})`
+    : st.mode === "realsense"
+    ? "RealSense: Reconnecting..."
     : "RealSense: Unplugged (Replay Mode)";
-  els.pillMode.textContent = st.live_started ? "Mode: Live RealSense" : "Mode: Held-Out Test Replay";
+  els.pillMode.textContent = st.live_connected
+    ? "Mode: Live RealSense"
+    : st.mode === "realsense"
+    ? "Mode: Waiting for RealSense"
+    : "Mode: Held-Out Test Replay";
 }
 
 // 3D Raycast clicking to dynamically retarget any slot R1C1-R5C2
