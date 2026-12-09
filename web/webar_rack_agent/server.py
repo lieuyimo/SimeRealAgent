@@ -44,6 +44,7 @@ from webar_agent.evoi import (
 )
 from webar_agent.gateway import ObservationGateway
 from webar_agent.realsense_frontend import (
+    AuxCameraCapture,
     RealSenseCapture,
     build_default_10slot_template,
     filter_flying_pixels_z,
@@ -93,6 +94,12 @@ class WorkbenchState:
         self._last_valid_ts: float = 0.0
         self.last_rgb: np.ndarray | None = None
         self.last_rgb_jpg: bytes | None = None
+        self.aux_cam = AuxCameraCapture(width=640, height=480, fps=30)
+        self._aux_lock = threading.Lock()
+        self._aux_thread: threading.Thread | None = None
+        self.aux_connected = False
+        self.aux_msg = "Aux Cam: Unplugged"
+        self.last_aux_jpg: bytes | None = None
         self.cls_model: SlotOccupancyNet | None = None
         if self.mode == "realsense":
             ckpt_p = REPO_ROOT / "runs" / "check05-20261217" / "slot_classifier_frozen.pt"
@@ -128,6 +135,11 @@ class WorkbenchState:
                 self.last_rgb_jpg = self._make_disconnected_jpg(self.rs_msg)
             self._capture_thread = threading.Thread(target=self._capture_loop, name="realsense-capture", daemon=True)
             self._capture_thread.start()
+
+            self.aux_connected = False
+            self.aux_msg = "Aux Cam: Searching..."
+            self._aux_thread = threading.Thread(target=self._aux_capture_loop, name="aux-cam-capture", daemon=True)
+            self._aux_thread.start()
 
     @staticmethod
     def _make_disconnected_jpg(msg: str) -> bytes | None:
@@ -207,6 +219,57 @@ class WorkbenchState:
                         self.rs_msg = dev_msg
                     print(f"[RealSense] Reconnected: {dev_msg}", flush=True)
 
+    def _aux_capture_loop(self) -> None:
+        consec_fail = 0
+        first_attempt = True
+        while not self._stop_evt.is_set():
+            with self._aux_lock:
+                connected = self.aux_connected
+            if connected:
+                frame_bgr = self.aux_cam.read()
+                if frame_bgr is not None:
+                    consec_fail = 0
+                    ok_a, buf_a = cv2.imencode(".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+                    if ok_a:
+                        with self._aux_lock:
+                            self.last_aux_jpg = buf_a.tobytes()
+                    time.sleep(0.01)
+                else:
+                    consec_fail += 1
+                    if consec_fail >= 5:
+                        self.aux_cam.stop()
+                        consec_fail = 0
+                        with self._aux_lock:
+                            self.aux_connected = False
+                            self.aux_msg = "Aux Cam: Disconnected"
+                            self.last_aux_jpg = None
+                        print("[AuxCam] Stream lost; waiting for USB reconnect...", flush=True)
+                    else:
+                        time.sleep(0.05)
+            else:
+                if first_attempt:
+                    first_attempt = False
+                elif self._stop_evt.wait(3.0):
+                    break
+                if self.aux_cam.start():
+                    consec_fail = 0
+                    warm = self.aux_cam.read()
+                    jpg_b = None
+                    if warm is not None:
+                        ok_a, buf_a = cv2.imencode(".jpg", warm, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+                        if ok_a:
+                            jpg_b = buf_a.tobytes()
+                    with self._aux_lock:
+                        self.aux_connected = True
+                        self.aux_msg = self.aux_cam.device_name
+                        if jpg_b is not None:
+                            self.last_aux_jpg = jpg_b
+                    print(f"[AuxCam] Connected: {self.aux_cam.device_name}", flush=True)
+                else:
+                    with self._aux_lock:
+                        if self.aux_msg == "Aux Cam: Searching...":
+                            self.aux_msg = "Aux Cam: Unplugged / Waiting"
+
     def reset_plane_cache(self) -> None:
         with self._rs_lock:
             self.cached_plane = None
@@ -217,7 +280,10 @@ class WorkbenchState:
         self._stop_evt.set()
         if self._capture_thread is not None and self._capture_thread.is_alive():
             self._capture_thread.join(timeout=1.5)
+        if self._aux_thread is not None and self._aux_thread.is_alive():
+            self._aux_thread.join(timeout=1.5)
         self.realsense.stop()
+        self.aux_cam.stop()
 
     def _render_debug_jpg(
         self,
@@ -268,6 +334,10 @@ class WorkbenchState:
             prev_ts = self._last_valid_ts
             live_ok = self.live_connected
             rs_msg_local = self.rs_msg
+        with self._aux_lock:
+            aux_ok = self.aux_connected and (self.last_aux_jpg is not None)
+            aux_msg_local = self.aux_msg
+        aux_url = f"/api/aux_rgb.jpg?t={time.time_ns()}" if aux_ok else None
         now_t = time.perf_counter()
         rc_tgt = tuple(target_rc) if target_rc is not None else (0, 0)
         tgt_idx = rc_tgt[0] * 2 + rc_tgt[1]
@@ -294,6 +364,8 @@ class WorkbenchState:
                 "debug_view": debug_view,
                 "camera_connected": False,
                 "realsense_msg": rs_msg_local,
+                "aux_connected": aux_ok,
+                "aux_msg": aux_msg_local,
                 "rack_detected": False,
                 "temporal_gate_active": False,
                 "plane_cached": False,
@@ -307,7 +379,7 @@ class WorkbenchState:
                 "target_label": f"R{rc_tgt[0] + 1}C{rc_tgt[1] + 1}",
                 "gt_actual_rc": list(rc_tgt),
                 "front_img_url": f"/api/live_rgb.jpg?t={time.time_ns()}",
-                "back_img_url": None,
+                "back_img_url": aux_url,
                 "intrinsics_cv": [604.0, 604.0, 320.0, 240.0],
                 "image_size": [640, 480],
                 "pose_gl": {"R": np.eye(3).tolist(), "t": [0.0, 0.0, -0.85]},
@@ -474,6 +546,8 @@ class WorkbenchState:
             "debug_view": debug_view,
             "camera_connected": True,
             "realsense_msg": rs_msg_local,
+            "aux_connected": aux_ok,
+            "aux_msg": aux_msg_local,
             "rack_detected": rack_detected,
             "temporal_gate_active": temporal_gate_active,
             "plane_cached": plane_was_cached,
@@ -487,7 +561,7 @@ class WorkbenchState:
             "target_label": f"R{rc_tgt[0] + 1}C{rc_tgt[1] + 1}",
             "gt_actual_rc": list(rc_tgt),
             "front_img_url": f"/api/live_rgb.jpg?t={time.time_ns()}",
-            "back_img_url": None,
+            "back_img_url": aux_url,
             "intrinsics_cv": k_cv.tolist(),
             "image_size": [w_img, h_img],
             "pose_gl": {"R": np.round(r_gl, 6).tolist(), "t": np.round(t_gl, 6).tolist()},
@@ -724,6 +798,12 @@ class WebARHandler(SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
 
+    def _write_bytes(self, data: bytes) -> None:
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def _send_json(self, obj: Any, status: int = 200) -> None:
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -731,7 +811,7 @@ class WebARHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(raw)
+        self._write_bytes(raw)
 
     def do_GET(self) -> None:  # noqa: N802
         assert STATE is not None
@@ -746,7 +826,7 @@ class WebARHandler(SimpleHTTPRequestHandler):
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
-                self.wfile.write(data)
+                self._write_bytes(data)
                 return
             self.send_error(404)
             return
@@ -760,7 +840,21 @@ class WebARHandler(SimpleHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(jpg_data)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
-                self.wfile.write(jpg_data)
+                self._write_bytes(jpg_data)
+                return
+            self.send_error(404)
+            return
+
+        if parsed.path == "/api/aux_rgb.jpg":
+            with STATE._aux_lock:
+                aux_data = STATE.last_aux_jpg
+            if aux_data is not None:
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(aux_data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self._write_bytes(aux_data)
                 return
             self.send_error(404)
             return
@@ -771,6 +865,9 @@ class WebARHandler(SimpleHTTPRequestHandler):
                 rs_msg = STATE.rs_msg
                 live_conn = STATE.live_connected
                 live_start = STATE.live_started
+            with STATE._aux_lock:
+                aux_conn = STATE.aux_connected
+                aux_msg = STATE.aux_msg
             self._send_json(
                 {
                     "ok": True,
@@ -779,6 +876,8 @@ class WebARHandler(SimpleHTTPRequestHandler):
                     "realsense_msg": rs_msg,
                     "live_started": live_start,
                     "live_connected": live_conn,
+                    "aux_connected": aux_conn,
+                    "aux_msg": aux_msg,
                 }
             )
             return

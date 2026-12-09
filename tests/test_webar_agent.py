@@ -715,6 +715,45 @@ class TestRepairedEVOIAndGatewayAndRealSense(unittest.TestCase):
         self.assertIsNone(cap._align)
         self.assertIsNone(cap._K_cv)
 
+    def test_aux_camera_discovery_skips_realsense_and_safe_stop(self) -> None:
+        from webar_agent.realsense_frontend import AuxCameraCapture, _is_realsense_v4l2_name
+
+        self.assertTrue(_is_realsense_v4l2_name("Intel(R) RealSense(TM) Depth Camera 435i"))
+        self.assertFalse(_is_realsense_v4l2_name("USB HD Camera audio: USB HD Cam"))
+
+        with tempfile.TemporaryDirectory() as td:
+            v4l = Path(td)
+            for dev_name, label, idx_txt in [
+                ("video0", "Intel(R) RealSense(TM) Depth Ca", "0"),
+                ("video6", "USB 2.0 PC Camera", "0"),
+                ("video7", "USB 2.0 PC Camera", "1"),
+            ]:
+                d = v4l / dev_name
+                d.mkdir()
+                (d / "name").write_text(label + "\n", encoding="utf-8")
+                (d / "index").write_text(idx_txt + "\n", encoding="utf-8")
+            self.assertEqual(AuxCameraCapture._list_candidate_nodes(v4l), [(6, "USB 2.0 PC Camera")])
+
+        class _DeadCap:
+            def release(self) -> None:
+                raise RuntimeError("already released")
+
+        aux = AuxCameraCapture()
+        aux._cap = _DeadCap()
+        aux._first_frame = np.zeros((4, 4, 3), dtype=np.uint8)
+        first = aux.read()
+        self.assertIsNotNone(first)
+        assert first is not None
+        self.assertEqual(first.shape, (4, 4, 3))
+        self.assertIsNone(aux._first_frame)
+
+        aux._first_frame = np.zeros((4, 4, 3), dtype=np.uint8)
+        aux.device_index = 6
+        aux.stop()
+        self.assertIsNone(aux._cap)
+        self.assertIsNone(aux._first_frame)
+        self.assertEqual(aux.device_index, -1)
+
 
 if __name__ == "__main__":
     unittest.main()

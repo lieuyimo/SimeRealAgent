@@ -15,6 +15,7 @@
     <div class="status-pills">
       <span id="pillMode" class="pill pill-info">Mode: Replay (Test-120)</span>
       <span id="pillRealSense" class="pill pill-muted">RealSense: Probing…</span>
+      <span id="pillAuxCam" class="pill pill-muted">Aux Cam: --</span>
       <span id="pillFps" class="pill pill-ok">FPS: --</span>
       <span id="pillReproj" class="pill pill-ok">PnP Sync: -- px</span>
     </div>
@@ -51,6 +52,13 @@
             <option value="rgb" selected>RGB</option>
             <option value="mask">Blue HSV Mask</option>
             <option value="depth">Depth Heatmap</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="auxPipSelect">Wrist PiP</label>
+          <select id="auxPipSelect">
+            <option value="evoi" selected>EVOI-Gated</option>
+            <option value="always">Always On (Dual Live)</option>
           </select>
         </div>
         <button id="btnResetPlane" class="btn btn-secondary">Reset Plane</button>

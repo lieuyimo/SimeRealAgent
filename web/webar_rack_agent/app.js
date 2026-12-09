@@ -5,6 +5,7 @@ const els = {
   condSelect: document.getElementById("condSelect"),
   cMoveInput: document.getElementById("cMoveInput"),
   debugViewSelect: document.getElementById("debugViewSelect"),
+  auxPipSelect: document.getElementById("auxPipSelect"),
   btnResetPlane: document.getElementById("btnResetPlane"),
   cameraFeed: document.getElementById("cameraFeed"),
   threeCanvas: document.getElementById("threeCanvas"),
@@ -17,6 +18,7 @@ const els = {
   pipFooter: document.getElementById("pipFooter"),
   pillMode: document.getElementById("pillMode"),
   pillRealSense: document.getElementById("pillRealSense"),
+  pillAuxCam: document.getElementById("pillAuxCam"),
   pillFps: document.getElementById("pillFps"),
   pillReproj: document.getElementById("pillReproj"),
   kpiTarget: document.getElementById("kpiTarget"),
@@ -42,6 +44,7 @@ if (params.has("scene")) els.sceneSelect.value = params.get("scene");
 if (params.has("condition")) els.condSelect.value = params.get("condition");
 if (params.has("c_move")) els.cMoveInput.value = params.get("c_move");
 if (params.has("debug_view")) els.debugViewSelect.value = params.get("debug_view");
+if (params.has("aux_pip") && els.auxPipSelect) els.auxPipSelect.value = params.get("aux_pip");
 let selectedTarget = params.get("target") || null;
 
 // Three.js WebGL 3D scene setup
@@ -210,9 +213,14 @@ function updateSceneData(data) {
   els.arBanner.className = "ar-banner hidden";
   if (data.mode === "realsense_live") {
     const camOk = data.camera_connected !== false;
+    const auxOk = Boolean(data.aux_connected && data.back_img_url);
     els.pillRealSense.textContent = camOk
       ? `RealSense: Ready (${data.realsense_msg || "D435i"})`
       : "RealSense: Reconnecting...";
+    if (els.pillAuxCam) {
+      els.pillAuxCam.textContent = auxOk ? `Aux Cam: ${data.aux_msg || "USB HD"}` : "Aux Cam: Unplugged";
+      els.pillAuxCam.className = auxOk ? "pill pill-ok" : "pill pill-muted";
+    }
     els.pillMode.textContent = camOk ? "Mode: Live RealSense" : "Mode: Waiting for RealSense";
     const inlPct = ((data.table_inlier_ratio || 0) * 100).toFixed(1);
     if (!camOk) {
@@ -228,6 +236,16 @@ function updateSceneData(data) {
     } else {
       els.arBanner.className = m.should_relook ? "ar-banner warn" : "ar-banner";
       els.arBanner.textContent = `RealSense D435i Live — Rack locked (ICP res=${data.res_mm} mm) → ${m.final_action.toUpperCase()}`;
+    }
+    const wantPip = auxOk && data.condition !== "separated_2d" && ((els.auxPipSelect && els.auxPipSelect.value === "always") || m.should_relook);
+    if (wantPip) {
+      els.wristPip.classList.remove("hidden");
+      els.wristFeed.src = data.back_img_url;
+      els.pipTitle.textContent = m.should_relook ? "AUX WRIST CAM (EVOI > 0)" : "AUX USB CAM (DUAL LIVE)";
+      els.pipBudget.textContent = m.should_relook ? "Budget 1→0" : "Live Monitor";
+      els.pipFooter.textContent = data.aux_msg || "USB HD Camera";
+    } else {
+      els.wristPip.classList.add("hidden");
     }
   } else if (m.should_relook && data.back_img_url && data.condition !== "separated_2d") {
     els.wristPip.classList.remove("hidden");
@@ -298,11 +316,18 @@ async function initStatus() {
   if (st.mode === "realsense" && !params.has("scene")) {
     els.sceneSelect.value = "live";
   }
+  if (st.mode === "realsense" && st.aux_connected && !params.has("aux_pip") && els.auxPipSelect) {
+    els.auxPipSelect.value = "always";
+  }
   els.pillRealSense.textContent = st.realsense_connected
     ? `RealSense: Ready (${st.realsense_msg})`
     : st.mode === "realsense"
     ? "RealSense: Reconnecting..."
     : "RealSense: Unplugged (Replay Mode)";
+  if (els.pillAuxCam) {
+    els.pillAuxCam.textContent = st.aux_connected ? `Aux Cam: ${st.aux_msg}` : "Aux Cam: Unplugged";
+    els.pillAuxCam.className = st.aux_connected ? "pill pill-ok" : "pill pill-muted";
+  }
   els.pillMode.textContent = st.live_connected
     ? "Mode: Live RealSense"
     : st.mode === "realsense"
@@ -394,7 +419,7 @@ if (els.btnResetPlane) {
   });
 }
 
-[els.sceneSelect, els.condSelect, els.cMoveInput, els.debugViewSelect].filter(Boolean).forEach((el) => {
+[els.sceneSelect, els.condSelect, els.cMoveInput, els.debugViewSelect, els.auxPipSelect].filter(Boolean).forEach((el) => {
   el.addEventListener("change", () => {
     if (livePollTimer) {
       clearTimeout(livePollTimer);

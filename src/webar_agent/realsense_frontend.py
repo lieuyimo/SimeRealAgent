@@ -13,6 +13,7 @@ coordinates (+Z forward, +Y down). This module provides:
 from __future__ import annotations
 
 import math
+from pathlib import Path
 import time
 from typing import Any
 
@@ -734,5 +735,135 @@ class RealSenseCapture:
         if pipe is not None:
             try:
                 pipe.stop()
+            except Exception:
+                pass
+
+
+def _is_realsense_v4l2_name(name: str) -> bool:
+    return "realsense" in str(name).lower()
+
+
+class AuxCameraCapture:
+    """Plug-and-play USB UVC auxiliary webcam reader skipping RealSense V4L2 nodes."""
+
+    def __init__(self, width: int = 640, height: int = 480, fps: int = 30) -> None:
+        self.width = int(width)
+        self.height = int(height)
+        self.fps = int(fps)
+        self._cap = None
+        self._first_frame: np.ndarray | None = None
+        self.device_index: int = -1
+        self.device_name: str = "No auxiliary USB webcam connected"
+
+    @staticmethod
+    def _list_candidate_nodes(v4l_root: Path = Path("/sys/class/video4linux")) -> list[tuple[int, str]]:
+        if not v4l_root.is_dir():
+            return []
+        candidates: list[tuple[int, str]] = []
+        for entry in v4l_root.glob("video*"):
+            suffix = entry.name.removeprefix("video")
+            if not suffix.isdigit():
+                continue
+            idx = int(suffix)
+            try:
+                raw_name = (entry / "name").read_text(encoding="utf-8", errors="ignore").strip()
+            except Exception:
+                raw_name = f"video{idx}"
+            if _is_realsense_v4l2_name(raw_name):
+                continue
+            index_file = entry / "index"
+            if index_file.is_file():
+                try:
+                    if index_file.read_text(encoding="utf-8", errors="ignore").strip() != "0":
+                        continue
+                except Exception:
+                    pass
+            candidates.append((idx, raw_name))
+        candidates.sort(key=lambda item: item[0])
+        return candidates
+
+    @staticmethod
+    def discover_device(width: int = 640, height: int = 480, fps: int = 30) -> tuple[bool, int, str]:
+        _ = (width, height, fps)
+        if _cv2 is None:
+            return False, -1, "OpenCV not available"
+        candidates = AuxCameraCapture._list_candidate_nodes()
+        if not candidates:
+            return False, -1, "No auxiliary USB webcam connected"
+        idx, raw_name = candidates[0]
+        short_name = raw_name.split(":")[0].strip() or f"USB Cam {idx}"
+        return True, idx, f"{short_name} (/dev/video{idx})"
+
+    def start(self) -> bool:
+        if self._cap is not None:
+            self.stop()
+        if _cv2 is None:
+            self.device_index = -1
+            self.device_name = "OpenCV not available"
+            return False
+        candidates = self._list_candidate_nodes()
+        if not candidates:
+            self.device_index = -1
+            self.device_name = "No auxiliary USB webcam connected"
+            return False
+
+        backend = getattr(_cv2, "CAP_V4L2", _cv2.CAP_ANY)
+        for idx, raw_name in candidates:
+            cap = _cv2.VideoCapture(idx, backend)
+            keep_open = False
+            try:
+                if not cap.isOpened():
+                    continue
+                cap.set(_cv2.CAP_PROP_BUFFERSIZE, 1)
+                cap.set(_cv2.CAP_PROP_FRAME_WIDTH, self.width)
+                cap.set(_cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+                cap.set(_cv2.CAP_PROP_FPS, self.fps)
+                ok_read, frame = cap.read()
+                if not ok_read or frame is None or getattr(frame, "ndim", 0) != 3:
+                    cap.set(_cv2.CAP_PROP_FOURCC, _cv2.VideoWriter_fourcc(*"MJPG"))
+                    ok_read, frame = cap.read()
+                if ok_read and frame is not None and frame.ndim == 3:
+                    short_name = raw_name.split(":")[0].strip() or f"USB Cam {idx}"
+                    self._cap = cap
+                    self._first_frame = frame.astype(np.uint8, copy=False)
+                    self.device_index = idx
+                    self.device_name = f"{short_name} (/dev/video{idx})"
+                    keep_open = True
+                    return True
+            except Exception:  # pragma: no cover
+                pass
+            finally:
+                if not keep_open:
+                    try:
+                        cap.release()
+                    except Exception:
+                        pass
+        self.device_index = -1
+        self.device_name = "No auxiliary USB webcam connected"
+        return False
+
+    def read(self) -> np.ndarray | None:
+        if self._first_frame is not None:
+            first = self._first_frame
+            self._first_frame = None
+            return first
+        if self._cap is None:
+            return None
+        try:
+            ok_read, frame = self._cap.read()
+            if ok_read and frame is not None and frame.ndim == 3:
+                return frame.astype(np.uint8, copy=False)
+        except Exception:
+            return None
+        return None
+
+    def stop(self) -> None:
+        cap = self._cap
+        self._cap = None
+        self._first_frame = None
+        self.device_index = -1
+        if cap is not None:
+            try:
+                cap.release()
             except Exception:
                 pass
