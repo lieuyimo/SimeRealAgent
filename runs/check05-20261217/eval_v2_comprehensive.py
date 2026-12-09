@@ -181,18 +181,26 @@ def _softmax_with_temp(logits: np.ndarray, temp: float) -> np.ndarray:
     return ez / np.sum(ez, axis=1, keepdims=True)
 
 
-def _attach_split_logits_and_probs(cache: list[dict[str, Any]], model: SlotOccupancyNet, device: torch.device, temp: float) -> dict[str, Any]:
+def _attach_split_logits_and_probs(
+    cache: list[dict[str, Any]],
+    model: SlotOccupancyNet,
+    device: torch.device,
+    temp_front: float,
+    temp_back: float | None = None,
+) -> dict[str, Any]:
+    t_f = float(temp_front)
+    t_b = t_f if temp_back is None else float(temp_back)
     front_logits_all, front_labels_all = [], []
     back_logits_all, back_labels_all = [], []
     for item in cache:
-        fl = _forward_logits(model, item["front_crops"]["crops"], device)
-        bl = _forward_logits(model, item["back_crops"]["crops"], device)
+        fl = item["front_logits"] if "front_logits" in item else _forward_logits(model, item["front_crops"]["crops"], device)
+        bl = item["back_logits"] if "back_logits" in item else _forward_logits(model, item["back_crops"]["crops"], device)
         item["front_logits"] = fl
         item["back_logits"] = bl
         item["front_probs_uncal"] = _softmax_with_temp(fl, 1.0)
         item["back_probs_uncal"] = _softmax_with_temp(bl, 1.0)
-        item["front_probs"] = _softmax_with_temp(fl, temp)
-        item["back_probs"] = _softmax_with_temp(bl, temp)
+        item["front_probs"] = _softmax_with_temp(fl, t_f)
+        item["back_probs"] = _softmax_with_temp(bl, t_b)
 
         hd = item["ep"]["hidden"]
         f_mask = item["front_crops"]["in_frame"]
@@ -210,14 +218,17 @@ def _attach_split_logits_and_probs(cache: list[dict[str, Any]], model: SlotOccup
     by_cat = np.concatenate(back_labels_all)
     cl_cat = np.vstack([fl_cat, bl_cat])
     cy_cat = np.concatenate([fy_cat, by_cat])
+    fp_cal = _softmax_with_temp(fl_cat, t_f)
+    bp_cal = _softmax_with_temp(bl_cat, t_b)
+    cp_cal = np.vstack([fp_cal, bp_cal])
 
     return {
         "combined_before": _classification_metrics(_softmax_with_temp(cl_cat, 1.0), cy_cat),
-        "combined_after": _classification_metrics(_softmax_with_temp(cl_cat, temp), cy_cat),
+        "combined_after": _classification_metrics(cp_cal, cy_cat),
         "front_before": _classification_metrics(_softmax_with_temp(fl_cat, 1.0), fy_cat),
-        "front_after": _classification_metrics(_softmax_with_temp(fl_cat, temp), fy_cat),
+        "front_after": _classification_metrics(fp_cal, fy_cat),
         "back_before": _classification_metrics(_softmax_with_temp(bl_cat, 1.0), by_cat),
-        "back_after": _classification_metrics(_softmax_with_temp(bl_cat, temp), by_cat),
+        "back_after": _classification_metrics(bp_cal, by_cat),
     }
 
 
@@ -698,7 +709,7 @@ def _run_rgbd_robustness_and_timing() -> dict[str, Any]:
 
     yaws_deg = [0, 45, 90, 135, 180, 225, 270, 315]
     noise_levels = [0.0, 0.001, 0.002, 0.003, 0.005]
-    dropout_levels = [0.0, 0.15, 0.30]
+    dropout_levels = [0.0, 0.15, 0.30, 0.45, 0.60]
     n_seeds = 20
 
     # Precompute clean visible cloud per yaw using ray-AABB intersections (or front+top surface sampling)
@@ -869,13 +880,17 @@ def main() -> None:
     model.eval()
     ckpt_temp = float(ckpt["temperature"])
 
-    print("[1/6] Extracting crops & computing pre/post calibration...", flush=True)
+    print("[1/6] Extracting crops & fitting view-specific Val-60 calibration...", flush=True)
     test_cache = _extract_cache(test_eps)
-    test_cal = _attach_split_logits_and_probs(test_cache, model, device, ckpt_temp)
 
     if args.remediate_only:
         frozen_cfg = json.loads((out_dir / "frozen_config_v2.json").read_text(encoding="utf-8"))
         frozen_params = frozen_cfg["frozen_params"]
+        t_f_cfg = float(frozen_cfg.get("val_front_only_temperature", ckpt_temp))
+        t_b_cfg = float(frozen_cfg.get("val_back_only_temperature", ckpt_temp))
+        val_cache = _extract_cache(val_eps)
+        _ = _attach_split_logits_and_probs(val_cache, model, device, t_f_cfg, t_b_cfg)
+        test_cal = _attach_split_logits_and_probs(test_cache, model, device, t_f_cfg, t_b_cfg)
         print("[remediate 1/3] Finding held-out clear moved test episode where EVOI skips at c=0.04...", flush=True)
         for it in test_cache:
             ep = it["ep"]
@@ -932,10 +947,16 @@ def main() -> None:
                 p_vis_hits += 1
         p_vis_back = round(float(p_vis_hits / max(1, len(dev_cache))), 4)
 
-        val_cal = _attach_split_logits_and_probs(val_cache, model, device, ckpt_temp)
+        _ = _attach_split_logits_and_probs(val_cache, model, device, 1.0, 1.0)
         val_front_logits = np.vstack([it["front_logits"][it["front_crops"]["in_frame"]] for it in val_cache])
         val_front_labels = np.concatenate([np.asarray(it["ep"]["hidden"]["gt_front_slot_labels"], dtype=np.int64)[it["front_crops"]["in_frame"]] for it in val_cache])
+        val_back_logits = np.vstack([it["back_logits"][it["back_crops"]["in_frame"]] for it in val_cache])
+        val_back_labels = np.concatenate([np.asarray(it["ep"]["hidden"]["gt_back_slot_labels"], dtype=np.int64)[it["back_crops"]["in_frame"]] for it in val_cache])
         t_front_val = _fit_temp_1d(val_front_logits, val_front_labels)
+        t_back_val = _fit_temp_1d(val_back_logits, val_back_labels)
+
+        val_cal = _attach_split_logits_and_probs(val_cache, model, device, t_front_val, t_back_val)
+        test_cal = _attach_split_logits_and_probs(test_cache, model, device, t_front_val, t_back_val)
 
         val_post_correct = 0
         for it in val_cache:
@@ -948,8 +969,10 @@ def main() -> None:
         cal_payload = {
             "ckpt_file": str(ckpt_path),
             "ckpt_sha256": _sha256_file(ckpt_path),
-            "fitted_temperature": round(ckpt_temp, 5),
+            "fitted_temperature_combined_ckpt": round(ckpt_temp, 5),
+            "fitted_temperature": round(t_front_val, 5),
             "val_front_only_temperature": t_front_val,
+            "val_back_only_temperature": t_back_val,
             "dev_p_vis_back": p_vis_back,
             "val_obs_error_rate_laplace": eps_back_val,
             "val": val_cal,
@@ -965,6 +988,8 @@ def main() -> None:
         frozen_payload = {
             "ckpt_sha256": cal_payload["ckpt_sha256"],
             "fitted_temperature": cal_payload["fitted_temperature"],
+            "val_front_only_temperature": t_front_val,
+            "val_back_only_temperature": t_back_val,
             "loss_cfg": DEFAULT_LOSS,
             **tuned,
         }

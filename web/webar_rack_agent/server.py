@@ -62,6 +62,8 @@ from webar_agent.slot_classifier import (
 from webar_agent.types import Checkpoint, ObservationFeatures, UserOrder, ViewSpec
 
 
+DEFAULT_OBS_ERROR_RATE = 0.0161
+
 SCENE_ALIASES = {
     "clear": "p080_test_moved",
     "target_occl": "p081_test_normal",
@@ -72,6 +74,16 @@ SCENE_ALIASES = {
 class WorkbenchState:
     def __init__(self, mode: str = "replay") -> None:
         self.mode = mode
+        self.obs_error_rate = DEFAULT_OBS_ERROR_RATE
+        frozen_p = SPRINT_DIR / "frozen_config_v2.json"
+        if frozen_p.is_file():
+            try:
+                fc_json = json.loads(frozen_p.read_text(encoding="utf-8"))
+                val_eps = fc_json.get("frozen_params", {}).get("obs_error_rate_val")
+                if val_eps is not None:
+                    self.obs_error_rate = float(val_eps)
+            except Exception:
+                pass
         meta_path = ASSETS_DIR / "qualitative_meta.json"
         self.meta: dict[str, Any] = json.loads(meta_path.read_text(encoding="utf-8"))
         clear_demo = SPRINT_DIR / "clear_skip_demo_sample.json"
@@ -516,7 +528,7 @@ class WorkbenchState:
         elif condition == "separated_2d":
             pol = NoRelookPolicy(DEFAULT_LOSS)
         else:
-            pol = EVOIAgentPolicy(DEFAULT_LOSS)
+            pol = EVOIAgentPolicy(DEFAULT_LOSS, obs_error_rate=self.obs_error_rate)
         dec = pol.decide(Checkpoint.POST_RELEASE, post_hyps, views, gw.budget)
         gw.log_decision_before_reveal(dec)
         evoi_ms = (time.perf_counter() - t_dec0) * 1000.0
@@ -640,7 +652,7 @@ class WorkbenchState:
         elif condition == "separated_2d":
             pol = NoRelookPolicy(DEFAULT_LOSS)
         else:
-            pol = EVOIAgentPolicy(DEFAULT_LOSS)
+            pol = EVOIAgentPolicy(DEFAULT_LOSS, obs_error_rate=self.obs_error_rate)
 
         dec = pol.decide(Checkpoint.POST_RELEASE, post_hyps, views, gw.budget)
         gw.log_decision_before_reveal(dec)

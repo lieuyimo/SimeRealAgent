@@ -447,8 +447,11 @@ class TestRGBDDetectorAndSlotClassifier(unittest.TestCase):
         final_dec = NoRelookPolicy(DEFAULT_LOSS).decide(Checkpoint.POST_RELEASE, fused, views, 0)
         self.assertEqual(final_dec.recommended_action, Disposition.ACCEPT_COMPLETE)
 
-        # PRE_GRASP occluded belief + Bayesian pre fusion
+        # PRE_GRASP occluded belief + Bayesian pre fusion + noisy occluded shift must abstain to HANDOFF_HUMAN
         pre_h = pre_grasp_rgbd_to_belief(order, rack_shift_est_mm=0.0, visible_ratio=0.35)
+        pre_noisy = pre_grasp_rgbd_to_belief(order, rack_shift_est_mm=85.0, visible_ratio=0.35)
+        self.assertAlmostEqual(pre_noisy[0].prob, 0.58, places=4)
+        self.assertEqual(NoRelookPolicy(DEFAULT_LOSS).decide(Checkpoint.PRE_GRASP, pre_noisy, views, 0).recommended_action, Disposition.HANDOFF_HUMAN)
         pre_fused = bayesian_fuse_pre_belief(pre_h, relook_rack_shift_mm=45.0, relook_visible_ratio=0.98, p_vis=0.95)
         self.assertEqual(NoRelookPolicy(DEFAULT_LOSS).decide(Checkpoint.PRE_GRASP, pre_fused, views, 0).recommended_action, Disposition.UPDATE_TARGET_AND_PROCEED)
 

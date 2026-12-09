@@ -279,7 +279,9 @@ def pre_grasp_rgbd_to_belief(
     occluded_or_ambig = (float(visible_ratio) < float(vis_occl_thresh)) or pose_ambig
 
     if occluded_or_ambig:
-        p_stay = 0.55 if not rack_moved else 0.45
+        # Uninformative occluded/ambiguous frame: avoid trusting corrupted occluded ICP shifts;
+        # place belief cleanly inside the non-dominated human-handoff interval (0.533, 0.631).
+        p_stay = 0.58
         p_move = 1.0 - p_stay
         return (
             Hypothesis(
