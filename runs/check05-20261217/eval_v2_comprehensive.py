@@ -249,6 +249,133 @@ def _fit_temp_1d(logits: np.ndarray, labels: np.ndarray) -> float:
     return round(float(torch.clamp(torch.exp(log_t.detach()), min=0.2, max=5.0).item()), 5)
 
 
+# ---------------------------------------------------------------------------
+# Per-episode, policy-independent dump for offline conformal calibration.
+# One record per episode_id regardless of how many policies evaluate it, so the
+# belief/score inputs are never duplicated across methods. Written to JSONL.
+# ---------------------------------------------------------------------------
+EPISODE_DUMP: dict[str, dict[str, Any]] = {}
+_DUMP_RESIDUAL_IDX = 10  # joint label space = 10 slots + residual("no specific slot")
+
+
+def _joint_probs_from_hyps(hyps: Any) -> list[float]:
+    """Map a slot-space hypothesis set onto the 11-dim joint label space."""
+    vec = [0.0] * (_DUMP_RESIDUAL_IDX + 1)
+    for h in hyps:
+        rc = getattr(h, "slot_rc", None)
+        if rc is None:
+            vec[_DUMP_RESIDUAL_IDX] += float(h.prob)
+            continue
+        idx = int(rc[0]) * 2 + int(rc[1])
+        vec[idx if 0 <= idx < 10 else _DUMP_RESIDUAL_IDX] += float(h.prob)
+    tot = float(sum(vec))
+    if tot <= 0.0:
+        return vec
+    return [round(v / tot, 6) for v in vec]
+
+
+def _as_list(x: Any) -> Any:
+    return np.asarray(x).tolist()
+
+
+def _record_episode_dump(item: dict[str, Any], cfg: dict[str, Any]) -> None:
+    """Capture raw scoring inputs once per episode (write-only; never feeds a decision)."""
+    ep = item["ep"]
+    eid = str(ep["episode_id"])
+    if eid in EPISODE_DUMP:
+        return
+
+    hd = ep["hidden"]
+    pre = ep["pre_grasp"]
+    post = ep["post_release"]
+    fc = item["front_crops"]
+    bc = item["back_crops"]
+    target_rc = (int(ep["target_rc"][0]), int(ep["target_rc"][1]))
+    order = UserOrder("centrifuge_10slot_2", target_rc[0], target_rc[1])
+
+    shift_thresh = float(cfg["shift_thresh_mm"])
+    occl_w = float(cfg["occl_prior_weight"])
+
+    pre_hyps = pre_grasp_rgbd_to_belief(
+        user_order=order,
+        rack_shift_est_mm=float(pre["rack_shift_est_mm"]),
+        visible_ratio=float(pre["visible_ratio"]),
+        n_sol=int(pre["n_sol_mod180"]),
+        pose_margin=pre.get("margin"),
+        shift_thresh_mm=shift_thresh,
+        vis_occl_thresh=float(cfg["vis_occl_thresh"]),
+    )
+
+    est_shifted = abs(float(post["rack_shift_est_mm"])) >= shift_thresh
+    post_raw = slot_probs_to_post_belief(
+        user_order=order,
+        slot_probs=item["front_probs_uncal"],
+        in_frame=fc["in_frame"],
+        rack_shifted=est_shifted,
+        occl_prior_weight=occl_w,
+    )
+    post_fused = bayesian_fuse_post_belief(
+        post_raw,
+        item["back_probs_uncal"],
+        bc["in_frame"],
+        occl_prior_weight=occl_w,
+    )
+
+    tgt_idx = target_rc[0] * 2 + target_rc[1]
+    gt_slot = hd.get("gt_actual_rc")
+    gt_slot_idx = None if gt_slot is None else int(gt_slot[0]) * 2 + int(gt_slot[1])
+    pre_back = hd.get("pre_back", {}) or {}
+
+    EPISODE_DUMP[eid] = {
+        "episode_id": eid,
+        "pid": int(ep["pid"]),
+        "split": str(ep["split"]),
+        "regime": str(ep["regime"]),
+        "event": str(ep["event"]),
+        "target_rc": [int(target_rc[0]), int(target_rc[1])],
+        "target_actually_occluded": bool(int(hd["gt_front_slot_labels"][tgt_idx]) == 2),
+        "gt_event": str(hd["gt_event"]),
+        "gt_pre": "stay" if str(hd["gt_event"]) == "normal" else "moved",
+        "gt_post_slot_index": gt_slot_idx,
+        "gt_slot_states": _as_list(hd["gt_front_slot_labels"]),
+        "pre_grasp": {
+            "front_shift_est_mm": float(pre["rack_shift_est_mm"]),
+            "front_visible_ratio": float(pre["visible_ratio"]),
+            "front_n_sol_mod180": int(pre["n_sol_mod180"]),
+            "front_margin": None if pre.get("margin") is None else float(pre["margin"]),
+            "front_belief_handcrafted": [round(float(h.prob), 6) for h in pre_hyps],
+            "front_belief_state_ids": [str(h.state_id) for h in pre_hyps],
+            "back_shift_est_mm": None
+            if pre_back.get("rack_shift_est_mm") is None
+            else float(pre_back["rack_shift_est_mm"]),
+            "back_visible_ratio": None
+            if pre_back.get("visible_ratio") is None
+            else float(pre_back["visible_ratio"]),
+            "back_n_sol_mod180": None
+            if pre_back.get("n_sol_mod180") is None
+            else int(pre_back["n_sol_mod180"]),
+        },
+        "post_release": {
+            "in_frame_front": _as_list(fc["in_frame"]),
+            "in_frame_back": _as_list(bc["in_frame"]),
+            "front_logits": _as_list(item["front_logits"]),
+            "back_logits": _as_list(item["back_logits"]),
+            "front_probs_cal": _as_list(item["front_probs"]),
+            "back_probs_cal": _as_list(item["back_probs"]),
+            "joint_probs_front_raw": _joint_probs_from_hyps(post_raw),
+            "joint_probs_fused_raw": _joint_probs_from_hyps(post_fused),
+        },
+    }
+
+
+def _write_episode_dump(path: Path) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as fh:
+        for eid in sorted(EPISODE_DUMP):
+            fh.write(json.dumps(EPISODE_DUMP[eid], ensure_ascii=False) + "\n")
+    return len(EPISODE_DUMP)
+
+
 def _episode_loss(sc: dict[str, Any], loss_cfg: dict[str, float]) -> float:
     total = 0.0
     if not sc["pre_correct"]:
@@ -295,6 +422,9 @@ def _run_episode(
     pre = ep["pre_grasp"]
     post = ep["post_release"]
     hd = ep["hidden"]
+
+    # Offline calibration dump: policy-independent, deduped by episode_id.
+    _record_episode_dump(item, cfg)
 
     p_vis_back = float(cfg["p_vis_back"])
     c_move_back = float(cfg["c_move_back"])
@@ -861,6 +991,13 @@ def main() -> None:
     parser.add_argument("--ckpt", default="/data/webar_check05/out/slot_classifier_frozen.pt")
     parser.add_argument("--out-dir", default="/data/webar_check05/out/v2_vr_sprint")
     parser.add_argument("--remediate-only", action="store_true", help="Refresh pareto_and_cost_v2, rgbd_robustness_v2, and find clear skip sample")
+    parser.add_argument(
+        "--dump-episodes",
+        default="",
+        help="Write the policy-independent per-episode JSONL used for offline conformal "
+        "calibration (defaults to <out-dir>/episode_dump_v2.jsonl when the flag is given "
+        "without a value, pass '-' to disable).",
+    )
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -1038,6 +1175,27 @@ def main() -> None:
             w = csv.DictWriter(fh, fieldnames=list(test_rows[0].keys()))
             w.writeheader()
             w.writerows(test_rows)
+
+        if args.dump_episodes != "-":
+            # Policy-independent dump for offline conformal calibration. Write-only;
+            # never consulted by any decision, and never allowed to break the eval.
+            try:
+                _ = _attach_split_logits_and_probs(dev_cache, model, device, 1.0, 1.0)
+                for it in dev_cache:
+                    _record_episode_dump(it, frozen_params)
+                dump_path = (
+                    out_dir / "episode_dump_v2.jsonl"
+                    if args.dump_episodes in ("", "default")
+                    else Path(args.dump_episodes)
+                )
+                n_dump = _write_episode_dump(dump_path)
+                by_split: dict[str, int] = {}
+                for rec in EPISODE_DUMP.values():
+                    s = str(rec["split"])
+                    by_split[s] = by_split.get(s, 0) + 1
+                print(f"[dump] {n_dump} episodes -> {dump_path} {by_split}", flush=True)
+            except Exception as exc:  # noqa: BLE001 - dump must never fail the benchmark
+                print(f"[dump] SKIPPED ({type(exc).__name__}: {exc})", flush=True)
 
         (out_dir / "test120_v2_summary.json").write_text(
             json.dumps(

@@ -16,6 +16,9 @@ const els = {
   pipTitle: document.getElementById("pipTitle"),
   pipBudget: document.getElementById("pipBudget"),
   pipFooter: document.getElementById("pipFooter"),
+  pipMoving: document.getElementById("pipMoving"),
+  pipMovingLabel: document.getElementById("pipMovingLabel"),
+  pipProgressBar: document.getElementById("pipProgressBar"),
   pillMode: document.getElementById("pillMode"),
   pillRealSense: document.getElementById("pillRealSense"),
   pillAuxCam: document.getElementById("pillAuxCam"),
@@ -38,7 +41,6 @@ const els = {
   modalCond: document.getElementById("modalCond"),
 };
 
-// Apply URL query parameters cleanly (?scene=...&condition=...&target=...)
 const params = new URLSearchParams(window.location.search);
 if (params.has("scene")) els.sceneSelect.value = params.get("scene");
 if (params.has("condition")) els.condSelect.value = params.get("condition");
@@ -121,6 +123,111 @@ let liveStarted = false;
 let livePollTimer = null;
 let isFetching = false;
 let trialStartTs = performance.now();
+
+// ---------------------------------------------------------------------------
+// Relook interruption cost.
+//
+// The workbench used to reveal the wrist PiP synchronously (0 ms local fetch),
+// which made "always relook" literally free for the operator and destroyed the
+// contrast with the EVOI policy. Every agent-triggered relook now charges a
+// visible acquisition delay with progress feedback; this delay is the
+// operational form of c_move and is written into every trial record.
+//
+// A continuous dual-camera monitor (aux_pip=always, no agent trigger) is NOT an
+// interruption and therefore is never delayed.
+// ---------------------------------------------------------------------------
+const RELOOK_DELAY_RAW = Number(params.get("relook_delay"));
+const RELOOK_DELAY_MS =
+  Number.isFinite(RELOOK_DELAY_RAW) && RELOOK_DELAY_RAW >= 0
+    ? Math.min(10000, Math.round(RELOOK_DELAY_RAW))
+    : 2600;
+
+const relookState = { key: null, done: false, timer: null, waitedMs: 0 };
+let lastEpisodeKey = null;
+
+function relookKey(data) {
+  return [data.episode_id, data.condition, data.target_label].join("|");
+}
+
+function setOperatorControlsEnabled(on) {
+  document.querySelectorAll("[data-op]").forEach((b) => {
+    b.disabled = !on;
+    b.style.opacity = on ? "" : "0.45";
+    b.style.cursor = on ? "" : "not-allowed";
+  });
+}
+
+function hideRelookOverlay() {
+  if (els.pipMoving) els.pipMoving.classList.add("hidden");
+  els.wristFeed.style.visibility = "";
+}
+
+function cancelRelook() {
+  if (relookState.timer) clearInterval(relookState.timer);
+  relookState.timer = null;
+  relookState.key = null;
+  relookState.done = false;
+  relookState.waitedMs = 0;
+  hideRelookOverlay();
+  setOperatorControlsEnabled(true);
+}
+
+// Reveal the wrist view, charging RELOOK_DELAY_MS once per (episode, condition, target).
+function revealWristCharged(data, title, budget, footer) {
+  const key = relookKey(data);
+  els.wristPip.classList.remove("hidden");
+
+  if (relookState.key !== key) {
+    if (relookState.timer) clearInterval(relookState.timer);
+    relookState.timer = null;
+    relookState.key = key;
+    relookState.done = false;
+    relookState.waitedMs = 0;
+  }
+
+  const applyNow = () => {
+    els.pipTitle.textContent = title;
+    els.pipBudget.textContent = budget;
+    els.pipFooter.textContent = footer;
+    hideRelookOverlay();
+  };
+
+  if (relookState.done) {
+    els.wristFeed.src = data.back_img_url;
+    applyNow();
+    return;
+  }
+  if (relookState.timer) return; // countdown already running; do not restart it
+
+  // Start the charged acquisition.
+  els.wristFeed.style.visibility = "hidden";
+  if (els.pipMoving) els.pipMoving.classList.remove("hidden");
+  els.pipTitle.textContent = "WRIST CAMERA — MOVING";
+  els.pipBudget.textContent = budget;
+  els.pipFooter.textContent = "Acquiring new viewpoint…";
+  setOperatorControlsEnabled(false);
+
+  const t0 = performance.now();
+  relookState.timer = setInterval(() => {
+    const frac = RELOOK_DELAY_MS <= 0 ? 1 : Math.min(1, (performance.now() - t0) / RELOOK_DELAY_MS);
+    if (els.pipMovingLabel) {
+      els.pipMovingLabel.textContent = `Wrist camera moving… ${Math.round(frac * 100)}%`;
+    }
+    if (els.pipProgressBar) els.pipProgressBar.style.width = `${(frac * 100).toFixed(1)}%`;
+    if (frac >= 1) {
+      clearInterval(relookState.timer);
+      relookState.timer = null;
+      relookState.done = true;
+      relookState.waitedMs = Math.round(performance.now() - t0);
+      els.wristFeed.src = data.back_img_url;
+      applyNow();
+      setOperatorControlsEnabled(true);
+    }
+  }, 50);
+}
+
+// Apply URL query parameters cleanly (?scene=...&condition=...&target=...)
+
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
@@ -239,21 +346,32 @@ function updateSceneData(data) {
     }
     const wantPip = auxOk && data.condition !== "separated_2d" && ((els.auxPipSelect && els.auxPipSelect.value === "always") || m.should_relook);
     if (wantPip) {
-      els.wristPip.classList.remove("hidden");
-      els.wristFeed.src = data.back_img_url;
-      els.pipTitle.textContent = m.should_relook ? "AUX WRIST CAM (EVOI > 0)" : "AUX USB CAM (DUAL LIVE)";
-      els.pipBudget.textContent = m.should_relook ? "Budget 1→0" : "Live Monitor";
-      els.pipFooter.textContent = data.aux_msg || "USB HD Camera";
+      if (m.should_relook) {
+        revealWristCharged(
+          data,
+          "AUX WRIST CAM (EVOI > 0)",
+          "Budget 1→0",
+          data.aux_msg || "USB HD Camera",
+        );
+      } else {
+        // Continuous dual-camera monitor: not an interruption, so no charge.
+        els.wristPip.classList.remove("hidden");
+        hideRelookOverlay();
+        els.wristFeed.src = data.back_img_url;
+        els.pipTitle.textContent = "AUX USB CAM (DUAL LIVE)";
+        els.pipBudget.textContent = "Live Monitor";
+        els.pipFooter.textContent = data.aux_msg || "USB HD Camera";
+      }
     } else {
       els.wristPip.classList.add("hidden");
     }
   } else if (m.should_relook && data.back_img_url && data.condition !== "separated_2d") {
-    els.wristPip.classList.remove("hidden");
-    els.wristFeed.src = data.back_img_url;
-    els.pipTitle.textContent =
-      data.condition === "naive_entropy" ? "WRIST VIEW (ENTROPY)" : "WRIST CAMERA (EVOI > 0)";
-    els.pipBudget.textContent = `Budget 1→${m.budget_after}`;
-    els.pipFooter.textContent = `Resolved: ${data.target_label} → ${m.final_action.toUpperCase()}`;
+    revealWristCharged(
+      data,
+      data.condition === "naive_entropy" ? "WRIST VIEW (ENTROPY)" : "WRIST CAMERA (EVOI > 0)",
+      `Budget 1→${m.budget_after}`,
+      `Resolved: ${data.target_label} → ${m.final_action.toUpperCase()}`,
+    );
     const tgtHole = data.holes.find((h) => h.is_target);
     const stateDesc = tgtHole && tgtHole.front_class === "occluded" ? "occluded" : "uncertain";
     els.arBanner.className = "ar-banner warn";
@@ -299,6 +417,11 @@ async function fetchFrame() {
     if (selectedTarget) qs.set("target", selectedTarget);
     const resp = await fetch(`/api/frame?${qs.toString()}`);
     const data = await resp.json();
+    const epKey = [data.episode_id, data.condition, data.target_label].join("|");
+    if (epKey !== lastEpisodeKey) {
+      lastEpisodeKey = epKey;
+      cancelRelook();
+    }
     updateSceneData(data);
   } finally {
     isFetching = false;
@@ -366,6 +489,10 @@ document.querySelectorAll("[data-op]").forEach((btn) => {
         agent_action: currentData.metrics.final_action,
         operator_action: btn.dataset.op,
         trial_duration_ms: trialDurationMs,
+        relook_delay_ms: RELOOK_DELAY_MS,
+        relook_triggered: Boolean(currentData.metrics && currentData.metrics.should_relook),
+        relook_waited_ms: relookState.waitedMs,
+        relook_completed: relookState.done,
       }),
     });
     btn.textContent = "Logged ✓";
