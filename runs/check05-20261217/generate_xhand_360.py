@@ -150,6 +150,12 @@ def main() -> None:
     parser.add_argument("--shard-id", type=int, default=0)
     parser.add_argument("--num-shards", type=int, default=1)
     parser.add_argument("--merge-only", action="store_true")
+    # Depth-probe hook: rasterise the full front-camera depth map for the first N
+    # post-release episodes, then exit. Off by default so the canonical 360-episode
+    # dataset is unaffected. Depth is computed with mj_ray (NOT mujoco.Renderer,
+    # whose depth scale in this env is off: true = 5.11*depth - 2.63, RMS 374 mm).
+    parser.add_argument("--dump-depth-n", type=int, default=0)
+    parser.add_argument("--dump-depth-dir", default="")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -347,6 +353,7 @@ def main() -> None:
         return solve_ik(wp, R_DOWN)
 
     shard_parents = [p for p in schedule if (p["pid"] % args.num_shards) == args.shard_id]
+    depth_dumps = [0]
     manifest_path = out_dir / f"episodes_shard_{args.shard_id}.jsonl"
     records: list[str] = []
     t_start = time.time()
@@ -510,6 +517,43 @@ def main() -> None:
                 set_arm(q_arm_init)
 
             rgb_post_f, cp_post_f, rc_post_f = render_cam("front")
+
+            if args.dump_depth_n > 0 and depth_dumps[0] < args.dump_depth_n:
+                ddir = Path(args.dump_depth_dir) if args.dump_depth_dir else (out_dir / "depth_probe")
+                ddir.mkdir(parents=True, exist_ok=True)
+                H_, W_ = 480, 640
+                fx_, fy_, cx_, cy_ = [float(v) for v in k_front]
+                dmap = np.full((H_, W_), np.nan, dtype=np.float32)
+                for v_ in range(H_):
+                    for u_ in range(W_):
+                        dv_ = rc_post_f @ np.array(
+                            [(u_ - cx_) / fx_, -(v_ - cy_) / fy_, -1.0], dtype=float
+                        )
+                        n_ = float(np.linalg.norm(dv_))
+                        if n_ <= 0.0:
+                            continue
+                        dist_ = mujoco.mj_ray(m, sh, cp_post_f, dv_ / n_, None, 1, -1, None)
+                        if 0.0 < dist_ < 20.0:
+                            dmap[v_, u_] = float(dist_)
+                np.savez_compressed(
+                    ddir / f"depth_{ep_id}.npz",
+                    depth_range=dmap,
+                    cp=cp_post_f.astype(np.float32),
+                    rc=rc_post_f.astype(np.float32),
+                    k=np.asarray(k_front, dtype=np.float32),
+                    holes_true=holes_true_post.astype(np.float32),
+                    target_rc=np.asarray(target_rc, dtype=np.int32),
+                    gt_actual_rc=np.asarray(gt_actual_rc, dtype=np.int32),
+                    regime=str(regime),
+                    event=str(ev),
+                    rgb=rgb_post_f,
+                )
+                depth_dumps[0] += 1
+                print(f"[depth] {depth_dumps[0]}/{args.dump_depth_n}  {ep_id}  regime={regime} "
+                      f"target={target_rc} tube={gt_actual_rc}", flush=True)
+                if depth_dumps[0] >= args.dump_depth_n:
+                    print("[depth] probe complete, exiting before manifest write", flush=True)
+                    raise SystemExit(0)
             cloud_post_f = extract_target_rack_cloud(
                 rgb_post_f,
                 scalar_depth_fn(cp_post_f, rc_post_f, k_front),
