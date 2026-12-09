@@ -754,6 +754,38 @@ class TestRepairedEVOIAndGatewayAndRealSense(unittest.TestCase):
         self.assertIsNone(aux._first_frame)
         self.assertEqual(aux.device_index, -1)
 
+    def test_observation_marginalized_evoi_nonlinearity_and_handoff_ceiling(self) -> None:
+        from webar_agent.evoi import DEFAULT_LOSS, EVOIAgentPolicy, compute_evoi
+        from webar_agent.types import Hypothesis
+
+        hyps_hi_conf = [
+            Hypothesis("slot_t", "post_placed", (0, 0), False, 0.985, Disposition.ACCEPT_COMPLETE),
+            Hypothesis("slot_m", "post_misplaced", (0, 1), False, 0.015, Disposition.FLAG_MISPLACED),
+        ]
+        ev_hi = compute_evoi(hyps_hi_conf, [ViewSpec("back", p_vis=1.0, c_move=0.04, reachable=True)], DEFAULT_LOSS, obs_error_rate=0.05)
+        info_gain_hi = ev_hi["r_now"] - ev_hi["r_after_by_view"]["back"]
+        self.assertGreater(ev_hi["r_now"], 0.01)
+        self.assertLess(info_gain_hi, 1e-9)
+
+        hyps_mid = [
+            Hypothesis("slot_t", "post_placed", (0, 0), False, 0.85, Disposition.ACCEPT_COMPLETE),
+            Hypothesis("slot_m", "post_misplaced", (0, 1), False, 0.15, Disposition.FLAG_MISPLACED),
+        ]
+        ev_mid = compute_evoi(hyps_mid, [ViewSpec("back", p_vis=1.0, c_move=0.04, reachable=True)], DEFAULT_LOSS, obs_error_rate=0.05)
+        true_gain_mid = ev_mid["r_now"] - ev_mid["r_after_by_view"]["back"]
+        linear_gain_mid = 0.95 * ev_mid["r_now"]
+        self.assertGreater(abs(true_gain_mid - linear_gain_mid), 0.01)
+
+        hyps_unc = [
+            Hypothesis("slot_t", "post_placed", (0, 0), False, 0.70, Disposition.ACCEPT_COMPLETE),
+            Hypothesis("slot_m", "post_misplaced", (0, 1), False, 0.30, Disposition.FLAG_MISPLACED),
+        ]
+        dec_ceil = EVOIAgentPolicy(DEFAULT_LOSS, obs_error_rate=0.0161).decide(
+            Checkpoint.POST_RELEASE, hyps_unc, [ViewSpec("back", p_vis=1.0, c_move=0.25, reachable=True)], 1
+        )
+        self.assertLess(dec_ceil.net_gain_by_view["back"], 0.0)
+        self.assertFalse(dec_ceil.should_relook)
+
 
 if __name__ == "__main__":
     unittest.main()

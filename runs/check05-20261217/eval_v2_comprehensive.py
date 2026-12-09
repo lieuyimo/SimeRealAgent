@@ -324,7 +324,8 @@ def _run_episode(
     occl_w = float(cfg["occl_prior_weight"])
     vis_occl_th = float(cfg["vis_occl_thresh"])
 
-    kw = dict(plausible_thresh=plausible_thresh, use_plausible_gate=use_plausible_gate, obs_error_rate=obs_error_rate)
+    obs_err = float(cfg.get("obs_error_rate_val", 0.0)) if obs_error_rate <= 0.0 else float(obs_error_rate)
+    kw = dict(plausible_thresh=plausible_thresh, use_plausible_gate=use_plausible_gate, obs_error_rate=obs_err)
     if method_name == "no_relook":
         pol_pre = NoRelookPolicy(loss_cfg, **kw)
         pol_post = NoRelookPolicy(loss_cfg, **kw)
@@ -586,6 +587,7 @@ def _paired_bootstrap(rows: list[dict[str, Any]], ours: str, baselines: list[str
 def _tune_on_val(val_cache: list[dict[str, Any]], p_vis_back: float, loss_cfg: dict[str, float]) -> dict[str, Any]:
     base = {
         "p_vis_back": p_vis_back,
+        "obs_error_rate_val": 0.0,
         "shift_thresh_mm": 18.0,
         "plausible_thresh": 0.0,
         "vis_occl_thresh": 0.72,
@@ -920,7 +922,7 @@ def main() -> None:
         dev_cache = _extract_cache(dev_eps)
         val_cache = _extract_cache(val_eps)
 
-        # Calibrate P_vis(back) on dev ONLY
+        # Calibrate P_vis(back) and Laplace-smoothed channel confusion eps_back on Val-60 ONLY
         p_vis_hits = 0
         for it in dev_cache:
             ep = it["ep"]
@@ -935,12 +937,21 @@ def main() -> None:
         val_front_labels = np.concatenate([np.asarray(it["ep"]["hidden"]["gt_front_slot_labels"], dtype=np.int64)[it["front_crops"]["in_frame"]] for it in val_cache])
         t_front_val = _fit_temp_1d(val_front_logits, val_front_labels)
 
+        val_post_correct = 0
+        for it in val_cache:
+            hd = it["ep"]["hidden"]
+            gt_idx = int(hd["gt_actual_rc"][0]) * 2 + int(hd["gt_actual_rc"][1])
+            pred_idx = int(np.argmax(it["back_probs"][:, 1]))
+            val_post_correct += int(pred_idx == gt_idx)
+        eps_back_val = round(float((len(val_cache) - val_post_correct + 1.0) / (len(val_cache) + 2.0)), 4)
+
         cal_payload = {
             "ckpt_file": str(ckpt_path),
             "ckpt_sha256": _sha256_file(ckpt_path),
             "fitted_temperature": round(ckpt_temp, 5),
             "val_front_only_temperature": t_front_val,
             "dev_p_vis_back": p_vis_back,
+            "val_obs_error_rate_laplace": eps_back_val,
             "val": val_cal,
             "test": test_cal,
         }
@@ -948,6 +959,8 @@ def main() -> None:
 
         print("[2/6] Tuning strictly on val & locking frozen_config_v2.json...", flush=True)
         tuned = _tune_on_val(val_cache, p_vis_back, DEFAULT_LOSS)
+        tuned["frozen_params"]["obs_error_rate_val"] = eps_back_val
+        tuned["val_method_summary"], _ = _eval_split(val_cache, list(tuned["val_method_summary"].keys()), tuned["frozen_params"], DEFAULT_LOSS)
         frozen_params = tuned["frozen_params"]
         frozen_payload = {
             "ckpt_sha256": cal_payload["ckpt_sha256"],
@@ -1038,7 +1051,10 @@ def main() -> None:
         sm, _ = _eval_split(test_cache, ["action_entropy_relook"], {**frozen_params, "action_entropy_thresh": th}, DEFAULT_LOSS)
         act_curve.append({"param": th, **sm["action_entropy_relook"]})
 
-    # Total expected cost vs physical move cost c_move (re-evaluating EVOI cleanly at each c_move vs fixed baselines)
+    # Total expected cost vs physical move cost c_move (evaluating zero-retuning EVOI vs fixed AND fair Val-retuned baselines)
+    ent_retune_grid = [0.05, 0.15, 0.25, 0.40, 0.55, 0.75, 1.00, 1.30, 1.65, 2.00, 2.40, 2.75, 3.10, 9.99]
+    norm_retune_grid = [0.05, 0.10, 0.15, 0.22, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.92, 0.98, 1.01]
+    act_retune_grid = [0.02, 0.05, 0.10, 0.15, 0.22, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.98, 1.01]
     cost_sensitivity = []
     for cm in [0.02, 0.04, 0.06, 0.08, 0.10, 0.12, 0.15, 0.20, 0.25, 0.30]:
         sm_c, _ = _eval_split(
@@ -1047,13 +1063,34 @@ def main() -> None:
             {**frozen_params, "c_move_back": cm},
             DEFAULT_LOSS,
         )
-        row_c = {"c_move": cm}
+        row_c: dict[str, Any] = {"c_move": cm}
         for k, v in sm_c.items():
             row_c[k] = {
                 "first_disp_acc": v["first_disp_acc"],
                 "relook_rate": v["relook_rate"],
                 "mean_decision_loss": v["mean_decision_loss"],
                 "total_expected_cost": round(v["mean_decision_loss"] + cm * v["relook_rate"], 4),
+            }
+        # Fair per-c_move Val-60-retuned entropy baselines (minimizing Val-60 expected total cost at each c_move)
+        for ret_key, mname, kparam, grid in [
+            ("action_entropy_retuned", "action_entropy_relook", "action_entropy_thresh", act_retune_grid),
+            ("norm_entropy_retuned", "norm_entropy_relook", "norm_entropy_thresh", norm_retune_grid),
+            ("entropy_retuned", "entropy_relook", "entropy_thresh", ent_retune_grid),
+        ]:
+            bc_val, bt_val = 1e9, grid[0]
+            for th in grid:
+                smv, _ = _eval_split(val_cache, [mname], {**frozen_params, "c_move_back": cm, kparam: th}, DEFAULT_LOSS)
+                c_val = smv[mname]["mean_decision_loss"] + cm * smv[mname]["relook_rate"]
+                if c_val < bc_val - 1e-9:
+                    bc_val, bt_val = c_val, th
+            smt, _ = _eval_split(test_cache, [mname], {**frozen_params, "c_move_back": cm, kparam: bt_val}, DEFAULT_LOSS)
+            vt = smt[mname]
+            row_c[ret_key] = {
+                "val_best_thresh": float(bt_val),
+                "first_disp_acc": vt["first_disp_acc"],
+                "relook_rate": vt["relook_rate"],
+                "mean_decision_loss": vt["mean_decision_loss"],
+                "total_expected_cost": round(vt["mean_decision_loss"] + cm * vt["relook_rate"], 4),
             }
         cost_sensitivity.append(row_c)
 
@@ -1091,8 +1128,9 @@ def main() -> None:
         (out_dir / "ablations_v2.json").write_text(json.dumps(ablations, indent=2), encoding="utf-8")
 
         # Noisy wrist view stress test (1 - p_vis = 0, 10%, 20%, 30%, 20 deterministic seeds each)
-        stress_methods = ["no_relook", "fixed_back", "norm_entropy_relook", "evoi_agent"]
+        stress_methods = ["no_relook", "fixed_back", "norm_entropy_relook", "action_entropy_relook", "evoi_agent"]
         stress_results: list[dict[str, Any]] = []
+        base_obs_err = float(frozen_params.get("obs_error_rate_val", 0.0))
         for fail_rate in [0.0, 0.10, 0.20, 0.30]:
             p_vis_eff = round(1.0 - fail_rate, 2)
             seed_metrics: dict[str, list[dict[str, float]]] = {m: [] for m in stress_methods}
@@ -1111,7 +1149,7 @@ def main() -> None:
                                 cfg_s,
                                 DEFAULT_LOSS,
                                 wrist_occluded_override=wrist_occl,
-                                obs_error_rate=0.01 if fail_rate > 0 else 0.0,
+                                obs_error_rate=max(base_obs_err, 0.01 if fail_rate > 0 else 0.0),
                             )
                         )
                 sm_s = _summarize_rows(rows_s, stress_methods, c_eval=float(cfg_s["c_move_back"]))

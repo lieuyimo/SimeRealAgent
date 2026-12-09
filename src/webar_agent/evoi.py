@@ -90,6 +90,44 @@ def best_disposition(
     return best_act, float(best_risk)
 
 
+def expected_post_obs_risk(
+    hyps: Sequence[Hypothesis],
+    p_vis: float,
+    obs_error_rate: float = 0.0,
+    loss_cfg: Mapping[str, float] | None = None,
+) -> float:
+    """Compute one-step observation-marginalized posterior Bayes risk R_after(b, v).
+
+    Uses symmetric confusion channel P(o=j | s=i) = 1 - eps if i == j else eps / (K - 1)
+    and algebraic Bayes-risk identity P(o|b) * E_{b'(.|o)}[L] = sum_s b(s) P(o|s) L(a, s).
+    """
+    best_act, r_now = best_disposition(hyps, loss_cfg)
+    del best_act
+    k_states = len(hyps)
+    p_v = max(0.0, min(1.0, float(p_vis)))
+    if k_states <= 1 or r_now <= 1e-12:
+        return float(r_now)
+    eps = max(0.0, min(1.0 - 1.0 / k_states, float(obs_error_rate)))
+    if eps <= 1e-12:
+        return float((1.0 - p_v) * r_now)
+
+    p_diag = 1.0 - eps
+    p_off = eps / float(k_states - 1)
+    actions = _candidate_dispositions(hyps)
+    e_post_risk = 0.0
+    for o_idx in range(k_states):
+        min_a_risk = float("inf")
+        for act in actions:
+            r_ao = 0.0
+            for s_idx, hyp in enumerate(hyps):
+                p_os = p_diag if s_idx == o_idx else p_off
+                r_ao += hyp.prob * p_os * disposition_loss(act, hyp.optimal_disposition, loss_cfg)
+            if r_ao < min_a_risk:
+                min_a_risk = r_ao
+        e_post_risk += min_a_risk
+    return float((1.0 - p_v) * r_now + p_v * e_post_risk)
+
+
 def compute_evoi(
     hyps: Sequence[Hypothesis],
     view_specs: Sequence[ViewSpec],
@@ -98,9 +136,9 @@ def compute_evoi(
     use_plausible_gate: bool = False,
     obs_error_rate: float = 0.0,
 ) -> dict:
-    """Compute decision-theoretic EVOI: R_now - R_after(b, v) - C_move(v) per reachable view.
+    """Compute one-step observation-marginalized Bayesian EVOI per reachable view.
 
-    Note: Exact Eq. (2) preserves every hypothesis without hard truncation
+    Note: Exact Eq. (2)-(3) preserve every hypothesis without hard truncation
     (`use_plausible_gate=False`); `use_plausible_gate=True` is retained strictly
     for ablating the legacy per-hypothesis threshold rule.
     """
@@ -134,10 +172,7 @@ def compute_evoi(
             # All mass shares the same Bayes-optimal disposition -> R_now == 0 -> skip move.
             r_after = r_now
         else:
-            p_vis = max(0.0, min(1.0, float(spec.p_vis)))
-            # When visible (prob p_vis), residual Bayes risk reduces to obs_error_rate * r_now
-            # (0 under noiseless oracle, non-zero under noisy auxiliary classification).
-            r_after = (1.0 - p_vis) * r_now + p_vis * err_rate * r_now
+            r_after = expected_post_obs_risk(hyps, spec.p_vis, err_rate, loss_cfg)
         r_after_by_view[spec.view_id] = float(r_after)
         net_gain_by_view[spec.view_id] = float(r_now - r_after - c_move)
 
