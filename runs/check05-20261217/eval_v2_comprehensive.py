@@ -335,7 +335,11 @@ def _record_episode_dump(item: dict[str, Any], cfg: dict[str, Any]) -> None:
         "target_rc": [int(target_rc[0]), int(target_rc[1])],
         "target_actually_occluded": bool(int(hd["gt_front_slot_labels"][tgt_idx]) == 2),
         "gt_event": str(hd["gt_event"]),
-        "gt_pre": "stay" if str(hd["gt_event"]) == "normal" else "moved",
+        "gt_pre": (
+            "proceed_cached"
+            if str(hd["gt_event"]) in ("normal", "moved_after", "neighbor", "occluded")
+            else "update_target_and_proceed"
+        ),
         "gt_post_slot_index": gt_slot_idx,
         "gt_slot_states": _as_list(hd["gt_front_slot_labels"]),
         "pre_grasp": {
@@ -365,6 +369,61 @@ def _record_episode_dump(item: dict[str, Any], cfg: dict[str, Any]) -> None:
             "joint_probs_front_raw": _joint_probs_from_hyps(post_raw),
             "joint_probs_fused_raw": _joint_probs_from_hyps(post_fused),
         },
+    }
+
+
+def _refresh_dump_derived(item: dict[str, Any], cfg: dict[str, Any]) -> None:
+    """Recompute cfg-DEPENDENT derived fields with the final frozen config.
+
+    Raw observations are captured once per episode, but the derived belief fields
+    depend on shift_thresh_mm / vis_occl_thresh / occl_prior_weight. During
+    _tune_on_val those keys are swept, so whicheover config happened to be live on
+    the first call would otherwise be baked in permanently. This pass makes the
+    dumped beliefs agree with the locked frozen_config_v2 for all 360 episodes.
+    """
+    ep = item["ep"]
+    rec = EPISODE_DUMP.get(str(ep["episode_id"]))
+    if rec is None:
+        return
+    hd = ep["hidden"]
+    pre = ep["pre_grasp"]
+    post = ep["post_release"]
+    fc = item["front_crops"]
+    bc = item["back_crops"]
+    target_rc = (int(ep["target_rc"][0]), int(ep["target_rc"][1]))
+    order = UserOrder("centrifuge_10slot_2", target_rc[0], target_rc[1])
+    shift_thresh = float(cfg["shift_thresh_mm"])
+    vis_thresh = float(cfg["vis_occl_thresh"])
+    occl_w = float(cfg["occl_prior_weight"])
+
+    pre_hyps = pre_grasp_rgbd_to_belief(
+        user_order=order,
+        rack_shift_est_mm=float(pre["rack_shift_est_mm"]),
+        visible_ratio=float(pre["visible_ratio"]),
+        n_sol=int(pre["n_sol_mod180"]),
+        pose_margin=pre.get("margin"),
+        shift_thresh_mm=shift_thresh,
+        vis_occl_thresh=vis_thresh,
+    )
+    est_shifted = abs(float(post["rack_shift_est_mm"])) >= shift_thresh
+    post_raw = slot_probs_to_post_belief(
+        user_order=order,
+        slot_probs=item["front_probs_uncal"],
+        in_frame=fc["in_frame"],
+        rack_shifted=est_shifted,
+        occl_prior_weight=occl_w,
+    )
+    post_fused = bayesian_fuse_post_belief(
+        post_raw, item["back_probs_uncal"], bc["in_frame"], occl_prior_weight=occl_w
+    )
+    rec["pre_grasp"]["front_belief_handcrafted"] = [round(float(h.prob), 6) for h in pre_hyps]
+    rec["pre_grasp"]["front_belief_state_ids"] = [str(h.state_id) for h in pre_hyps]
+    rec["post_release"]["joint_probs_front_raw"] = _joint_probs_from_hyps(post_raw)
+    rec["post_release"]["joint_probs_fused_raw"] = _joint_probs_from_hyps(post_fused)
+    rec["derived_cfg"] = {
+        "shift_thresh_mm": shift_thresh,
+        "vis_occl_thresh": vis_thresh,
+        "occl_prior_weight": occl_w,
     }
 
 
@@ -1183,6 +1242,9 @@ def main() -> None:
                 _ = _attach_split_logits_and_probs(dev_cache, model, device, 1.0, 1.0)
                 for it in dev_cache:
                     _record_episode_dump(it, frozen_params)
+                # Derived beliefs are cfg-dependent: recompute all 360 with the LOCKED config.
+                for it in list(dev_cache) + list(val_cache) + list(test_cache):
+                    _refresh_dump_derived(it, frozen_params)
                 dump_path = (
                     out_dir / "episode_dump_v2.jsonl"
                     if args.dump_episodes in ("", "default")
