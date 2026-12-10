@@ -166,6 +166,14 @@ def main() -> None:
     parser.add_argument("--second-wrist-n", type=int, default=0)
     parser.add_argument("--second-wrist-azimuth-deg", type=float, default=90.0)
     parser.add_argument("--second-wrist-dir", default="")
+    # Domain-transfer switch (Guideline check 08). The Shadow tasks share the same
+    # racks, tube, site names, camera names and UR5e arm joints as XHand; they differ
+    # in task id, sensor resolution (320x240 vs 640x480) and an extra LEFT camera that
+    # the method must never read.
+    parser.add_argument("--task", choices=["xhand", "shadow-tube"], default="xhand")
+    parser.add_argument("--pid-range", type=int, nargs=2, default=None,
+                        help="Restrict to parent ids [MIN, MAX] inclusive (Guideline check 08 "
+                             "uses the 20 reserved parents 60-79 for the Shadow transfer).")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -202,7 +210,11 @@ def main() -> None:
     task_candidates = (
         [os.environ["WEBAR_TASK_ID"]]
         if os.environ.get("WEBAR_TASK_ID")
-        else ["ABPP-XHand-Tube-Insert", "XHand-Tube-Insert"]
+        else (
+            ["Shadow-Tube-Insert", "ABPP-Shadow-Tube-Insert"]
+            if args.task == "shadow-tube"
+            else ["ABPP-XHand-Tube-Insert", "XHand-Tube-Insert"]
+        )
     )
     cfg = None
     for _tid in task_candidates:
@@ -223,16 +235,40 @@ def main() -> None:
     m = sim.mj_model
     sh = sim.mj_data
 
+    # Sensor handles are needed before the intrinsics check (cfg.width/height fallback).
+    front_cam = [v for k, v in env.scene._sensors.items() if "front" in k][0]
+    wrist_cam = [v for k, v in env.scene._sensors.items() if "wrist" in k][0]
     ci_front = [i for i in range(m.ncam) if m.camera(i).name == "gs_front_cam_rgb"][0]
     ci_wrist = [i for i in range(m.ncam) if m.camera(i).name == "robot/wrist_cam"][0]
     k_front = np.asarray(m.cam_intrinsic[ci_front], dtype=float)
+    if k_front[0] <= 1.0:
+        # The Shadow tasks declare cameras without sensorsize/focal, so cam_intrinsic
+        # stays at its degenerate default and intrinsics must be derived from fovy.
+        # Verified against XHand, where the same formula reproduces the declared
+        # intrinsics exactly: 240/tan(21.59 deg) = 606.2 vs m.cam_intrinsic 606.44.
+        _h = int(getattr(getattr(front_cam, "cfg", None), "height", 0) or 0)
+        _w = int(getattr(getattr(front_cam, "cfg", None), "width", 0) or 0)
+        if _h <= 0 or _w <= 0:
+            _h, _w = (240, 320) if args.task == "shadow-tube" else (480, 640)
+        _f = (_h / 2.0) / np.tan(np.deg2rad(float(m.cam_fovy[ci_front])) / 2.0)
+        k_front = np.array([_f, _f, _w / 2.0, _h / 2.0], dtype=float)
+        print(f"[intrinsics] {args.task}: cam_intrinsic degenerate -> fovy-derived "
+              f"fx=fy={_f:.2f} cx={_w/2:.0f} cy={_h/2:.0f} (image {_w}x{_h})", flush=True)
     k_wrist = np.asarray(m.cam_intrinsic[ci_wrist], dtype=float)
+    if k_wrist[0] <= 1.0:
+        _h = int(getattr(getattr(wrist_cam, "cfg", None), "height", 0) or 0) or (240 if args.task == "shadow-tube" else 480)
+        _w = int(getattr(getattr(wrist_cam, "cfg", None), "width", 0) or 0) or (320 if args.task == "shadow-tube" else 640)
+        _f = (_h / 2.0) / np.tan(np.deg2rad(float(m.cam_fovy[ci_wrist])) / 2.0)
+        k_wrist = np.array([_f, _f, _w / 2.0, _h / 2.0], dtype=float)
 
     bid2 = m.body("centrifuge_10slot_2/centrifuge_10slot").id
     sid2 = [i for i in range(m.nsite) if m.site(i).name == "centrifuge_10slot_2/centrifuge_10slot-50ml"][0]
     mo2 = m.body_mocapid[bid2]
     tq = 18
 
+    if args.task != "xhand":
+        _left = [i for i in range(m.ncam) if m.camera(i).name == "gs_left_cam_rgb"]
+        print(f"[task] {args.task}: left camera present={bool(_left)} -> never read", flush=True)
     cad_tmpl = StaticRackCADTemplate.from_mj_model(
         m, rack_body_id=bid2, rack_site_id=sid2, spacing=0.006, gap=GAP, rows=ROWS, cols=COLS
     )
@@ -241,11 +277,9 @@ def main() -> None:
     robot_body_ids: set[int] = set()
     for b in range(m.nbody):
         bname = (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, b) or "").lower()
-        if "robot" in bname or "xhand" in bname or "wrist" in bname or "ur5" in bname:
+        if "robot" in bname or "xhand" in bname or "wrist" in bname or "ur5" in bname or "hand" in bname:
             robot_body_ids.add(int(b))
 
-    front_cam = [v for k, v in env.scene._sensors.items() if "front" in k][0]
-    wrist_cam = [v for k, v in env.scene._sensors.items() if "wrist" in k][0]
     zero_act = torch.zeros((1,) + env.single_action_space.shape, dtype=torch.float32, device=env.device)
 
     arm_jnts = [j for j in range(m.njnt) if m.jnt_type[j] == 3][:6]
@@ -314,6 +348,10 @@ def main() -> None:
         wrist_cam._invalidate_cache()
         sync_shadow()
         if which == "front":
+            _ALLOWED_OBS = ("gs_front_cam_rgb", "gs_wrist_cam_rgb")
+            _read = [k for k in env.obs_buf.keys() if "cam" in k.lower() and k not in _ALLOWED_OBS]
+            for _k in _read:  # the LEFT camera exists in the Shadow domain and is off-limits
+                _ = env.obs_buf.pop(_k)
             rgb = env.obs_buf["gs_front_cam_rgb"][0].detach().cpu().numpy().copy()
             cp = _np(sh.cam_xpos).reshape(-1, 3)[ci_front].copy()
             rc = _np(sh.cam_xmat).reshape(-1, 9)[ci_front].reshape(3, 3).copy()
@@ -363,6 +401,10 @@ def main() -> None:
         return solve_ik(wp, R_DOWN)
 
     shard_parents = [p for p in schedule if (p["pid"] % args.num_shards) == args.shard_id]
+    if args.pid_range:
+        _lo, _hi = int(args.pid_range[0]), int(args.pid_range[1])
+        shard_parents = [p for p in shard_parents if _lo <= int(p["pid"]) <= _hi]
+        print(f"[task] pid range {_lo}-{_hi} -> {len(shard_parents)} parents", flush=True)
     depth_dumps = [0]
     _ep_seen = [0]
     _sw = [0]
@@ -581,7 +623,7 @@ def main() -> None:
             if args.dump_depth_n > 0 and _ep_seen[0] >= args.dump_depth_skip and depth_dumps[0] < args.dump_depth_n:
                 ddir = Path(args.dump_depth_dir) if args.dump_depth_dir else (out_dir / "depth_probe")
                 ddir.mkdir(parents=True, exist_ok=True)
-                H_, W_ = 480, 640
+                H_, W_ = int(rgb_post_f.shape[0]), int(rgb_post_f.shape[1])
                 fx_, fy_, cx_, cy_ = [float(v) for v in k_front]
                 dmap = np.full((H_, W_), np.nan, dtype=np.float32)
                 for v_ in range(H_):
