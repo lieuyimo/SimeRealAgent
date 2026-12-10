@@ -156,6 +156,8 @@ def main() -> None:
     # whose depth scale in this env is off: true = 5.11*depth - 2.63, RMS 374 mm).
     parser.add_argument("--dump-depth-n", type=int, default=0)
     parser.add_argument("--dump-depth-dir", default="")
+    parser.add_argument("--dump-depth-skip", type=int, default=0,
+                        help="Skip the first N episodes before dumping (dev=180, val=60).")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -354,6 +356,7 @@ def main() -> None:
 
     shard_parents = [p for p in schedule if (p["pid"] % args.num_shards) == args.shard_id]
     depth_dumps = [0]
+    _ep_seen = [0]
     manifest_path = out_dir / f"episodes_shard_{args.shard_id}.jsonl"
     records: list[str] = []
     t_start = time.time()
@@ -498,6 +501,7 @@ def main() -> None:
                 pre_back_shift_est_mm = None
 
             # ---- POST_RELEASE checkpoint ----
+            _ep_seen[0] += 1
             gt_actual_rc = nb_rc if ev == "neighbor" else target_rc
             set_tube_in_hole(gt_actual_rc)
             sp_post = _np(sh.site_xpos).reshape(-1, 3)[sid2].copy()
@@ -518,7 +522,7 @@ def main() -> None:
 
             rgb_post_f, cp_post_f, rc_post_f = render_cam("front")
 
-            if args.dump_depth_n > 0 and depth_dumps[0] < args.dump_depth_n:
+            if args.dump_depth_n > 0 and _ep_seen[0] >= args.dump_depth_skip and depth_dumps[0] < args.dump_depth_n:
                 ddir = Path(args.dump_depth_dir) if args.dump_depth_dir else (out_dir / "depth_probe")
                 ddir.mkdir(parents=True, exist_ok=True)
                 H_, W_ = 480, 640
