@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Innov26.WebAR 路线图 · 12/10</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg:        light-dark(#f6f7f9, #14161a);
+  --panel:     light-dark(#ffffff, #1c1f25);
+  --ink:       light-dark(#1a1d22, #e6e8ec);
+  --dim:       light-dark(#5c6470, #9aa3b0);
+  --line:      light-dark(#dfe3e8, #2c313a);
+  --accent:    light-dark(#2f6fd0, #6ea3f5);
+  --done:      light-dark(#1f7a4d, #4fbf85);
+  --part:      light-dark(#9a6700, #e0a93b);
+  --block:     light-dark(#b3261e, #f0736a);
+  --todo:      light-dark(#6b7280, #8b93a1);
+  --done-bg:   light-dark(#e4f4ec, #16301f);
+  --part-bg:   light-dark(#fbf1dc, #33290f);
+  --block-bg:  light-dark(#fbe6e4, #3a1a17);
+  --todo-bg:   light-dark(#eef0f3, #252930);
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a; --panel: #1c1f25; --ink: #e6e8ec; --dim: #9aa3b0; --line: #2c313a;
+    --accent: #6ea3f5;
+    --done: #4fbf85; --part: #e0a93b; --block: #f0736a; --todo: #8b93a1;
+    --done-bg: #16301f; --part-bg: #33290f; --block-bg: #3a1a17; --todo-bg: #252930;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 28px 20px 60px;
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans CJK SC", "PingFang SC", sans-serif;
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .2px; }
+h2 { font-size: 17px; margin: 34px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+h3 { font-size: 15px; margin: 0; }
+.sub { color: var(--dim); font-size: 13.5px; margin: 0 0 20px; }
+.sub b { color: var(--ink); font-weight: 600; }
+
+/* ---- 概览 ---- */
+.tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 16px; }
+.tally div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.tally .n { font-size: 26px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tally .l { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+.tally .done .n { color: var(--done); }
+.tally .part .n { color: var(--part); }
+.tally .block .n { color: var(--block); }
+.tally .todo .n { color: var(--todo); }
+
+.bar-row { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; }
+.bar-row label { display: block; font-size: 13px; color: var(--dim); margin-bottom: 8px; }
+progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.seg { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+.seg i { display: block; }
+.seg .s-done { background: var(--done); }
+.seg .s-part { background: var(--part); }
+.seg .s-block { background: var(--block); }
+.seg .s-todo { background: var(--todo); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12.5px; color: var(--dim); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+/* ---- 两条线 ---- */
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.split article { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.split h3 { margin-bottom: 6px; }
+.split p { margin: 6px 0 0; font-size: 13.5px; color: var(--dim); }
+.split .lead { font-size: 13.5px; font-weight: 600; }
+.ok { color: var(--done); }
+.bad { color: var(--block); }
+
+/* ---- 筛选 ---- */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.filters button {
+  font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer;
+}
+.filters button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.filters button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- 时间线 ---- */
+ol.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+li.check { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+li.check[hidden] { display: none; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 10px; }
+.head .date { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--dim); border: 1px solid var(--line); border-radius: 5px; padding: 1px 7px; }
+.head .wk { font-size: 12.5px; color: var(--dim); }
+.items { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.items li { display: grid; grid-template-columns: 62px 74px 1fr; gap: 10px; align-items: start; font-size: 13.5px; }
+.items .who { color: var(--dim); font-size: 12.5px; padding-top: 1px; }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; text-align: center; white-space: nowrap; }
+.b-done  { color: var(--done);  background: var(--done-bg); }
+.b-part  { color: var(--part);  background: var(--part-bg); }
+.b-block { color: var(--block); background: var(--block-bg); }
+.b-todo  { color: var(--todo);  background: var(--todo-bg); }
+.items .txt { color: var(--ink); }
+.items .txt em { font-style: normal; color: var(--dim); }
+.gap { margin: 9px 0 0; padding: 8px 11px; font-size: 12.5px; border-radius: 7px; background: var(--block-bg); color: var(--block); }
+.gap.info { background: var(--todo-bg); color: var(--dim); }
+
+/* ---- 表格 ---- */
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 13.5px; }
+caption { text-align: left; font-size: 13px; color: var(--dim); padding: 0 0 8px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12.5px; color: var(--dim); font-weight: 600; }
+tbody tr:last-child td { border-bottom: none; }
+
+footer { margin-top: 34px; font-size: 12.5px; color: var(--dim); border-top: 1px solid var(--line); padding-top: 14px; }
+footer code { font-size: 12px; }
+code { background: var(--todo-bg); padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+@media (max-width: 620px) {
+  .items li { grid-template-columns: 1fr; gap: 3px; }
+  .items .who { padding-top: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Innov26.WebAR 路线图</h1>
+<p class="sub">对照 <code>docs/GUIDELINE-Innov26-WebAR.md</code> 的十二次阶段检查 · 今日 <b>2026-12-10</b>（检查 02 当日）· 48 个可勾选工作项</p>
+
+<div class="tally">
+  <div class="done"><div class="n">9</div><div class="l">完成</div></div>
+  <div class="part"><div class="n">20</div><div class="l">部分完成</div></div>
+  <div class="block"><div class="n">7</div><div class="l">阻塞</div></div>
+  <div class="todo"><div class="n">12</div><div class="l">未开始</div></div>
+</div>
+
+<div class="bar-row">
+  <label for="p1">48 项中 29 项已有实质产出（完成 + 部分完成）</label>
+  <progress id="p1" value="29" max="48">29 / 48</progress>
+  <div class="seg" aria-hidden="true">
+    <i class="s-done"  style="width:18.75%"></i>
+    <i class="s-part"  style="width:41.67%"></i>
+    <i class="s-block" style="width:14.58%"></i>
+    <i class="s-todo"  style="width:25.00%"></i>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--done)"></i>完成 9</span>
+    <span><i class="dot" style="background:var(--part)"></i>部分 20</span>
+    <span><i class="dot" style="background:var(--block)"></i>阻塞 7</span>
+    <span><i class="dot" style="background:var(--todo)"></i>未开始 12</span>
+  </div>
+</div>
+
+<h2>两条线已经分叉</h2>
+<div class="split">
+  <article>
+    <h3>仿真与算法线</h3>
+    <p class="lead ok">大幅超前</p>
+    <p>今天 12/10，已经在做指南排期 <b>12/24</b>（检查 08）的活。检查 04、05 计划 12/15、12/17，均已提前完成。离线评测线已全面封板。</p>
+  </article>
+  <article>
+    <h3>硬件与人因线</h3>
+    <p class="lead bad">零进展</p>
+    <p>机械臂已到，但 <b>D435i 未到</b>；UVC 模组、盲评相机、腕部夹具、俯览支架均缺。被试 <b>N=0</b>，伦理手续未办。检查 10 整项阻塞。</p>
+  </article>
+  <article>
+    <h3>写作组</h3>
+    <p class="lead bad">系统性落后</p>
+    <p>12 项里 7 项未开始或部分完成。指南的<b>表 1、表 2 在论文中不存在</b>；指标对照表、数据字典、种子表均未见交付物。</p>
+  </article>
+</div>
+
+<h2>十二次检查</h2>
+<div class="filters" role="group" aria-label="按状态筛选">
+  <button type="button" data-f="all" aria-pressed="true">全部</button>
+  <button type="button" data-f="done" aria-pressed="false">含完成项</button>
+  <button type="button" data-f="part" aria-pressed="false">含部分项</button>
+  <button type="button" data-f="block" aria-pressed="false">含阻塞项</button>
+  <button type="button" data-f="todo" aria-pressed="false">含未开始项</button>
+</div>
+
+<ol class="checks" id="checks">
+
+<li class="check" data-s="done part todo">
+  <div class="head"><span class="date">12/8 周二</span><h3>检查 01 · 锁版本，跑出官方第一帧</h3><span class="wk">第 1 周</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-done">完成</span><span class="txt">仓库锁定 <code>8e0ddd88</code>、14 个 ABPP 任务全部注册、20 步物理步、高斯第一帧（480×640，均值 169.2）、<code>versions.tsv</code> 五件套逐项一致。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-part">部分</span><span class="txt">AR.js 与 aiortc 目录已有内容，但<em>跨机 WebRTC 已搁置</em>（netbird Relayed，DTLS 双方 timeout）。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-todo">未开始</span><span class="txt">任务与论文指标对照表、机械臂到货日与硬件清点，均未见交付物。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-part">部分</span><span class="txt"><code>versions.tsv</code>、注册日志、GPU 帧已交；<em>远端录屏缺</em>。</span></li>
+  </ul>
+  <p class="gap info">遗留：<code>uv sync --frozen</code> 未执行（复用现有 venv，五件套已逐项核验但逐包差异未验）。</p>
+</li>
+
+<li class="check" data-s="done part todo">
+  <div class="head"><span class="date">12/10 周四</span><h3>检查 02 · 逐项交三张官方复现卡</h3><span class="wk">第 1 周 · 今日</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-done">完成</span><span class="txt">三张卡齐（XHand-Tube/lab2、Shadow-Tube/lab3、Shadow-Centrifuge/lab1），各含采集回合、官方判定、1 正例 + 3 反例、视频。查清两个此前未知的评分机制：Shadow-Tube 派生真值、Centrifuge 沿轴度量。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-part">部分</span><span class="txt">上游播放器与透明叠加已移植（<code>splat_runtime</code> 1186 文件），早期报告记为未开始，已过时。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-todo">未开始</span><span class="txt">十种语言指令与行列核对、视频中机位与起止帧标记，未见交付物。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-part">部分</span><span class="txt">卡片内容齐；<em>现场抽取一项由 B 重放</em>未见记录。</span></li>
+  </ul>
+  <p class="gap">学习策略评测链路缺失：<code>thirdparty/openpi</code> 无 checkpoints、训练需 CUDA 13、V100 不支持 bf16 ⇒ 母文表 II 的复刻不可行，只能引用。</p>
+</li>
+
+<li class="check" data-s="done part todo">
+  <div class="head"><span class="date">12/11 周五</span><h3>检查 03 · 裁定「补看哪边」是否成立</h3><span class="wk">第 1 周 · 明日</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-done">完成</span><span class="txt">36 条先导已跑；两个可达腕位已解出（right 5.0 mm、back 2.8 mm）。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-part">部分</span><span class="txt">时序几何法与两固定腕位已跑。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-todo">未开始</span><span class="txt">Gong、ARTHUR、SAMIRA 与选视文献对照，未见交付物。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-part">待签收</span><span class="txt">裁定单已备好（<code>docs/CHECK03-RULING-20261211.md</code>），<em>待 PI 签收</em>。</span></li>
+  </ul>
+  <p class="gap">结论是降级：选项 A 几何上不可能（邻管只挡孔口不挡盖面，92 mm vs 154 mm）；EVOI 领先性撤销；问题退回「何时补看」。</p>
+</li>
+
+<li class="check" data-s="done part todo">
+  <div class="head"><span class="date">12/15 周二</span><h3>检查 04 · 冻结三类事件与真实几何</h3><span class="wk">第 2 周</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-done">完成</span><span class="txt"><code>calibration.yaml</code>、<code>split.csv</code>、12 父布局快照、孔距 36.000 mm；显示开发门满足（保守 σ=3 px 下 ≤5.14 mm，门限 18 mm）。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-done">完成</span><span class="txt">点孔 → 逻辑目标 → 预测孔心 → 双标记已打通（<code>web/webar_rack_agent</code>）。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-todo">未开始</span><span class="txt">数据字典与分组种子表未见。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-part">部分</span><span class="txt">配准截图与孔心误差已交；<em>夹爪可插放精度未做物理插入验证</em>（只有 IK 残差代理 1.89–5.83 mm）。</span></li>
+  </ul>
+  <p class="gap info">本检查记录了「腕视高斯渲染与 MuJoCo 投影不一致」，当时未定位；该问题在检查 08 的排查中才查清（见下）。</p>
+</li>
+
+<li class="check" data-s="done part todo">
+  <div class="head"><span class="date">12/17 周四</span><h3>检查 05 · 同屏比较基线，打通一次额外观察</h3><span class="wk">第 2 周</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-done">完成</span><span class="txt">大幅超出计划：离线线全面封板、复现闸门 14/14 位级通过、CRC/CC-VOI/R-VOI 三条路全部如实记录、深度管盖回波成为唯一帕累托改进。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-done">完成</span><span class="txt">工作台完成（<code>server.py</code>/<code>app.js</code>/<code>index.html</code>/<code>styles.css</code>），headless Chromium 15/15 断言通过，补看延迟 2600 ms 三条件共用。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-todo">未开始</span><span class="txt">操作题与结果盲码、浏览器缩放/镜像/时标/权限检查，未见交付物。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-part">部分</span><span class="txt">双端录屏与事件日志未见；「agent 选择发生在揭示图片之前」需复核。</span></li>
+  </ul>
+</li>
+
+<li class="check" data-s="part block">
+  <div class="head"><span class="date">12/18 周五</span><h3>检查 06 · 预试后锁定正式协议</h3><span class="wk">第 2 周</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-part">部分</span><span class="txt">协议已写到伦理提交版（266 行，三条件物理语义、Williams 拉丁方、风险对齐计分、豁免论证），但<em>未锁</em>。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-block">阻塞</span><span class="txt">4–6 人预试<em>未做（N=0）</em>。前置清单 P1/P2/P3b 已完成并通过浏览器验证，<em>P7（PRE 相机帧，数据集 0 张）与 P8（试次调度）缺失</em>。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-part">部分</span><span class="txt">样本量已论证（6 序 × N=18，N=24 备选）；排班与平衡顺序未定。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-block">阻塞</span><span class="txt">P7/P8 未完成前<em>不得开始招募</em>，协议无法冻结。</span></li>
+  </ul>
+</li>
+
+<li class="check" data-s="done part block">
+  <div class="head"><span class="date">12/22 周二</span><h3>检查 07 · XHand 锁定测试，首条实臂闭环</h3><span class="wk">第 3 周</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-part">部分</span><span class="txt">XHand Test-120 锁定确认已完成（EVOI 100.00/47.5、Action-H 99.17/40.0、Decision-g 99.17/41.7，配对 bootstrap 全部排除零）；<em>实臂闭环未做</em>。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-part">部分</span><span class="txt">带依据的 WebAR 叠加已可导出；配对用户研究未开始。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-done">完成</span><span class="txt">技术主表已进论文（<code>tab:main_results</code> 等）。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-block">阻塞</span><span class="txt"><code>causal_log.jsonl</code> 未交；实机逐步记录与盲评分无。</span></li>
+  </ul>
+  <p class="gap">实臂阻塞：D435i 未到，UVC 模组、盲评相机、腕部夹具、俯览支架均缺。</p>
+</li>
+
+<li class="check" data-s="done part todo">
+  <div class="head"><span class="date">12/24 周四</span><h3>检查 08 · 验证换手型、换背景和关系目标</h3><span class="wk">第 3 周 · 已提前开工</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-part">部分</span><span class="txt">Shadow-Tube 60 条已生成（20 父布局 × 3 事件，86 秒），但<em>0/60 有效测量</em>——配准在全部 60 条返回无效。<em>离心机关系探针未实现</em>（转子 + 7×50 适配槽，非 5×2 网格）。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-done">完成</span><span class="txt">已核对 Shadow 主外测全程未读 left 相机。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-todo">未开始</span><span class="txt">两个扩展表未单列；论文中无表 2。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-part">部分</span><span class="txt">已交 n/N = 0/60 有效测量与两条实测根因；关系测试无。</span></li>
+  </ul>
+  <p class="gap">根因一：<code>extract_target_rack_cloud</code> 的 ROI 门限写死 XHand 世界系（台面 z=0.006 m），Shadow 台面在 z=0.83 m ⇒ 245 个采样点全被拒（XHand 是 3351 中 3193 通过）。根因二：蓝架掩码的绝对上限 <code>r&lt;115</code>/<code>g&lt;155</code> 拒掉 72–85% 架子像素（Shadow 中位 RGB 119/159/239 vs XHand 59/89/169），残余被 3×3 开运算抹掉。官方 640×480 下同样 0 命中，故分辨率不是原因。修任一条都要动冻结阈值，指南不允许 ⇒ 记为阻塞。</p>
+</li>
+
+<li class="check" data-s="part todo">
+  <div class="head"><span class="date">12/25 周五</span><h3>检查 09 · 从匿名原始数据生成主图初稿</h3><span class="wk">第 3 周</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-part">部分</span><span class="txt">消融与校验已做；错放后正确抓回与夹取/放置失败的独立台账未见。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-todo">未开始</span><span class="txt">困难案例的选择前后截图归档未做。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-part">部分</span><span class="txt">论文已有 7 张图（fig1–fig7），但与指南的图 1–4 映射未对齐；图 4 需要人因数据，N=0 时无法产出。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-part">部分</span><span class="txt">每个百分比可追分子分母（审计 49 项逐字核对通过）；缺项清单未单列。</span></li>
+  </ul>
+</li>
+
+<li class="check" data-s="block">
+  <div class="head"><span class="date">12/29 周二</span><h3>检查 10 · 盲核真机终孔和人因进度</h3><span class="wk">第 4 周</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-block">阻塞</span><span class="txt">6 个独立布局 × 3 事件 = 18 个实物事件，<em>无法开展</em>（无 D435i、无腕部夹具）。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-block">阻塞</span><span class="txt">正式施测完成数、补看与覆盖决定核对，<em>无数据可核</em>。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-block">阻塞</span><span class="txt">三个分母（建议正确 / 动作真的执行 / 稳定到原孔）无法区分。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-block">阻塞</span><span class="txt"><code>real_trials.csv</code> 与人因进度均无。</span></li>
+  </ul>
+  <p class="gap">整项阻塞。指南预计仅 6 个相邻错放试次，真实纠正须以 n/N 与逐例证据报告——目前两者皆无。</p>
+</li>
+
+<li class="check" data-s="part todo">
+  <div class="head"><span class="date">12/31 周四</span><h3>检查 11 · 完成全稿、图表和反方复核</h3><span class="wk">第 4 周</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-part">部分</span><span class="txt">主结果已逐项复算（审计 49 项）；两项外测只完成一项。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-todo">未开始</span><span class="txt">时间线示例与视频未交。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-part">部分</span><span class="txt">全稿 31 页、0 error、0 未定义引用、0 overfull、摘要 245 词；<em>但指南的表 1、表 2 在论文中不存在</em>。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-part">部分</span><span class="txt">图源与匿名结果待补；<em>三处把 RGB 通道判据写成「HSV 分割」，与代码不符</em>。</span></li>
+  </ul>
+</li>
+
+<li class="check" data-s="todo">
+  <div class="head"><span class="date">1/3 周日</span><h3>检查 12 · 锁定论文与复现包</h3><span class="wk">第 4 周</span></div>
+  <ul class="items">
+    <li><span class="who">工程 A</span><span class="badge b-todo">未开始</span><span class="txt">版本、任务卡、数据生成与评分入口待整理。</span></li>
+    <li><span class="who">工程 B</span><span class="badge b-todo">未开始</span><span class="txt">同源双界面、交互日志格式、部署说明待交。</span></li>
+    <li><span class="who">写作组</span><span class="badge b-todo">未开始</span><span class="txt">投稿稿、参考文献、补充材料待汇总。</span></li>
+    <li><span class="who">检查交付</span><span class="badge b-todo">未开始</span><span class="txt">PI 按主任务、外测、真实执行、人因四类证据签收。</span></li>
+  </ul>
+</li>
+
+</ol>
+
+<h2>论文的四图两表（指南第七节）</h2>
+<table>
+  <caption>论文现有 7 张图、11 张表，但指南规划的表 1 与表 2 均不存在。</caption>
+  <thead><tr><th scope="col">图表</th><th scope="col">要回答的问题</th><th scope="col">现状</th></tr></thead>
+  <tbody>
+    <tr><td>图 1 · 同一订单的三种现场变化</td><td>用户原来指哪一孔，画面发生什么变化，空间标记应如何更新？</td><td><span class="badge b-part">部分</span> 对应 <code>fig2_qualitative_regimes</code>，映射未正式对齐</td></tr>
+    <tr><td>图 2 · 为什么值得补这一次</td><td>哪个可达机位能区分两个会导致不同处置的解释？</td><td><span class="badge b-part">部分</span> 选视主张已降级为「何时补看」，图需相应改写</td></tr>
+    <tr><td>图 3 · 正确率与补看成本</td><td>相同额外观察预算下，相对最强基线改善多少？</td><td><span class="badge b-done">完成</span> <code>fig4_evoi_benchmark</code>、<code>fig7_depth_frontier</code></td></tr>
+    <tr><td>图 4 · 操作员的首次处置</td><td>辅助界面是否让人更常一次做对？</td><td><span class="badge b-block">阻塞</span> 需要人因数据，N=0</td></tr>
+    <tr><td>表 1 · 任务、数据与权限</td><td>哪些数据是官方的，哪些是派生的，Agent 何时能看到哪幅画面？</td><td><span class="badge b-todo">不存在</span></td></tr>
+    <tr><td>表 2 · 域迁移、关系与实物</td><td>哪些能力能迁移，哪些失败发生在视觉、逻辑或执行端？</td><td><span class="badge b-todo">不存在</span> 仅 Shadow-Tube 一格有数据（n/N = 0/60 有效测量）</td></tr>
+  </tbody>
+</table>
+
+<h2>四个硬阻塞</h2>
+<table>
+  <thead><tr><th scope="col">阻塞</th><th scope="col">影响</th><th scope="col">解除条件</th></tr></thead>
+  <tbody>
+    <tr><td>D435i 未到</td><td>检查 07 实臂闭环、10 全部</td><td>相机到货。清单已扩为两项：橙色管盖 ROI 深度有效率；实测 57 mm 架高与开槽底板 <code>seat_z</code> 重标定</td></tr>
+    <tr><td>人因 P7 / P8 缺失</td><td>检查 06 锁协议、10 人因进度</td><td>渲 PRE 前后视各一张 + 拉丁方 36 试次调度 → 5 人预试 → 招募</td></tr>
+    <tr><td>学习策略无 checkpoints</td><td>母文表 II 复刻不可行</td><td>不可解除。V100 不支持 CUDA 13/bf16，只能引用不复现</td></tr>
+    <tr><td>Shadow 域视觉端不启动</td><td>检查 08 外测无有效测量</td><td>需改冻结阈值或 ROI 先验，指南不允许。已按「记为阻塞、保留补测」处理</td></tr>
+  </tbody>
+</table>
+
+<footer>
+  <p>数据来源：<code>docs/GUIDELINE-Innov26-WebAR.md</code>（349 行）、<code>runs/check01–05/REPORT.md</code>、<code>docs/CHECK03-RULING-20261211.md</code>、<code>docs/HUMAN-STUDY-PROTOCOL-IRB.md</code>、<code>runs/check05-20261217/REPORT-SHADOW-TRANSFER.md</code>、<code>paper/latex_neuro_symbolic/main.tex</code>。</p>
+  <p>状态口径：<b>完成</b>＝指南该条要求已交付；<b>部分</b>＝有实质产出但缺子项；<b>阻塞</b>＝依赖外部条件或规则不允许；<b>未开始</b>＝无交付物。工程 B 的早期报告（检查 01/02/04）记为「未开始」，已按目录实际内容更正。</p>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var btns = Array.prototype.slice.call(document.querySelectorAll('.filters button'));
+  var checks = Array.prototype.slice.call(document.querySelectorAll('#checks > li.check'));
+  function apply(f) {
+    checks.forEach(function (li) {
+      var s = (li.getAttribute('data-s') || '').split(/\s+/);
+      li.hidden = !(f === 'all' || s.indexOf(f) !== -1);
+    });
+    btns.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-f') === f));
+    });
+  }
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.getAttribute('data-f')); });
+  });
+})();
+</script>
+</body>
+</html>
