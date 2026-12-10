@@ -232,7 +232,7 @@ footer p { margin: 0 0 6px; }
   </div>
 
   <div class="note">
-    今日 <b>2026-12-10</b>（检查 02 当日）。<b>仿真算法线</b>与<b>论文写作</b>均大幅超前——算法已做到指南排期 <b>12/24</b> 的检查 08；论文已写到指南写作顺序的<b>第 4 周</b>内容（10 次提交、正文约 6,400 词、7 图 11 表、审计 49 项通过）。<b>硬件线的真缺口</b>：试管与试管架未到（夹爪制作中）、<b>腕载 D405 缺</b>、评分相机缺；被试 N=0。到货的 D435i 归<b>固定前视</b>，不是腕载。
+    今日 <b>2026-12-10</b>（检查 02 当日）。<b>仿真算法线</b>与<b>论文写作</b>均大幅超前——算法已做到指南排期 <b>12/24</b> 的检查 08；论文已写到指南写作顺序的<b>第 4 周</b>内容（10 次提交、正文约 6,400 词、7 图 11 表、审计 49 项通过）。<b>硬件线的真缺口只剩</b>：试管与试管架未到（夹爪制作中）、评分相机未定；被试 N=0。相机已齐——D435i 归<b>固定前视 RGB-D</b>，腕载用<b>普通 RGB 相机</b>（腕视深度在 360 条中贡献为零）。
   </div>
 
   <div class="stat">
@@ -389,7 +389,7 @@ footer p { margin: 0 0 6px; }
         <p><b>工程 B · 部分。</b>带依据的 WebAR 叠加已可导出；配对用户研究未开始。</p>
         <p><b>写作组 · 完成。</b>技术主表已进论文（<code>tab:main_results</code> 等）。</p>
         <p><b>检查交付 · 阻塞。</b><code>causal_log.jsonl</code> 未交；实机逐步记录与盲评分无。</p>
-        <p class="gap">实臂阻塞：六轴臂、D435i（固定前视）、刚性安装件已到，支架 1 个；<b>试管与试管架未到</b>，夹爪制作中，<b>腕载 D405 与评分相机缺</b>。无法做试管转运闭环。见「硬阻塞」页的硬件清单。</p>
+        <p class="gap">实臂阻塞：六轴臂、D435i（固定前视）、刚性安装件已到，支架 1 个；<b>试管与试管架未到</b>，夹爪制作中，评分相机未定。相机已齐：D435i 固定前视、普通相机作腕载。无法做试管转运闭环。见「硬阻塞」页的硬件清单。</p>
       </div>
     </div>
     <div class="pad" style="grid-row:10"></div>
@@ -498,7 +498,7 @@ footer p { margin: 0 0 6px; }
       <thead><tr><th scope="col">角色</th><th scope="col">数据集里的机型与身份</th><th scope="col">状态</th></tr></thead>
       <tbody>
         <tr><td><b>固定前视（RGB-D）</b></td><td><b>D435</b>，出厂内参 <code>(607.08, 606.44, 322.63, 242.50)</code>，<code>parent_body = table/vention table</code>，固定不动</td><td><span class="pill done">D435i 已到</span> 必须固定安装：§5.7 深度管盖回波通道读的就是前视深度，相机一动通道即失效</td></tr>
-        <tr><td>腕载相机</td><td><b>D405</b>，出厂内参 <code>(393.69, 393.13, 324.22, 244.12)</code>，带标定 <code>_XHAND_TUBE_INSERT_WRIST_CAM_POS/QUAT</code></td><td><span class="pill block">缺</span> 是腕视分支的唯一来源，也是检查 05「两侧视角」的前置</td></tr>
+        <tr><td>腕载相机</td><td><b>普通 RGB 相机即可</b>。<br><b>依据</b>：360 条里 <code>post_back.est_holes_w</code> 全部等于前视估计，腕视图只作 RGB 裁剪；腕视深度回退分支对应 <code>pose_source = t0_cached</code>，实测 <b>0/360</b> 从未触发。论文第 167 行本就写作 <i>eye-in-hand wrist RGB camera</i></td><td><span class="pill done">普通相机已到</span> 仍需：手眼标定；核对裁剪尺度（内参不同会改变 112×112 裁剪覆盖的实物范围，建议先用几帧真实腕视图核校，不必重训）</td></tr>
         <tr><td>六轴臂</td><td>UR5e，执行抓放</td><td><span class="pill done">已到</span></td></tr>
         <tr><td>刚性安装件</td><td>把腕载相机固定到腕部（前视也需要刚性固定）</td><td><span class="pill done">已到</span></td></tr>
         <tr><td>空管与试管架</td><td>被转运的对象；Corning 430829 + Sangon F600401-0001</td><td><span class="pill block">未到</span> 阻塞检查 07 实臂闭环与检查 10 全部</td></tr>
