@@ -11,7 +11,9 @@
 
 ## 0. 前置条件（未完成不得开始招募）
 
-> 状态更新 2026-12-09：P1 / P2 / P3b（决策层）已完成并通过浏览器验证；**P7（PRE 相机帧渲染）与 P8（试次调度）仍缺失**，二者未完成前不得开始招募。
+> 状态更新 2026-12-10：P1 / P2 / P3b（决策层）已完成并通过浏览器验证；**P7（PRE 相机帧）与 P8（试次调度）已于本日补齐**（见 `runs/check06-20261218/REPORT.md`），技术前置已清零。
+>
+> 遗留一处**协议文字矛盾待裁定**：§2.1 称「每条 episode 每条件出现 3 次（N=18）/ 4 次（N=24）」，但按其自身块结构核算为 2 次（每序列），N=18 累计 6 次、N=24 累计 8 次（后者非整数）。设计本身成立，仅该句需改写后再冻结。
 
 本协议定义的三个条件，**当前工作台尚未全部接线**。开跑前必须完成下列改动并复核：
 
@@ -24,8 +26,8 @@
 | P4 | 补看延迟 | 已实现（默认 2600 ms，`?relook_delay=` 可覆盖） | 三个条件**统一** 2600 ms；Baseline 不触发故不产生延迟 |
 | P5 | 逐试次埋点 | 已有 `trial_duration_ms`、`relook_delay_ms`、`relook_triggered`、`relook_waited_ms`、`relook_completed` | **追加** `t_decision_a_ms`（呈现→首次作答）、`t_after_wait_ms`（补看完成→作答）、`answer_before_wait` / `answer_after_wait`、`changed_after_wait`（见 §7） |
 | P6 | 盲法 | — | 作答前**不得**显示真值、正确/错误反馈、或"本次是否真的错放"；反馈仅在整块结束后可选展示 |
-| P7 | **PRE_GRASP 相机帧渲染** | ❌ **缺失** | 需为试次池的每条 episode 渲出 `pre_front` / `pre_back` 各一张。属**纯增量**：`eval_v2_comprehensive.py` 从未使用 `pre_grasp.front_img`，因此新增渲染不影响任何冻结数字 |
-| P8 | **试次调度 / episode 浏览器** | ❌ **缺失** | 目前 `qualitative_meta.json` 只有 3 个固定场景 + 1 个 clear demo，没有按拉丁方调度 36 试次的层 |
+| P7 | **PRE_GRASP 相机帧渲染** | ✅ **已完成** | 生成脚本新增 `--save-pre-frames`，为 36 条试次池写出 `pre_front` / `pre_back` 各一张，共 144 帧，落于 `web/webar_rack_agent/study_assets/`。不消耗随机数；与封板清单核验 117/117 重叠、87 条逐字段一致，其余 30 条仅差 `Rc_back[1][0]` 的 1e-6 舍入 |
+| P8 | **试次调度 / episode 浏览器** | ✅ **已完成** | `runs/check06-20261218/build_trial_pool.py` 按 §2.1 配比锁定 36 条（三块 regime 组成相同，`lock_sha256=750087a9…`、`order_sha256=411541c3…`）；`scheduler.py` 实现 Williams 六序列并逐项校验；工作台新增 `--trial-pool` 与 `GET /api/schedule?sequence=0..5`，36 条 × 2 阶段 = 72/72 请求通过 |
 
 > **P2 是本次协议最易出错的一处**：若误用 `aux_pip=always` 作为 Uniform 条件，则腕部画面常驻且零等待，**操作员感受不到任何中断代价**，"按需 vs 均匀打断"这一核心假设将被测成空气。协议要求 Uniform 条件与 Selective 条件**共用同一条 2600 ms 延迟路径**。
 
@@ -242,7 +244,7 @@ S1 正向、S2 反向；与 §5.2 的**反应时漂移**、**等待后改判率*
 
 - [ ] P1–P6 完成并通过 5 名内部人员预试
 - [ ] 伦理批件取得
-- [ ] 36 条 episode 锁定并记录哈希
+- [x] 36 条 episode 锁定并记录哈希（`trial_pool.json`，2026-12-10）
 - [ ] 6 个序列的分配表生成并封存
 - [ ] 问卷（TLX/SUS/Jian/S1/S2）在前端联调通过
 - [ ] 埋点字段落盘验证（含 `changed_after_wait`）
