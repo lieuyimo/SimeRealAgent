@@ -232,7 +232,7 @@ footer p { margin: 0 0 6px; }
   </div>
 
   <div class="note">
-    今日 <b>2026-12-10</b>（检查 02 当日）。<b>仿真算法线</b>与<b>论文写作</b>均大幅超前——算法已做到指南排期 <b>12/24</b> 的检查 08；论文已写到指南写作顺序的<b>第 4 周</b>内容（10 次提交、正文约 6,400 词、7 图 11 表、审计 49 项通过）。<b>硬件与人因线仍为零进展</b>：机械臂与 D435i 已到，但<b>试管与试管架未到</b>；被试 N=0。
+    今日 <b>2026-12-10</b>（检查 02 当日）。<b>仿真算法线</b>与<b>论文写作</b>均大幅超前——算法已做到指南排期 <b>12/24</b> 的检查 08；论文已写到指南写作顺序的<b>第 4 周</b>内容（10 次提交、正文约 6,400 词、7 图 11 表、审计 49 项通过）。<b>硬件线的真缺口</b>：试管与试管架未到（夹爪制作中）、<b>腕载 D405 缺</b>、评分相机缺；被试 N=0。到货的 D435i 归<b>固定前视</b>，不是腕载。
   </div>
 
   <div class="stat">
@@ -389,7 +389,7 @@ footer p { margin: 0 0 6px; }
         <p><b>工程 B · 部分。</b>带依据的 WebAR 叠加已可导出；配对用户研究未开始。</p>
         <p><b>写作组 · 完成。</b>技术主表已进论文（<code>tab:main_results</code> 等）。</p>
         <p><b>检查交付 · 阻塞。</b><code>causal_log.jsonl</code> 未交；实机逐步记录与盲评分无。</p>
-        <p class="gap">实臂阻塞：机械臂与 D435i 已到、俯览支架已到，但<b>试管与试管架未到</b>，无法做试管转运闭环。夹爪、刚性安装件、标定板、持续前视固定 RGB、评分用相机的到货状态待确认（见「硬阻塞」页的硬件清单）。</p>
+        <p class="gap">实臂阻塞：六轴臂、D435i（固定前视）、刚性安装件已到，支架 1 个；<b>试管与试管架未到</b>，夹爪制作中，<b>腕载 D405 与评分相机缺</b>。无法做试管转运闭环。见「硬阻塞」页的硬件清单。</p>
       </div>
     </div>
     <div class="pad" style="grid-row:10"></div>
@@ -494,18 +494,18 @@ footer p { margin: 0 0 6px; }
   <!-- ================= 硬阻塞 ================= -->
   <section class="view" id="view-blockers" hidden>
     <table>
-      <caption>首期硬件清单（指南第 150 行原文）与到货状态</caption>
-      <thead><tr><th scope="col">指南列出的硬件</th><th scope="col">用途</th><th scope="col">状态</th></tr></thead>
+      <caption>硬件清单：以我们数据集的相机身份为准，对照到货状态</caption>
+      <thead><tr><th scope="col">角色</th><th scope="col">数据集里的机型与身份</th><th scope="col">状态</th></tr></thead>
       <tbody>
-        <tr><td>慢速六轴臂</td><td>执行抓放</td><td><span class="pill done">已到</span></td></tr>
-        <tr><td>D435 / D435i</td><td>单个腕载相机，在主观察位与侧位顺序取证</td><td><span class="pill done">已到</span></td></tr>
-        <tr><td>空管与试管架</td><td>被转运的对象</td><td><span class="pill block">未到</span> 阻塞检查 07 实臂闭环与检查 10 全部</td></tr>
-        <tr><td>夹爪</td><td>抓取试管</td><td><span class="pill todo">待确认</span></td></tr>
-        <tr><td>刚性安装件</td><td>把腕载相机固定到腕部</td><td><span class="pill todo">待确认</span></td></tr>
-        <tr><td>标定板</td><td>相机标定</td><td><span class="pill todo">待确认</span></td></tr>
-        <tr><td>持续前视的固定 RGB</td><td>与腕视等权开放</td><td><span class="pill todo">待确认</span> 指南写「已有固定 RGB」</td></tr>
-        <tr><td>只作评分的相机</td><td>拍最终孔位，不给 Agent</td><td><span class="pill todo">待确认</span></td></tr>
-        <tr><td>可重复定位支架</td><td>设备延迟时先取实拍材料；也可采同一静态布局的两个侧向分支</td><td><span class="pill part">俯览支架已到</span> 与指南的「可重复定位支架」是否同一件待确认</td></tr>
+        <tr><td><b>固定前视（RGB-D）</b></td><td><b>D435</b>，出厂内参 <code>(607.08, 606.44, 322.63, 242.50)</code>，<code>parent_body = table/vention table</code>，固定不动</td><td><span class="pill done">D435i 已到</span> 必须固定安装：§5.7 深度管盖回波通道读的就是前视深度，相机一动通道即失效</td></tr>
+        <tr><td>腕载相机</td><td><b>D405</b>，出厂内参 <code>(393.69, 393.13, 324.22, 244.12)</code>，带标定 <code>_XHAND_TUBE_INSERT_WRIST_CAM_POS/QUAT</code></td><td><span class="pill block">缺</span> 是腕视分支的唯一来源，也是检查 05「两侧视角」的前置</td></tr>
+        <tr><td>六轴臂</td><td>UR5e，执行抓放</td><td><span class="pill done">已到</span></td></tr>
+        <tr><td>刚性安装件</td><td>把腕载相机固定到腕部（前视也需要刚性固定）</td><td><span class="pill done">已到</span></td></tr>
+        <tr><td>空管与试管架</td><td>被转运的对象；Corning 430829 + Sangon F600401-0001</td><td><span class="pill block">未到</span> 阻塞检查 07 实臂闭环与检查 10 全部</td></tr>
+        <tr><td>夹爪</td><td>平行夹爪，抓取试管</td><td><span class="pill part">制作中</span></td></tr>
+        <tr><td>标定板</td><td>手眼标定（前视与腕视各做一次）</td><td><span class="pill part">未备</span> 不需要专业板：RealSense 出厂内参可直接读；手眼标定印一张 8×6 棋盘（方格约 25 mm）贴硬卡纸压平即可</td></tr>
+        <tr><td>可重复定位支架</td><td>设备延迟时取实拍；也可采同一静态布局的两个侧向分支</td><td><span class="pill part">已到 1 个</span> 用途是<b>侧向</b>而非俯览；两个侧向分支需 2 个，或 1 个能可重复地换到第二姿态</td></tr>
+        <tr><td>只作评分的相机</td><td>拍最终孔位，不给 Agent</td><td><span class="pill block">没有</span> 备选：独立观察员盲核（指南允许「观察员或盲评录像」），正式事件建议另加录像</td></tr>
       </tbody>
     </table>
     <table>
