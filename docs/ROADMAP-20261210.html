@@ -232,7 +232,7 @@ footer p { margin: 0 0 6px; }
   </div>
 
   <div class="note">
-    今日 <b>2026-12-10</b>（检查 02 当日）。<b>仿真算法线</b>与<b>论文写作</b>均大幅超前——算法已做到指南排期 <b>12/24</b> 的检查 08；论文已写到指南写作顺序的<b>第 4 周</b>内容（10 次提交、正文约 6,400 词、7 图 11 表、审计 49 项通过）。<b>硬件线的真缺口只剩</b>：试管与试管架未到（夹爪制作中）、评分相机未定；被试 N=0。相机已齐——D435i 归<b>固定前视 RGB-D</b>，腕载用<b>普通 RGB 相机</b>（腕视深度在 360 条中贡献为零）。
+    今日 <b>2026-12-10</b>（检查 02 当日）。<b>仿真算法线</b>与<b>论文写作</b>均大幅超前——算法已做到指南排期 <b>12/24</b> 的检查 08；论文已写到指南写作顺序的<b>第 4 周</b>内容（10 次提交、正文约 6,400 词、7 图 11 表、审计 49 项通过）。<b>硬件线已接近齐备</b>：D435i（固定前视）、500W 2.8mm UVC 模组（腕载）、俯览支架、腕部夹具、标定板均已到位，<b>两项实机外参标定可立即开工</b>。仍缺：<b>试管与试管架</b>（夹爪制作中）、盲评相机（可用观察员替代）；被试 N=0。
   </div>
 
   <div class="stat">
@@ -389,7 +389,7 @@ footer p { margin: 0 0 6px; }
         <p><b>工程 B · 部分。</b>带依据的 WebAR 叠加已可导出；配对用户研究未开始。</p>
         <p><b>写作组 · 完成。</b>技术主表已进论文（<code>tab:main_results</code> 等）。</p>
         <p><b>检查交付 · 阻塞。</b><code>causal_log.jsonl</code> 未交；实机逐步记录与盲评分无。</p>
-        <p class="gap">实臂阻塞：六轴臂、D435i（固定前视）、刚性安装件已到，支架 1 个；<b>试管与试管架未到</b>，夹爪制作中，评分相机未定。相机已齐：D435i 固定前视、普通相机作腕载。无法做试管转运闭环。见「硬阻塞」页的硬件清单。</p>
+        <p class="gap">实臂阻塞：六轴臂、D435i（固定前视）、刚性安装件已到，支架 1 个；<b>试管与试管架未到</b>，夹爪制作中，盲评相机未定。相机与两个底座已齐，实机外参标定可先做。无法做试管转运闭环。见「硬阻塞」页的硬件清单。</p>
       </div>
     </div>
     <div class="pad" style="grid-row:10"></div>
@@ -494,25 +494,26 @@ footer p { margin: 0 0 6px; }
   <!-- ================= 硬阻塞 ================= -->
   <section class="view" id="view-blockers" hidden>
     <table>
-      <caption>硬件清单：以我们数据集的相机身份为准，对照到货状态</caption>
-      <thead><tr><th scope="col">角色</th><th scope="col">数据集里的机型与身份</th><th scope="col">状态</th></tr></thead>
+      <caption>硬件清单：相机与两个底座已全部到位，实机外参标定即可开工</caption>
+      <thead><tr><th scope="col">件</th><th scope="col">规格与角色</th><th scope="col">状态</th></tr></thead>
       <tbody>
-        <tr><td><b>固定前视（RGB-D）</b></td><td><b>D435</b>，出厂内参 <code>(607.08, 606.44, 322.63, 242.50)</code>，<code>parent_body = table/vention table</code>，固定不动</td><td><span class="pill done">D435i 已到</span> 必须固定安装：§5.7 深度管盖回波通道读的就是前视深度，相机一动通道即失效</td></tr>
-        <tr><td>腕载相机</td><td><b>普通 RGB 相机即可</b>。<br><b>依据</b>：360 条里 <code>post_back.est_holes_w</code> 全部等于前视估计，腕视图只作 RGB 裁剪；腕视深度回退分支对应 <code>pose_source = t0_cached</code>，实测 <b>0/360</b> 从未触发。论文第 167 行本就写作 <i>eye-in-hand wrist RGB camera</i></td><td><span class="pill done">普通相机已到</span> 仍需：手眼标定；核对裁剪尺度（内参不同会改变 112×112 裁剪覆盖的实物范围，建议先用几帧真实腕视图核校，不必重训）</td></tr>
+        <tr><td><b>深度相机</b></td><td><b>D435i</b>，固定前视 RGB-D；出厂内参 <code>(607.08, 606.44, 322.63, 242.50)</code>，数据集里 <code>parent_body = table/vention table</code></td><td><span class="pill done">已到</span> 必须固定：§5.7 深度管盖回波读的就是前视深度</td></tr>
+        <tr><td><b>腕载相机</b></td><td><b>500W 2.8mm UVC 模组</b>（实机自始即此型号，D405 只是仿真替代模型）</td><td><span class="pill done">已到</span> 内参未知，需用 A4 靶标标定</td></tr>
+        <tr><td><b>底座 1 · 俯览支架</b></td><td>固定前视 D435i，俯视工作台</td><td><span class="pill done">已到</span> 是 <code>T_base^front</code> 标定的前提</td></tr>
+        <tr><td><b>底座 2 · 腕部夹具</b></td><td>把 UVC 模组固定到手腕</td><td><span class="pill done">已到</span> 是 <code>T_ee^wrist</code> 标定的前提</td></tr>
+        <tr><td>标定板</td><td><code>web/webar_pilot/calibration_sheet_a4.svg</code>：A4 210×297 mm，DICT_4X4_50 ArUco id 0–3（各 24 mm）+ 8×6 棋盘，已导出 300 dpi PNG 与 PDF</td><td><span class="pill done">已备</span> 打印即用，无需另购</td></tr>
         <tr><td>六轴臂</td><td>UR5e，执行抓放</td><td><span class="pill done">已到</span></td></tr>
-        <tr><td>刚性安装件</td><td>把腕载相机固定到腕部（前视也需要刚性固定）</td><td><span class="pill done">已到</span></td></tr>
-        <tr><td>空管与试管架</td><td>被转运的对象；Corning 430829 + Sangon F600401-0001</td><td><span class="pill block">未到</span> 阻塞检查 07 实臂闭环与检查 10 全部</td></tr>
+        <tr><td>刚性安装件</td><td>相机与底座的刚性连接</td><td><span class="pill done">已到</span></td></tr>
+        <tr><td><b>空管与试管架</b></td><td>被转运对象；Corning 430829 + Sangon F600401-0001</td><td><span class="pill block">未到</span> 阻塞检查 07 实臂闭环、检查 10 全部，以及橙色管盖深度有效率与 <code>seat_z</code> 重标定</td></tr>
         <tr><td>夹爪</td><td>平行夹爪，抓取试管</td><td><span class="pill part">制作中</span></td></tr>
-        <tr><td>标定板</td><td>手眼标定（前视与腕视各做一次）</td><td><span class="pill part">未备</span> 不需要专业板：RealSense 出厂内参可直接读；手眼标定印一张 8×6 棋盘（方格约 25 mm）贴硬卡纸压平即可</td></tr>
-        <tr><td>可重复定位支架</td><td>设备延迟时取实拍；也可采同一静态布局的两个侧向分支</td><td><span class="pill part">已到 1 个</span> 用途是<b>侧向</b>而非俯览；两个侧向分支需 2 个，或 1 个能可重复地换到第二姿态</td></tr>
-        <tr><td>只作评分的相机</td><td>拍最终孔位，不给 Agent</td><td><span class="pill block">没有</span> 备选：独立观察员盲核（指南允许「观察员或盲评录像」），正式事件建议另加录像</td></tr>
+        <tr><td>盲评相机</td><td>拍最终孔位，不给 Agent；补充 3 要求不能由 D435i 兼任</td><td><span class="pill block">无</span> 替代：独立观察员盲核（指南允许「观察员或盲评录像」）</td></tr>
       </tbody>
     </table>
     <table>
       <caption>四个硬阻塞及其解除条件</caption>
       <thead><tr><th scope="col">阻塞</th><th scope="col">影响</th><th scope="col">解除条件</th></tr></thead>
       <tbody>
-        <tr><td>试管与试管架未到</td><td>检查 07 实臂闭环、检查 10 全部</td><td>到货即解除。相机已到，可先做内参标定、深度尺度校验与桌面平面拟合；但<b>橙色管盖 ROI 深度有效率</b>与<b>57 mm 架高 / 开槽底板 <code>seat_z</code> 重标定</b>都要等试管和架子</td></tr>
+        <tr><td>试管与试管架未到</td><td>检查 07 实臂闭环、检查 10 全部；橙色管盖深度与 <code>seat_z</code> 重标定</td><td>到货即解除。相机已到，可先做内参标定、深度尺度校验与桌面平面拟合；但<b>橙色管盖 ROI 深度有效率</b>与<b>57 mm 架高 / 开槽底板 <code>seat_z</code> 重标定</b>都要等试管和架子</td></tr>
         <tr><td>人因 P7 / P8 缺失</td><td>检查 06 锁协议、检查 10 人因进度</td><td>渲 PRE 前后视各一张 + 拉丁方 36 试次调度 → 5 人预试 → 招募</td></tr>
         <tr><td>学习策略无 checkpoints</td><td>母文表 II 复刻不可行</td><td>不可解除。V100 不支持 CUDA 13 / bf16，只能引用不复现</td></tr>
         <tr><td>Shadow 域视觉端不启动</td><td>检查 08 外测无有效测量</td><td>需改冻结阈值或 ROI 先验，指南不允许。已按「记为阻塞、保留补测」处理</td></tr>
