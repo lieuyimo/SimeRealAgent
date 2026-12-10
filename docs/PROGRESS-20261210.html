@@ -6,193 +6,404 @@
 <meta name="color-scheme" content="light">
 <title>进度汇报 · 2026-12-10</title>
 <style>
+/* 设计令牌：版面按 16:9 舞台的容器单位缩放，字号随舞台等比变化 */
 :root {
-  --dark:#12141a; --ink:#1b1f27; --dim:#5c6470; --line:#dfe3e8;
-  --accent:#2f6fd0; --gold:#f0b429; --note:#8a4b00; --notebg:#fff4e5;
-  --page:#e9ebef;
+  --band: #12141a;
+  --ink: #1b1f27;
+  --dim: #5c6470;
+  --faint: #8a93a0;
+  --line: #dfe3e8;
+  --accent: #2f6fd0;
+  --gold: #f0b429;
+  --note-ink: #8a4b00;
+  --note-bg: #fff4e5;
+  --card: #f2f4f7;
+  --desk: #e9ebef;
+
+  --gap-page: 4.4cqw;
+  --gap-block: 1.2cqw;
+  --band-h: 2.1cqw;
+
+  --fs-title: 2.3cqw;
+  --fs-body: 1.55cqw;
+  --fs-sub: 1.34cqw;
+  --fs-aside: 1.25cqw;
+  --fs-foot: 1cqw;
 }
+
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  background: var(--page); color: var(--ink);
+  background: var(--desk);
+  color: var(--ink);
   font: 400 16px/1.5 system-ui, -apple-system, "Noto Sans CJK SC", "PingFang SC", sans-serif;
-  display: grid; place-items: center; padding: 18px;
+  display: grid;
+  place-items: center;
+  padding: 18px;
 }
 
-/* ---------- 舞台：固定 16:9，内部用容器单位缩放 ---------- */
+/* ---------------- 舞台 ---------------- */
 .stage {
   width: min(100%, calc((100dvh - 96px) * 16 / 9));
   aspect-ratio: 16 / 9;
   container-type: size;
   position: relative;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 10px 40px rgba(12,16,24,.18);
   overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 40px rgb(12 16 24 / 18%);
 }
-.slide { display: none; position: absolute; inset: 0; padding: 4cqw 4.4cqw 3.4cqw; }
-.slide.active { display: flex; flex-direction: column; }
 
-/* ---------- 封面 ---------- */
-.cover { background: var(--dark); color: #fff; display: none; }
-.cover.active { display: flex; flex-direction: column; justify-content: center; }
-.cover .kick { color: var(--gold); font-size: 1.35cqw; letter-spacing: .06em; margin: 0 0 1.2cqw; }
-.cover h1 { font-size: 4.6cqw; line-height: 1.15; margin: 0 0 2.4cqw; font-weight: 800; letter-spacing: -.01em; }
-.cover .sub { color: #b9c0cc; font-size: 1.75cqw; margin: 0; }
-.cover .meta { position: absolute; left: 4.4cqw; right: 4.4cqw; bottom: 3.4cqw; color: #7c8798; font-size: 1.15cqw; }
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4cqw var(--gap-page) 3.4cqw;
+  background: #fff;
+}
+.slide[hidden] { display: none; }
 
-/* ---------- 内容页 ---------- */
-header { flex: none; display: flex; align-items: center; gap: 1.6cqw; background: var(--dark);
-  margin: -4cqw -4.4cqw 0; padding: 2.1cqw 4.4cqw; }
-header .num { color: var(--gold); font-weight: 800; font-size: 2.1cqw; font-variant-numeric: tabular-nums; }
-header h2 { color: #fff; font-size: 2.3cqw; margin: 0; font-weight: 700; letter-spacing: -.005em; }
+/* ---------------- 页头 ---------------- */
+.s-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  margin: -4cqw calc(var(--gap-page) * -1) 0;
+  padding: var(--band-h) var(--gap-page);
+  background: var(--band);
+}
+.s-idx {
+  color: var(--gold);
+  font-size: 2.1cqw;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.s-title {
+  margin: 0;
+  color: #fff;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
 
-.body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; margin-top: 1.2cqw; }
-ul { list-style: none; margin: 0; padding: 0; }
-li { position: relative; padding-left: 1.5cqw; margin-bottom: 1.05cqw; font-size: 1.55cqw; line-height: 1.66; }
-li::before { content: "▪"; position: absolute; left: 0; color: var(--accent); }
-li.l1 { margin-left: 1.5cqw; font-size: 1.34cqw; color: var(--dim); }
-li.l1::before { content: "–"; color: #9aa3b0; }
-b { color: var(--accent); font-weight: 700; }
+/* ---------------- 正文 ---------------- */
+.s-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: var(--gap-block);
+}
 
-.note { margin: 1.8cqw 0 0; background: var(--notebg); color: var(--note);
-  border-radius: .6cqw; padding: 1.15cqw 1.4cqw; font-size: 1.25cqw; line-height: 1.6; }
-.note b, .closing b { color: var(--note); }
-.closing b { color: var(--accent); }
+.points { margin: 0; padding: 0; list-style: none; }
+.points li {
+  position: relative;
+  margin-bottom: 1.05cqw;
+  padding-left: 1.5cqw;
+  font-size: var(--fs-body);
+  line-height: 1.66;
+}
+.points li::before {
+  content: "▪";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+}
+.points .p-sub {
+  margin-left: 1.5cqw;
+  color: var(--dim);
+  font-size: var(--fs-sub);
+}
+.points .p-sub::before { content: "–"; color: #9aa3b0; }
+.points b { color: var(--accent); font-weight: 700; }
 
-/* ---------- KPI ---------- */
-.cards { display: grid; gap: 1.3cqw; }
-.cards.c4 { grid-template-columns: repeat(4, 1fr); }
-.cards.c3 { grid-template-columns: repeat(3, 1fr); }
-.card { background: #f2f4f7; border-radius: .7cqw; padding: 1.5cqw 1.4cqw; }
-.card .big { color: var(--accent); font-size: 3.2cqw; font-weight: 800; margin: 0 0 1.5cqw;
-  font-variant-numeric: tabular-nums; line-height: 1.1; }
-.card .lab { font-weight: 700; font-size: 1.42cqw; margin: 0 0 .7cqw; }
-.card .det { color: var(--dim); font-size: 1.15cqw; margin: 0; line-height: 1.55; }
+.aside {
+  margin: 1.8cqw 0 0;
+  padding: 1.15cqw 1.4cqw;
+  border-radius: 0.6cqw;
+  background: var(--note-bg);
+  color: var(--note-ink);
+  font-size: var(--fs-aside);
+  line-height: 1.6;
+}
+.aside b { color: var(--note-ink); }
+
+/* ---------------- KPI 卡片 ---------------- */
+.kpis {
+  display: grid;
+  gap: 1.3cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kpis.c4 { grid-template-columns: repeat(4, 1fr); }
+.kpis.c3 { grid-template-columns: repeat(3, 1fr); }
+.kpi {
+  padding: 1.5cqw 1.4cqw;
+  border-radius: 0.7cqw;
+  background: var(--card);
+}
+.kpi-big {
+  margin: 0 0 1.5cqw;
+  color: var(--accent);
+  font-size: 3.2cqw;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-lab { margin: 0 0 0.7cqw; font-size: 1.42cqw; font-weight: 700; }
+.kpi-det { margin: 0; color: var(--dim); font-size: 1.15cqw; line-height: 1.55; }
 .closing { margin-top: 2.1cqw; }
 .closing li { font-size: 1.52cqw; }
 
-/* ---------- 页脚 ---------- */
-footer { position: absolute; left: 4.4cqw; right: 4.4cqw; bottom: 2.1cqw;
-  display: flex; justify-content: space-between; color: #8a93a0; font-size: 1cqw;
-  border-top: 1px solid var(--line); padding-top: .8cqw; }
+/* ---------------- 页脚 ---------------- */
+.s-foot {
+  position: absolute;
+  inset: auto var(--gap-page) 2.1cqw;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.8cqw;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: var(--fs-foot);
+}
 
-/* ---------- 控制条 ---------- */
-.controls { position: fixed; right: 20px; bottom: 16px; display: flex; align-items: center; gap: 10px;
-  background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 999px;
-  padding: 6px 10px; box-shadow: 0 6px 20px rgba(12,16,24,.12); }
-.controls button { font: inherit; font-size: 14px; width: 34px; height: 34px; border-radius: 50%;
-  border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
-.controls button:hover { border-color: var(--accent); color: var(--accent); }
-.controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls .count { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; padding: 0 4px; }
-.bar { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: #d8dce3; }
-.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .18s ease; }
-@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+/* ---------------- 封面 ---------------- */
+.s-cover { background: var(--band); justify-content: center; }
+.cover-kick {
+  margin: 0 0 1.2cqw;
+  color: var(--gold);
+  font-size: 1.35cqw;
+  letter-spacing: 0.06em;
+}
+.cover-title {
+  margin: 0 0 2.4cqw;
+  color: #fff;
+  font-size: 4.6cqw;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.cover-sub { margin: 0; color: #b9c0cc; font-size: 1.75cqw; }
+.cover-meta {
+  position: absolute;
+  inset: auto var(--gap-page) 3.4cqw;
+  margin: 0;
+  color: #7c8798;
+  font-size: 1.15cqw;
+}
 
-/* ---------- 打印：一页一张 ---------- */
+/* ---------------- 控制条 ---------------- */
+.hud {
+  position: fixed;
+  right: 20px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 6px 20px rgb(12 16 24 / 12%);
+}
+.hud button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.hud button:hover { border-color: var(--accent); color: var(--accent); }
+.hud button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hud .pos { padding: 0 4px; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.hud .hint { color: var(--faint); font-size: 12px; padding-left: 4px; }
+
+.progress { position: fixed; inset: auto 0 0; height: 3px; background: #d8dce3; }
+.progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .18s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .progress > i { transition: none; }
+}
+
+/* ---------------- 打印：一页一张 ---------------- */
 @media print {
   @page { size: 33.87cm 19.05cm; margin: 0; }
   body { display: block; padding: 0; background: #fff; }
-  .stage { width: 100%; aspect-ratio: auto; box-shadow: none; border-radius: 0; }
-  .slide { display: block; position: relative; inset: auto; height: 19.05cm;
-    page-break-after: always; break-after: page; }
-  .slide:not(.active) { display: block; }
-  .cover { display: flex !important; }
-  .controls, .bar { display: none; }
+  .stage { width: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none;
+           overflow: visible; height: auto; }
+  .slide { position: relative; inset: auto; height: 19.05cm; break-after: page; }
+  .slide[hidden] { display: flex; }
+  .hud, .progress { display: none; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 </style>
 </head>
 <body>
 <main class="stage" id="stage">
-<section class="slide cover" data-kind="cover">
-  <div class="cover-inner">
-    <p class="kick">进度汇报 · 2026-12-10</p>
-    <h1>自 12/09 基线以来的进展</h1>
-    <p class="sub">Innov26.WebAR · 面向机器人试管转运的神经符号 WebAR 智能体</p>
+<section class="slide s-cover" data-kind="cover" aria-roledescription="幻灯片" aria-label="1 / 13：自 12/09 基线以来的进展">
+  <div class="cover-block">
+    <p class="cover-kick">进度汇报 · 2026-12-10</p>
+    <h1 class="cover-title">自 12/09 基线以来的进展</h1>
+    <p class="cover-sub">Innov26.WebAR · 面向机器人试管转运的神经符号 WebAR 智能体</p>
   </div>
-  <p class="meta">基线 docs/STATUS-brief-20261209-offline-crc.md　·　证据 runs/ 与论文私有库</p>
+  <p class="cover-meta">基线 docs/STATUS-brief-20261209-offline-crc.md　·　证据 runs/ 与论文私有库</p>
 </section>
-<section class="slide">
-  <header><span class="num">00</span><h2>一页总览：三条线，两种走势</h2></header>
-  <div class="body"><div class="cards c4"><div class="card"><p class="big">4 → 0</p><p class="lab">人因技术前置</p><p class="det">P7 相机帧 + P8 调度<br>从阻塞到清零</p></div><div class="card"><p class="big">0 / 60</p><p class="lab">Shadow 外测</p><p class="det">全部无有效测量<br>已定位两条根因</p></div><div class="card"><p class="big">41 → 54</p><p class="lab">论文审计项</p><p class="det">逐字核对指标<br>33 页 0 错误</p></div><div class="card"><p class="big">2</p><p class="lab">硬件真缺口</p><p class="det">试管与试管架<br>夹爪制作中</p></div></div><ul class="closing"><li><b>算法与写作</b>大幅超前：仿真已做到排期 12/24 的检查 08，论文写到指南写作顺序第 4 周。</li><li><b>硬件与人因</b>由「零进展」转为「只差试管与试管架」；人因技术前置 P7/P8 已清零。</li><li><b>Shadow 外测</b>从「前视迁移成功 600/600」撤回为「视觉端未启动」，两条根因已定位并写入论文。</li><li><b>修掉 3 个真 bug</b>（含回放路径必崩的 NameError）；文档与证据链全部可核查。</li></ul></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">2 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">01</span><h2>人因前置：P7 / P8 补齐，招募的技术前置清零</h2></header>
-  <div class="body"><ul><li class="l0"><b>P7（PRE 相机帧）</b>：数据集只有 post 帧，PRE 阶段一张画面都没有。查证发现 PRE 帧在生成时已渲染、只是从未写盘 ⇒ 加 --save-pre-frames，不消耗随机数。</li><li class="l0"><b>封板核验</b>：117 条重叠、87 条逐字段一致；其余 30 条仅差 Rc_back[1][0] 的 <b>1e-6 舍入</b>（GPU 原子操作落在舍入边界）。结论如实记录：<b>1e-6 级可复现，不是位级</b>。</li><li class="l0"><b>P8（拉丁方调度）</b>：36 条 = 3 块 × 12，三块 regime 组成完全相同；Williams 六序列逐项校验通过；工作台新增 /api/schedule。</li><li class="l0"><b>端到端</b>：36 条 × 2 阶段 = <b>72/72 请求成功</b>；144 帧落于 study_assets/（不进论文库）。</li><li class="l0"><b>意义</b>：协议原写明「P7/P8 未完成前不得开始招募」，该前置现已解除。</li></ul><p class="note">⚠ 顺带查出协议 §2.1 一处数字矛盾：称每 episode 每条件出现 3 次（N=18）/ 4 次（N=24），按其自身块结构实为 2 次每序列、N=18 累计 6 次。设计成立，仅该句需改写后再冻结。</p></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">3 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">02</span><h2>Shadow 外测：结论改了三次，最后落在「根本没测成」</h2></header>
-  <div class="body"><ul><li class="l0"><b>第一版</b>：前视迁移成功 <b>600/600</b>、腕视失败。</li><li class="l0"><b>第二版</b>：核查数据后发现 <b>600/600 是空计数</b> —— in_frame 由全零的 est_holes_w 投影，数的是「世界原点是否在画内」。<b>撤回</b>。</li><li class="l0"><b>第三版</b>：60 条<b>全部</b> n_sol = 0、res_mm = Infinity、visible_ratio = 0，前视自始至终未产生有效测量。</li><li class="l0"><b>今天的定位</b>：不是「方法不迁移」，而是<b>检测前端在目标域不启动</b>。下游配准、信念、门控是<b>未测</b>，不是被证伪。</li><li class="l0"><b>已写入论文</b>：§5.1 跨域段落，Limitations 第 4 条改为带实测数字。</li></ul><p class="note">四层独立缺陷各可单独致命：零动作 DifferentialIK 把臂甩离锚点（Shadow 0.3–1 m，XHand 仅 1–3 cm）、obs_buf 读取不刷新、Shadow 无眼在手标定、配准在前视也 0/60。</p></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">4 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">03</span><h2>Shadow 两条根因：都是门限，不是方法的错</h2></header>
-  <div class="body"><ul><li class="l0"><b>根因一 · 硬编码世界坐标门限</b>：extract_target_rack_cloud 写死 z_band=(0.002,0.085) 与 xy_bounds，编码的是 XHand 世界系（台面 z=0.006 m）。Shadow 台面在 <b>z=0.83 m</b> ⇒ 245 个采样点<b>全部被拒</b>（XHand 是 3351 中 3193 通过）。</li><li class="l0"><b>根因二 · 蓝架掩码的绝对 RGB 上限</b>：判据含 r&lt;115、g&lt;155（原为排除青色机器人外壳）。Shadow 架子中位 RGB <b>(119,159,239)</b> vs XHand <b>(59,89,169)</b> ⇒ 两个上限直接拒掉 <b>72–85%</b> 架子像素，残余被 3×3 开运算抹掉。</li><li class="l0"><b>分辨率被证伪</b>：按官方 640×480 声明传感器，包围盒从 19×4 增到 36×7 像素，<b>掩码在架上仍是 0 命中</b>。</li><li class="l0"><b>为什么不能修</b>：改阈值 = 改方法，违反「冻结方法、只适配标定/接口」；改场景材质 = 抹掉外测要检验的变化。</li><li class="l0"><b>结论</b>：记为阻塞、保留补测。这正是表 2 问的「失败发生在视觉端」。</li></ul></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">5 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">04</span><h2>论文：补上两处指南要求，审计 41 → 54 项</h2></header>
-  <div class="body"><ul><li class="l0"><b>表 1 · 任务、数据与权限</b>：七列，含三行官方数据（38,336 / 43,231 帧、357 步）、三行派生数据、一行<b>仅评分</b>明确「合成槽位、真实移架、逐槽遮挡标签永不进 Agent」。</li><li class="l0"><b>新增 Discussion 一节</b>：瓶颈在通道不在规则；EVOI 与重调阈值同为阈值规则、保留的是免重调与标定鲁棒性而非更高准确率；分视角温度改善各自 ECE 却恶化合并值。</li><li class="l0"><b>新增 §5.1 溯源 + 表 2</b>：13 类结果的分母与计数约定。点明配对比较在<b>父布局层</b>重采样（40 个父布局 = 40 个重采样单元，不是 120）。</li><li class="l0"><b>审计扩展</b>：41 → <b>54 项</b>逐字核对，新增官方数据规模、left never read、两个新 label 的存在性断言。</li><li class="l0"><b>现状</b>：33 页、0 error、0 未定义引用、0 overfull、摘要 245 词、0 禁用词。</li></ul><p class="note">放置过程修了三处：resizebox 与 p 列在本类下编译失败 → 改普通 tabular；表放章末时漂到 Discussion/Conclusion 之后（读序全乱）→ 锚回首次引用处；caption 引号触发审计反引号规则 → 改 emph。</p></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">6 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">05</span><h2>一条可报告的方法学限制：绝对 RGB 上限</h2></header>
-  <div class="body"><ul><li class="l0"><b>发现</b>：论文原写「数字孪生与实机实时流都用 HSV 分割」。核查代码后是<b>两条不同的前端</b>：</li><li class="l1">数字孪生：segment_rack_blue_mask —— <b>绝对 RGB 通道上限</b></li><li class="l1">实机实时流：segment_rack_hsv_mask —— <b>真 HSV</b>（OpenCV inRange，色相 97–125）</li><li class="l0"><b>已更正</b>为分别陈述；消融表的「HSV Heuristic」不动（hsv_cap_pseudo_probs 确是 HSV 判据）。</li><li class="l0"><b>意义</b>：这不是配置事故，而是方法前端的<b>稳健性边界</b> —— 同域通过率 89.7%，跨域只有 15.5–25.0%。对实机部署是直接警示：真机光照变化比仿真更大。</li><li class="l0"><b>下一步</b>：相机已到，可先量真实场景下的掩码通过率；试管到货后再量橙色管盖深度有效率。</li></ul></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">7 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">06</span><h2>硬件：相机与两个底座全部到位</h2></header>
-  <div class="body"><div class="cards c4"><div class="card"><p class="big">D435i</p><p class="lab">固定前视 RGB-D</p><p class="det">内参 607.08 / 606.44<br>必须固定安装</p></div><div class="card"><p class="big">500W UVC</p><p class="lab">腕载相机</p><p class="det">2.8 mm；内参未知<br>需 A4 靶标标定</p></div><div class="card"><p class="big">2 个底座</p><p class="lab">俯览支架 + 腕部夹具</p><p class="det">两项外参标定的前提</p></div><div class="card"><p class="big">A4 靶标</p><p class="lab">标定板</p><p class="det">ArUco id0–3 + 8×6 棋盘<br>已导出 PDF 可直接打印</p></div></div><ul class="closing"><li><b>可立即开工</b>（不依赖试管）：前视内参核验、T_base^front、UVC 内参、T_ee^wrist、深度尺度校验、桌面平面拟合。</li><li><b>calibration.yaml 现状</b>：全部为仿真值，实机外参一格都还没有。</li></ul></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">8 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">07</span><h2>硬件账目修正：一个底座用途、一台相机身份都被我说反过</h2></header>
-  <div class="body"><ul><li class="l0"><b>更正一</b>：我原先把 D435i 归到腕载。查代码后是 <b>D435 = 固定前视</b>（parent_body = table/vention table，内参 607.08），<b>D405 才是腕载</b>；而实机计划自始就用 500W UVC，D405 只是仿真替身。</li><li class="l0"><b>更正二</b>：我把「俯览支架」说成侧向用途。文档明写它是 <b>T_base^front 标定的前提</b>，用户最初的理解是对的。</li><li class="l0"><b>更正三</b>：我曾断言「UVC 模组 / 盲评相机 / 腕部夹具 / 俯览支架在项目里查不到、无法核实」并删掉页面内容 —— 它们全写在 experiments/realsense_camera_20261208/CALIB-20261208-d435i.md。<b>我只搜了 docs/ 与 runs/，漏了 experiments/</b>。</li><li class="l0"><b>教训</b>：断言「不存在」之前必须把搜索范围说清楚，否则就是在制造假阻塞。</li></ul></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">9 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">08</span><h2>修掉的真 bug：两个在生产路径上，一个在我自己的工具里</h2></header>
-  <div class="body"><ul><li class="l0"><b>evaluate_scene 中 pol 未定义</b> —— 定义的是 pol_post，调用写 pol ⇒ 回放模式下<b>任何 episode 都会抛 NameError</b>。已修，并保留实时路径与 PRE 块各自的 pol。</li><li class="l0"><b>clear_skip_demo_sample.json 复用 episode_id: p096_test_moved</b>，且在试次池之后合并，把该试次的图悄悄换成 demo 的。已把池子改为最后合并（它是这 36 条的权威来源）。</li><li class="l0"><b>证据页分隔符与内容撞车</b> —— 用 § 分隔条目，而说明里本身就写 REPORT.md §一 交付清单，路径被切碎后发出去 ⇒ 大量 bad_request。改用控制字符并从源映射重建。</li><li class="l0"><b>目录被当文件读</b> —— 20 条证据是目录，read() 拒绝。改为 list()，按钮文案区分「查看 / 列出」。</li><li class="l0"><b>一次替换静默失败却打印成功</b> —— 模式用双引号、文件是单引号。现所有脚本化替换<b>必须断言匹配数</b>。</li></ul><p class="note">全量扫测：48 项 / 101 个按钮 / 101 次点击 / 48 次文件调用（32 读 + 16 列目录）/ 畸形路径 0 / 异常 0。</p></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">10 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">09</span><h2>文档与可视化：写作组三份交付物 + 可核查的路线图</h2></header>
-  <div class="body"><ul><li class="l0"><b>docs/DATA-DICTIONARY-AND-METRICS.md</b>：数据字典（11 种数据的规模/来源/可见性 + 三层字段）、指标对照表（指南四图两表 → 论文实物）、种子表（cfg.seed、10000+pid、抖动范围、2 mm 噪声、20×8 网格、池种子）。</li><li class="l0"><b>写作组状态更正</b>：检查 01/03/04 由「未开始」改为「部分」——指标对照表、ARTHUR 与选视文献、数据字典与种子表其实都已交付。检查 02/05 仍未开始，并写明卡点。</li><li class="l0"><b>路线图页面</b>：roadmap.sh 风格，48 个工作项，<b>每项挂可核查证据</b>（文件路径 + 该处断言）；文件可点开看内容、图片直接显示、目录可列、hover 出预览。</li><li class="l0"><b>进度口径</b>：48 项中 <b>34 项</b>有实质产出（71%），阻塞由 7 降到 5。</li></ul></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">11 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">10</span><h2>仍未完成与下一步</h2></header>
-  <div class="body"><ul><li class="l0"><b>硬件阻塞</b>：试管与试管架未到（阻塞检查 07 实臂闭环、检查 10 全部、橙色管盖深度、seat_z 重标定）；夹爪制作中；盲评相机无（可用独立观察员替代）。</li><li class="l0"><b>人因</b>：技术前置已清，剩伦理手续与协议文字裁定；之后 5 人预试 → 招募。</li><li class="l0"><b>论文</b>：图 4（操作员首次处置）需人因数据，N=0 时无法产出；<b>表 2（域迁移/关系/实物）仍缺</b>，仅 Shadow-Tube 一格有数据。</li><li class="l0"><b>可立即做</b>：实机标定脚本（内参核验 + 两个眼在手 + 深度尺度 + 桌面平面），试管到货即接上；检查 09 的失败台账。</li><li class="l0"><b>不可解除</b>：母文表 II 的学习策略复刻（无 checkpoint、V100 不支持 CUDA 13/bf16），只能引用不复现。</li></ul></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">12 / 13</span></footer></section>
-<section class="slide">
-  <header><span class="num">11</span><h2>需要 PI 裁定的三件事</h2></header>
-  <div class="body"><ul><li class="l0"><b>① 协议 §2.1 的数字</b>：称每 episode 每条件 3 次 / 4 次，按其块结构应为 2 次每序列（N=18 累计 6 次、N=24 为 8 次）。设计成立，请裁定改写措辞后冻结。</li><li class="l0"><b>② Shadow 外测的写法</b>：按「域未就绪 + 两条实测根因 + 视觉端失败」定稿（当前处理），还是投入时间改掉世界系与掩码上限再做第二条件（违反冻结约束，需授权）。</li><li class="l0"><b>③ 检查 03 裁定单签收</b>：docs/CHECK03-RULING-20261211.md 末尾三规则与二选一仍待签。</li></ul><p class="note">另：指南表 2 的其余格子（离心机关系探针、实机建议 / 执行 / 终孔）在试管架子到货前无法填。</p></div>
-<footer><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="pg">13 / 13</span></footer></section>
+<section hidden class="slide" data-kind="kpi" aria-roledescription="幻灯片" aria-label="2 / 13：一页总览：三条线，两种走势">
+  <header class="s-head"><span class="s-idx">00</span><h2 class="s-title">一页总览：三条线，两种走势</h2></header>
+  <div class="s-body">
+    <ul class="kpis c4"><li class="kpi"><p class="kpi-big">4 → 0</p><p class="kpi-lab">人因技术前置</p><p class="kpi-det">P7 相机帧 + P8 调度<br>从阻塞到清零</p></li><li class="kpi"><p class="kpi-big">0 / 60</p><p class="kpi-lab">Shadow 外测</p><p class="kpi-det">全部无有效测量<br>已定位两条根因</p></li><li class="kpi"><p class="kpi-big">41 → 54</p><p class="kpi-lab">论文审计项</p><p class="kpi-det">逐字核对指标<br>33 页 0 错误</p></li><li class="kpi"><p class="kpi-big">2</p><p class="kpi-lab">硬件真缺口</p><p class="kpi-det">试管与试管架<br>夹爪制作中</p></li></ul>
+    <ul class="points closing"><li class="p-main"><b>算法与写作</b>大幅超前：仿真已做到排期 12/24 的检查 08，论文写到指南写作顺序第 4 周。</li><li class="p-main"><b>硬件与人因</b>由「零进展」转为「只差试管与试管架」；人因技术前置 P7/P8 已清零。</li><li class="p-main"><b>Shadow 外测</b>从「前视迁移成功 600/600」撤回为「视觉端未启动」，两条根因已定位并写入论文。</li><li class="p-main"><b>修掉 3 个真 bug</b>（含回放路径必崩的 NameError）；文档与证据链全部可核查。</li></ul>
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">2 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="3 / 13：人因前置：P7 / P8 补齐，招募的技术前置清零">
+  <header class="s-head"><span class="s-idx">01</span><h2 class="s-title">人因前置：P7 / P8 补齐，招募的技术前置清零</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>P7（PRE 相机帧）</b>：数据集只有 post 帧，PRE 阶段一张画面都没有。查证发现 PRE 帧在生成时已渲染、只是从未写盘 ⇒ 加 --save-pre-frames，不消耗随机数。</li><li class="p-main"><b>封板核验</b>：117 条重叠、87 条逐字段一致；其余 30 条仅差 Rc_back[1][0] 的 <b>1e-6 舍入</b>（GPU 原子操作落在舍入边界）。结论如实记录：<b>1e-6 级可复现，不是位级</b>。</li><li class="p-main"><b>P8（拉丁方调度）</b>：36 条 = 3 块 × 12，三块 regime 组成完全相同；Williams 六序列逐项校验通过；工作台新增 /api/schedule。</li><li class="p-main"><b>端到端</b>：36 条 × 2 阶段 = <b>72/72 请求成功</b>；144 帧落于 study_assets/（不进论文库）。</li><li class="p-main"><b>意义</b>：协议原写明「P7/P8 未完成前不得开始招募」，该前置现已解除。</li></ul>
+    <p class="aside">⚠ 顺带查出协议 §2.1 一处数字矛盾：称每 episode 每条件出现 3 次（N=18）/ 4 次（N=24），按其自身块结构实为 2 次每序列、N=18 累计 6 次。设计成立，仅该句需改写后再冻结。</p>
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">3 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="4 / 13：Shadow 外测：结论改了三次，最后落在「根本没测成」">
+  <header class="s-head"><span class="s-idx">02</span><h2 class="s-title">Shadow 外测：结论改了三次，最后落在「根本没测成」</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>第一版</b>：前视迁移成功 <b>600/600</b>、腕视失败。</li><li class="p-main"><b>第二版</b>：核查数据后发现 <b>600/600 是空计数</b> —— in_frame 由全零的 est_holes_w 投影，数的是「世界原点是否在画内」。<b>撤回</b>。</li><li class="p-main"><b>第三版</b>：60 条<b>全部</b> n_sol = 0、res_mm = Infinity、visible_ratio = 0，前视自始至终未产生有效测量。</li><li class="p-main"><b>今天的定位</b>：不是「方法不迁移」，而是<b>检测前端在目标域不启动</b>。下游配准、信念、门控是<b>未测</b>，不是被证伪。</li><li class="p-main"><b>已写入论文</b>：§5.1 跨域段落，Limitations 第 4 条改为带实测数字。</li></ul>
+    <p class="aside">四层独立缺陷各可单独致命：零动作 DifferentialIK 把臂甩离锚点（Shadow 0.3–1 m，XHand 仅 1–3 cm）、obs_buf 读取不刷新、Shadow 无眼在手标定、配准在前视也 0/60。</p>
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">4 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="5 / 13：Shadow 两条根因：都是门限，不是方法的错">
+  <header class="s-head"><span class="s-idx">03</span><h2 class="s-title">Shadow 两条根因：都是门限，不是方法的错</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>根因一 · 硬编码世界坐标门限</b>：extract_target_rack_cloud 写死 z_band=(0.002,0.085) 与 xy_bounds，编码的是 XHand 世界系（台面 z=0.006 m）。Shadow 台面在 <b>z=0.83 m</b> ⇒ 245 个采样点<b>全部被拒</b>（XHand 是 3351 中 3193 通过）。</li><li class="p-main"><b>根因二 · 蓝架掩码的绝对 RGB 上限</b>：判据含 r&lt;115、g&lt;155（原为排除青色机器人外壳）。Shadow 架子中位 RGB <b>(119,159,239)</b> vs XHand <b>(59,89,169)</b> ⇒ 两个上限直接拒掉 <b>72–85%</b> 架子像素，残余被 3×3 开运算抹掉。</li><li class="p-main"><b>分辨率被证伪</b>：按官方 640×480 声明传感器，包围盒从 19×4 增到 36×7 像素，<b>掩码在架上仍是 0 命中</b>。</li><li class="p-main"><b>为什么不能修</b>：改阈值 = 改方法，违反「冻结方法、只适配标定/接口」；改场景材质 = 抹掉外测要检验的变化。</li><li class="p-main"><b>结论</b>：记为阻塞、保留补测。这正是表 2 问的「失败发生在视觉端」。</li></ul>
+    
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">5 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="6 / 13：论文：补上两处指南要求，审计 41 → 54 项">
+  <header class="s-head"><span class="s-idx">04</span><h2 class="s-title">论文：补上两处指南要求，审计 41 → 54 项</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>表 1 · 任务、数据与权限</b>：七列，含三行官方数据（38,336 / 43,231 帧、357 步）、三行派生数据、一行<b>仅评分</b>明确「合成槽位、真实移架、逐槽遮挡标签永不进 Agent」。</li><li class="p-main"><b>新增 Discussion 一节</b>：瓶颈在通道不在规则；EVOI 与重调阈值同为阈值规则、保留的是免重调与标定鲁棒性而非更高准确率；分视角温度改善各自 ECE 却恶化合并值。</li><li class="p-main"><b>新增 §5.1 溯源 + 表 2</b>：13 类结果的分母与计数约定。点明配对比较在<b>父布局层</b>重采样（40 个父布局 = 40 个重采样单元，不是 120）。</li><li class="p-main"><b>审计扩展</b>：41 → <b>54 项</b>逐字核对，新增官方数据规模、left never read、两个新 label 的存在性断言。</li><li class="p-main"><b>现状</b>：33 页、0 error、0 未定义引用、0 overfull、摘要 245 词、0 禁用词。</li></ul>
+    <p class="aside">放置过程修了三处：resizebox 与 p 列在本类下编译失败 → 改普通 tabular；表放章末时漂到 Discussion/Conclusion 之后（读序全乱）→ 锚回首次引用处；caption 引号触发审计反引号规则 → 改 emph。</p>
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">6 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="7 / 13：一条可报告的方法学限制：绝对 RGB 上限">
+  <header class="s-head"><span class="s-idx">05</span><h2 class="s-title">一条可报告的方法学限制：绝对 RGB 上限</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>发现</b>：论文原写「数字孪生与实机实时流都用 HSV 分割」。核查代码后是<b>两条不同的前端</b>：</li><li class="p-sub">数字孪生：segment_rack_blue_mask —— <b>绝对 RGB 通道上限</b></li><li class="p-sub">实机实时流：segment_rack_hsv_mask —— <b>真 HSV</b>（OpenCV inRange，色相 97–125）</li><li class="p-main"><b>已更正</b>为分别陈述；消融表的「HSV Heuristic」不动（hsv_cap_pseudo_probs 确是 HSV 判据）。</li><li class="p-main"><b>意义</b>：这不是配置事故，而是方法前端的<b>稳健性边界</b> —— 同域通过率 89.7%，跨域只有 15.5–25.0%。对实机部署是直接警示：真机光照变化比仿真更大。</li><li class="p-main"><b>下一步</b>：相机已到，可先量真实场景下的掩码通过率；试管到货后再量橙色管盖深度有效率。</li></ul>
+    
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">7 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="kpi" aria-roledescription="幻灯片" aria-label="8 / 13：硬件：相机与两个底座全部到位">
+  <header class="s-head"><span class="s-idx">06</span><h2 class="s-title">硬件：相机与两个底座全部到位</h2></header>
+  <div class="s-body">
+    <ul class="kpis c4"><li class="kpi"><p class="kpi-big">D435i</p><p class="kpi-lab">固定前视 RGB-D</p><p class="kpi-det">内参 607.08 / 606.44<br>必须固定安装</p></li><li class="kpi"><p class="kpi-big">500W UVC</p><p class="kpi-lab">腕载相机</p><p class="kpi-det">2.8 mm；内参未知<br>需 A4 靶标标定</p></li><li class="kpi"><p class="kpi-big">2 个底座</p><p class="kpi-lab">俯览支架 + 腕部夹具</p><p class="kpi-det">两项外参标定的前提</p></li><li class="kpi"><p class="kpi-big">A4 靶标</p><p class="kpi-lab">标定板</p><p class="kpi-det">ArUco id0–3 + 8×6 棋盘<br>已导出 PDF 可直接打印</p></li></ul>
+    <ul class="points closing"><li class="p-main"><b>可立即开工</b>（不依赖试管）：前视内参核验、T_base^front、UVC 内参、T_ee^wrist、深度尺度校验、桌面平面拟合。</li><li class="p-main"><b>calibration.yaml 现状</b>：全部为仿真值，实机外参一格都还没有。</li></ul>
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">8 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="9 / 13：硬件账目修正：一个底座用途、一台相机身份都被我说反过">
+  <header class="s-head"><span class="s-idx">07</span><h2 class="s-title">硬件账目修正：一个底座用途、一台相机身份都被我说反过</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>更正一</b>：我原先把 D435i 归到腕载。查代码后是 <b>D435 = 固定前视</b>（parent_body = table/vention table，内参 607.08），<b>D405 才是腕载</b>；而实机计划自始就用 500W UVC，D405 只是仿真替身。</li><li class="p-main"><b>更正二</b>：我把「俯览支架」说成侧向用途。文档明写它是 <b>T_base^front 标定的前提</b>，用户最初的理解是对的。</li><li class="p-main"><b>更正三</b>：我曾断言「UVC 模组 / 盲评相机 / 腕部夹具 / 俯览支架在项目里查不到、无法核实」并删掉页面内容 —— 它们全写在 experiments/realsense_camera_20261208/CALIB-20261208-d435i.md。<b>我只搜了 docs/ 与 runs/，漏了 experiments/</b>。</li><li class="p-main"><b>教训</b>：断言「不存在」之前必须把搜索范围说清楚，否则就是在制造假阻塞。</li></ul>
+    
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">9 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="10 / 13：修掉的真 bug：两个在生产路径上，一个在我自己的工具里">
+  <header class="s-head"><span class="s-idx">08</span><h2 class="s-title">修掉的真 bug：两个在生产路径上，一个在我自己的工具里</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>evaluate_scene 中 pol 未定义</b> —— 定义的是 pol_post，调用写 pol ⇒ 回放模式下<b>任何 episode 都会抛 NameError</b>。已修，并保留实时路径与 PRE 块各自的 pol。</li><li class="p-main"><b>clear_skip_demo_sample.json 复用 episode_id: p096_test_moved</b>，且在试次池之后合并，把该试次的图悄悄换成 demo 的。已把池子改为最后合并（它是这 36 条的权威来源）。</li><li class="p-main"><b>证据页分隔符与内容撞车</b> —— 用 § 分隔条目，而说明里本身就写 REPORT.md §一 交付清单，路径被切碎后发出去 ⇒ 大量 bad_request。改用控制字符并从源映射重建。</li><li class="p-main"><b>目录被当文件读</b> —— 20 条证据是目录，read() 拒绝。改为 list()，按钮文案区分「查看 / 列出」。</li><li class="p-main"><b>一次替换静默失败却打印成功</b> —— 模式用双引号、文件是单引号。现所有脚本化替换<b>必须断言匹配数</b>。</li></ul>
+    <p class="aside">全量扫测：48 项 / 101 个按钮 / 101 次点击 / 48 次文件调用（32 读 + 16 列目录）/ 畸形路径 0 / 异常 0。</p>
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">10 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="11 / 13：文档与可视化：写作组三份交付物 + 可核查的路线图">
+  <header class="s-head"><span class="s-idx">09</span><h2 class="s-title">文档与可视化：写作组三份交付物 + 可核查的路线图</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>docs/DATA-DICTIONARY-AND-METRICS.md</b>：数据字典（11 种数据的规模/来源/可见性 + 三层字段）、指标对照表（指南四图两表 → 论文实物）、种子表（cfg.seed、10000+pid、抖动范围、2 mm 噪声、20×8 网格、池种子）。</li><li class="p-main"><b>写作组状态更正</b>：检查 01/03/04 由「未开始」改为「部分」——指标对照表、ARTHUR 与选视文献、数据字典与种子表其实都已交付。检查 02/05 仍未开始，并写明卡点。</li><li class="p-main"><b>路线图页面</b>：roadmap.sh 风格，48 个工作项，<b>每项挂可核查证据</b>（文件路径 + 该处断言）；文件可点开看内容、图片直接显示、目录可列、hover 出预览。</li><li class="p-main"><b>进度口径</b>：48 项中 <b>34 项</b>有实质产出（71%），阻塞由 7 降到 5。</li></ul>
+    
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">11 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="12 / 13：仍未完成与下一步">
+  <header class="s-head"><span class="s-idx">10</span><h2 class="s-title">仍未完成与下一步</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>硬件阻塞</b>：试管与试管架未到（阻塞检查 07 实臂闭环、检查 10 全部、橙色管盖深度、seat_z 重标定）；夹爪制作中；盲评相机无（可用独立观察员替代）。</li><li class="p-main"><b>人因</b>：技术前置已清，剩伦理手续与协议文字裁定；之后 5 人预试 → 招募。</li><li class="p-main"><b>论文</b>：图 4（操作员首次处置）需人因数据，N=0 时无法产出；<b>表 2（域迁移/关系/实物）仍缺</b>，仅 Shadow-Tube 一格有数据。</li><li class="p-main"><b>可立即做</b>：实机标定脚本（内参核验 + 两个眼在手 + 深度尺度 + 桌面平面），试管到货即接上；检查 09 的失败台账。</li><li class="p-main"><b>不可解除</b>：母文表 II 的学习策略复刻（无 checkpoint、V100 不支持 CUDA 13/bf16），只能引用不复现。</li></ul>
+    
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">12 / 13</span></footer>
+</section>
+<section hidden class="slide" data-kind="bullets" aria-roledescription="幻灯片" aria-label="13 / 13：需要 PI 裁定的三件事">
+  <header class="s-head"><span class="s-idx">11</span><h2 class="s-title">需要 PI 裁定的三件事</h2></header>
+  <div class="s-body">
+    <ul class="points"><li class="p-main"><b>① 协议 §2.1 的数字</b>：称每 episode 每条件 3 次 / 4 次，按其块结构应为 2 次每序列（N=18 累计 6 次、N=24 为 8 次）。设计成立，请裁定改写措辞后冻结。</li><li class="p-main"><b>② Shadow 外测的写法</b>：按「域未就绪 + 两条实测根因 + 视觉端失败」定稿（当前处理），还是投入时间改掉世界系与掩码上限再做第二条件（违反冻结约束，需授权）。</li><li class="p-main"><b>③ 检查 03 裁定单签收</b>：docs/CHECK03-RULING-20261211.md 末尾三规则与二选一仍待签。</li></ul>
+    <p class="aside">另：指南表 2 的其余格子（离心机关系探针、实机建议 / 执行 / 终孔）在试管架子到货前无法填。</p>
+  </div>
+  <footer class="s-foot"><span>Innov26.WebAR · 进度汇报 · 2026-12-10</span><span class="s-pos">13 / 13</span></footer>
+</section>
 </main>
 
-<nav class="controls" aria-label="翻页">
+<nav class="hud" aria-label="幻灯片控制">
   <button type="button" id="prev" aria-label="上一页">‹</button>
-  <span class="count" id="count" aria-live="polite">1 / 13</span>
+  <span class="pos" id="pos" aria-live="polite">1 / 13</span>
   <button type="button" id="next" aria-label="下一页">›</button>
+  <button type="button" id="full" aria-label="全屏">⛶</button>
+  <span class="hint">← → 空格翻页 · F 全屏</span>
 </nav>
-<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
 
 <script>
-(function () {
-  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
-  var count = document.getElementById('count');
-  var bar = document.getElementById('bar');
-  var i = 0;
-  function show(n) {
-    i = Math.max(0, Math.min(slides.length - 1, n));
-    slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
-    count.textContent = (i + 1) + ' / ' + slides.length;
-    bar.style.width = ((i + 1) / slides.length * 100) + '%';
-    if (history.replaceState) history.replaceState(null, '', '#' + (i + 1));
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const posEl = document.getElementById('pos');
+  const bar = document.getElementById('bar');
+  let at = 0;
+
+  function go(n) {
+    at = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => { s.hidden = k !== at; });
+    posEl.textContent = `${at + 1} / ${slides.length}`;
+    bar.style.width = `${((at + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${at + 1}`);
   }
-  document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
-  document.getElementById('next').addEventListener('click', function () { show(i + 1); });
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { ev.preventDefault(); show(i + 1); }
-    else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); show(i - 1); }
-    else if (ev.key === 'Home') { ev.preventDefault(); show(0); }
-    else if (ev.key === 'End') { ev.preventDefault(); show(slides.length - 1); }
+
+  document.getElementById('prev').addEventListener('click', () => go(at - 1));
+  document.getElementById('next').addEventListener('click', () => go(at + 1));
+  document.getElementById('full').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
   });
-  var start = parseInt((location.hash || '').replace('#', ''), 10);
-  show(isFinite(start) && start > 0 ? start - 1 : 0);
+
+  addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(at + 1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(at - 1); }
+    else if (k === 'Home') { e.preventDefault(); go(0); }
+    else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
+    else if (k === 'f' || k === 'F') { document.getElementById('full').click(); }
+  });
+
+  // 点击舞台空白处前进；点在按钮或链接上不触发
+  stage.addEventListener('click', (e) => {
+    if (e.target.closest('button, a')) return;
+    const r = stage.getBoundingClientRect();
+    go(e.clientX - r.left < r.width * 0.25 ? at - 1 : at + 1);
+  });
+
+  const fromHash = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(fromHash) && fromHash > 0 ? fromHash - 1 : 0);
 })();
 </script>
 </body>
