@@ -158,6 +158,14 @@ def main() -> None:
     parser.add_argument("--dump-depth-dir", default="")
     parser.add_argument("--dump-depth-skip", type=int, default=0,
                         help="Skip the first N episodes before dumping (dev=180, val=60).")
+    # Second reachable wrist branch. The Guideline requires two reachable wrist
+    # viewpoints at the SAME static state so that "which side to look" can be
+    # tested at all; the dataset currently carries only one wrist render. Here the
+    # arm is re-solved by IK to the same radius and height but a rotated azimuth
+    # about the rack centre, which is a genuinely reachable second branch.
+    parser.add_argument("--second-wrist-n", type=int, default=0)
+    parser.add_argument("--second-wrist-azimuth-deg", type=float, default=90.0)
+    parser.add_argument("--second-wrist-dir", default="")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -357,6 +365,7 @@ def main() -> None:
     shard_parents = [p for p in schedule if (p["pid"] % args.num_shards) == args.shard_id]
     depth_dumps = [0]
     _ep_seen = [0]
+    _sw = [0]
     manifest_path = out_dir / f"episodes_shard_{args.shard_id}.jsonl"
     records: list[str] = []
     t_start = time.time()
@@ -521,6 +530,53 @@ def main() -> None:
                 set_arm(q_arm_init)
 
             rgb_post_f, cp_post_f, rc_post_f = render_cam("front")
+
+            if args.second_wrist_n > 0 and _sw[0] < args.second_wrist_n:
+                # ---- second reachable wrist branch, same static state ----
+                sync_shadow()
+                a0 = _np(sh.site_xpos).reshape(-1, 3)[attach_sid].copy()
+                R0 = _np(sh.site_xmat).reshape(-1, 9)[attach_sid].reshape(3, 3).copy()
+                q0 = get_arm().copy()
+                rack_c = _np(sh.site_xpos).reshape(-1, 3)[sid2].copy()
+                v = a0 - rack_c
+                v[2] = 0.0
+                ang = np.deg2rad(float(args.second_wrist_azimuth_deg))
+                rot = np.array([[np.cos(ang), -np.sin(ang), 0.0],
+                                [np.sin(ang), np.cos(ang), 0.0],
+                                [0.0, 0.0, 1.0]])
+                a1 = rack_c + rot @ v
+                a1[2] = a0[2]
+                solve_ik(a1, R0)
+                ik_err_mm = float(np.linalg.norm(_np(sh.site_xpos).reshape(-1, 3)[attach_sid] - a1) * 1000.0)
+                q1 = get_arm().copy()
+                travel = float(np.sum(np.abs(q1 - q0)))
+                rgb_w2, cp_w2, rc_w2 = render_cam("wrist")
+                q1_after = get_arm().copy()
+                swdir = Path(args.second_wrist_dir) if args.second_wrist_dir else (out_dir / "wrist2")
+                swdir.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(
+                    swdir / f"wrist2_{ep_id}.npz",
+                    rgb=rgb_w2, cp=cp_w2.astype(np.float32), rc=rc_w2.astype(np.float32),
+                    k=np.asarray(k_wrist, dtype=np.float32),
+                    q0=q0.astype(np.float32), q1=q1.astype(np.float32),
+                    q1_after=q1_after.astype(np.float32),
+                    travel=travel, ik_err_mm=ik_err_mm,
+                    holes_true=holes_true_post.astype(np.float32),
+                    target_rc=np.asarray(target_rc, dtype=np.int32),
+                    gt_actual_rc=np.asarray(gt_actual_rc, dtype=np.int32),
+                    regime=str(regime), event=str(ev),
+                    rgb_front=rgb_post_f,
+                    cp_front=cp_post_f.astype(np.float32), rc_front=rc_post_f.astype(np.float32),
+                    k_front=np.asarray(k_front, dtype=np.float32),
+                )
+                set_arm(q0)   # restore the canonical post-release pose
+                _sw[0] += 1
+                print(f"[wrist2] {_sw[0]}/{args.second_wrist_n}  {ep_id}  regime={regime} "
+                      f"azimuth={args.second_wrist_azimuth_deg:.0f}  travel={travel:.3f} rad  "
+                      f"ik_err={ik_err_mm:.1f} mm", flush=True)
+                if _sw[0] >= args.second_wrist_n:
+                    print("[wrist2] probe complete, exiting before manifest write", flush=True)
+                    raise SystemExit(0)
 
             if args.dump_depth_n > 0 and _ep_seen[0] >= args.dump_depth_skip and depth_dumps[0] < args.dump_depth_n:
                 ddir = Path(args.dump_depth_dir) if args.dump_depth_dir else (out_dir / "depth_probe")
