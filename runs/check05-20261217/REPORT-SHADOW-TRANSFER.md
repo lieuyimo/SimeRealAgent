@@ -193,3 +193,58 @@ $T_{pc}$，反解出「使相机处于期望位姿」所需的手部目标位姿
 
 这条负面结论本身有价值：它说明"冻结方法跨域时，辅助视角的可用性依赖相机安装，不会自动成立"，
 而这正是指南要求做外测想暴露的东西。
+
+
+---
+
+## 10. 追加：根源定位完成——不是数据，是三层叠加的资产/配置缺陷
+
+此前 §8–§9 把腕视不可用归为「相机安装差异」，方向对但没找到生效链路。本轮把代码链路
+完整追了一遍并用渲染实验定案。
+
+### 10.1 生效外参的真正链路
+
+`mjlab.sensor.camera_sensor.CameraSensor`：
+
+```python
+self._is_wrapping_existing = cfg.camera_name is not None      # line 75
+...
+if self._is_wrapping_existing:      # 只覆盖 fovy / 正交标志 / 内参
+    cam = scene_spec.camera(self._camera_name)
+    ...; return                     # cfg.pos / cfg.quat / cfg.parent_body 全部被忽略
+```
+
+两个任务都传了 `wrist_camera_name="robot/wrist_cam"` ⇒ 都走 wrapping 分支 ⇒
+**`make_gaussian_camera_triplet` 的 `wrist_pos / wrist_quat / wrist_parent_body` 是死参数**
+（`wrist_pos` 默认值 `(0,0,1)` 也是红鲱鱼）。生效外参全部来自**机器人 MJCF**：
+
+- **XHand**：任务用 `get_xhand_tube_insert_robot_spec()` 覆盖 `wrist_cam`
+  （挂在 `wrist_3_link`）为**实测 D405 眼在手标定**（pos/quat/fovy/内参）。
+- **Shadow**：无对应覆盖。生效的是 `ur5e_shadow.xml:201` 里挂在 **`hand:rh_palm`**
+  的工厂相机，quat 前向 = `(0.349, -0.574, 0.741)`（掌坐标系）——沿工具轴**仰 47.8°、
+  偏航 -58.7°**，是资产作者放的名义位姿，从未为本任务做眼在手标定。
+
+### 10.2 渲染定案（shadow_mount_probe.py，不改臂、只改 cam_quat）
+
+| 挂载 | 腕视画面 | blue_ratio |
+|---|---|---|
+| 工厂 quat（现状） | **3DGS 扫描的厨房**：木墙、水槽、白柜——连工作台都不在画面里 | 0.0004 |
+| 重瞄 quat | 天花板（重瞄在 reset 位姿计算，随后执行器把臂拉走 ⇒ 拍到天花板；但**证明 cam_quat 补丁直达渲染器**） | 0.0185 |
+
+结论：腕视 0/600 与机械臂姿态无关——**臂摆得再好，相机也对着厨房墙**。
+此前 §8 的姿态搜索、§9 的瞄准 IK 都在错误的层上动手。
+
+### 10.3 对旧结论的更正
+
+- §9.1 之「改 sensor cfg 无效，疑被 sim.model 传播覆盖」→ **结构性无效**（wrapping 忽略 pos/quat），
+  不是传播问题。
+- 蓝比例代理被厨房柜体污染（§8），不可用的原因也清楚了。
+- 归因不变但更精确：**上游机器人资产的名义相机 + sensor API 静默忽略 pos/quat + Shadow 任务
+  未做眼在手标定**，三层叠加。数据（3DGS 场景、episode）本身无错。
+
+### 10.4 修复路径（标定层，指南允许）
+
+仿 XHand 模式给 Shadow 写 `get_shadow_tube_insert_robot_spec()`：保持掌上工厂安装位置，
+把 quat 换成眼在手约定（沿工具轴越过指尖看向抓取区），运行时验证机制
+（`sim.model.cam_quat[:, ci]` 直达 mjwarp 渲染）已由本探针证实。之后重跑 60 条。
+**无需任何 IK**——§9 估计的「1 天 IK」作废，实际是「一个 quat + 重跑」，半天以内。
