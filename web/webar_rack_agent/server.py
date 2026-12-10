@@ -28,6 +28,11 @@ import numpy as np
 WEB_DIR = Path(__file__).resolve().parent
 REPO_ROOT = WEB_DIR.parents[1]
 ASSETS_DIR = REPO_ROOT / "paper" / "latex_neuro_symbolic" / "assets"
+# Human-study trial frames live beside the workbench, not in the manuscript repo.
+STUDY_ASSETS_DIR = Path(__file__).resolve().parent / "study_assets"
+# Williams design from docs/HUMAN-STUDY-PROTOCOL-IRB.md §2 (A=baseline, B=uniform, C=selective).
+WILLIAMS_SEQUENCES = ["ABC", "ACB", "BAC", "BCA", "CAB", "CBA"]
+PRACTICE_PER_BLOCK = 2
 SPRINT_DIR = REPO_ROOT / "runs" / "check05-20261217" / "v2_vr_sprint"
 LOGS_DIR = WEB_DIR / "logs"
 
@@ -189,7 +194,7 @@ SCENE_ALIASES = {
 
 
 class WorkbenchState:
-    def __init__(self, mode: str = "replay") -> None:
+    def __init__(self, mode: str = "replay", trial_pool: str | None = None) -> None:
         self.mode = mode
         self.obs_error_rate = DEFAULT_OBS_ERROR_RATE
         frozen_p = SPRINT_DIR / "frozen_config_v2.json"
@@ -209,6 +214,30 @@ class WorkbenchState:
             ep_id = str(cd["episode_id"])
             self.meta[ep_id] = cd
             SCENE_ALIASES["clear"] = ep_id
+        # P8: merge the locked trial pool so /api/frame can serve any of its 36 episodes.
+        self.trial_pool: dict[str, Any] | None = None
+        if trial_pool:
+            tp = json.loads(Path(trial_pool).read_text(encoding="utf-8"))
+            self.trial_pool = tp
+            for block in tp["blocks"]:
+                for t in block["trials"]:
+                    self.meta[t["episode_id"]] = {
+                        "regime": t["regime"],
+                        "event": t["event"],
+                        "target_rc": t["target_rc"],
+                        "gt_actual_rc": t["gt_actual_rc"],
+                        "front_img": t["front_img"],
+                        "back_img": t["back_img"],
+                        "pre_front_img": t.get("pre_front_img"),
+                        "pre_back_img": t.get("pre_back_img"),
+                        "front_holes_uv": t["front_holes_uv"],
+                        "front_probs": t["front_probs"],
+                        "back_probs": t["back_probs"],
+                        "pre_grasp": t.get("pre_grasp"),
+                        "pre_back": t.get("pre_back"),
+                    }
+            print(f"[trial-pool] loaded {tp['n_trials']} trials in {tp['n_blocks']} blocks, "
+                  f"lock={tp['lock_sha256'][:12]}", flush=True)
         self.template = build_default_10slot_template(site_z_world=0.006, spacing_m=0.006)
         self.realsense = RealSenseCapture(width=640, height=480, fps=30)
         self.rs_connected, self.rs_msg = RealSenseCapture.probe_device()
@@ -767,7 +796,7 @@ class WorkbenchState:
             budget=budget_post,
         )
 
-        dec = pol.decide(Checkpoint.POST_RELEASE, post_hyps, views, gw.budget)
+        dec = pol_post.decide(Checkpoint.POST_RELEASE, post_hyps, views, gw.budget)
         gw.log_decision_before_reveal(dec)
 
         final_hyps = post_hyps
@@ -810,8 +839,16 @@ class WorkbenchState:
                 }
             )
 
-        back_img_path = ASSETS_DIR / ep["back_img"]
-        back_url = f"/assets/{ep['back_img']}" if back_img_path.exists() else None
+        if stage == "pre" and ep.get("pre_back_img"):
+            front_img_name = ep.get("pre_front_img") or ep["front_img"]
+            back_img_name = ep["pre_back_img"]
+        else:
+            front_img_name = ep["front_img"]
+            back_img_name = ep["back_img"]
+        back_img_path = ASSETS_DIR / back_img_name
+        if not back_img_path.is_file():
+            back_img_path = STUDY_ASSETS_DIR / back_img_name
+        back_url = f"/assets/{back_img_name}" if back_img_path.exists() else None
         if back_url is None and dec.should_relook:
             back_url = "/assets/p081_test_normal_post_back.png"
 
@@ -828,7 +865,7 @@ class WorkbenchState:
             "target_rc": list(rc_tgt),
             "target_label": f"R{rc_tgt[0] + 1}C{rc_tgt[1] + 1}",
             "gt_actual_rc": ep["gt_actual_rc"],
-            "front_img_url": f"/assets/{ep['front_img']}",
+            "front_img_url": f"/assets/{front_img_name}",
             "back_img_url": back_url,
             "intrinsics_cv": k_cv.tolist(),
             "image_size": [640, 480],
@@ -952,6 +989,8 @@ class WebARHandler(SimpleHTTPRequestHandler):
         if parsed.path.startswith("/assets/"):
             rel = parsed.path[len("/assets/") :].replace("..", "")
             fpath = ASSETS_DIR / rel
+            if not fpath.is_file():
+                fpath = STUDY_ASSETS_DIR / rel
             if fpath.is_file():
                 data = fpath.read_bytes()
                 ctype = "image/png" if fpath.suffix == ".png" else "application/json"
@@ -1051,6 +1090,55 @@ class WebARHandler(SimpleHTTPRequestHandler):
             )
             return
 
+        if parsed.path == "/api/schedule":
+            qs = parse_qs(parsed.query)
+            try:
+                seq = int(qs.get("sequence", ["0"])[0])
+            except ValueError:
+                seq = 0
+            if STATE.trial_pool is None:
+                self._send_json({"error": "no trial pool loaded; start with --trial-pool"})
+                return
+            if not 0 <= seq < len(WILLIAMS_SEQUENCES):
+                self._send_json({"error": f"sequence must be 0..{len(WILLIAMS_SEQUENCES) - 1}"})
+                return
+            order = WILLIAMS_SEQUENCES[seq]
+            names = {"A": "baseline_no_relook", "B": "uniform_relook", "C": "selective_agent"}
+            trials = []
+            for pos, cond in enumerate(order):
+                block = STATE.trial_pool["blocks"][pos]
+                for idx, tr in enumerate(block["trials"]):
+                    trials.append(
+                        {
+                            "sequence_id": seq,
+                            "sequence": order,
+                            "block": block["block"],
+                            "condition": cond,
+                            "condition_name": names[cond],
+                            "trial_index_in_block": idx,
+                            "scored": idx >= PRACTICE_PER_BLOCK,
+                            "episode_id": tr["episode_id"],
+                            "regime": tr["regime"],
+                            "target_rc": tr["target_rc"],
+                            "front_img": tr["front_img"],
+                            "back_img": tr["back_img"],
+                            "pre_front_img": tr.get("pre_front_img"),
+                            "pre_back_img": tr.get("pre_back_img"),
+                        }
+                    )
+            self._send_json(
+                {
+                    "sequence_id": seq,
+                    "sequence": order,
+                    "n_trials": len(trials),
+                    "n_scored": sum(1 for x in trials if x["scored"]),
+                    "lock_sha256": STATE.trial_pool["lock_sha256"],
+                    "order_sha256": STATE.trial_pool.get("order_sha256"),
+                    "trials": trials,
+                }
+            )
+            return
+
         if parsed.path == "/api/benchmark":
             self._send_json(STATE.run_benchmark(50))
             return
@@ -1082,9 +1170,11 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--mode", choices=["replay", "realsense"], default="replay")
+    parser.add_argument("--trial-pool", default="",
+                        help="trial_pool.json from runs/check06-20261218 (enables P8 scheduling)")
     args = parser.parse_args()
 
-    STATE = WorkbenchState(mode=args.mode)
+    STATE = WorkbenchState(mode=args.mode, trial_pool=args.trial_pool or None)
     srv = ThreadingHTTPServer((args.host, args.port), WebARHandler)
     print(f"WebAR Workbench listening at http://{args.host}:{args.port} (mode={args.mode}, realsense={STATE.rs_connected})", flush=True)
     try:

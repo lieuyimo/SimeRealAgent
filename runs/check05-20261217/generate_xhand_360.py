@@ -174,6 +174,37 @@ def main() -> None:
     parser.add_argument("--pid-range", type=int, nargs=2, default=None,
                         help="Restrict to parent ids [MIN, MAX] inclusive (Guideline check 08 "
                              "uses the 20 reserved parents 60-79 for the Shadow transfer).")
+    # --- Shadow domain-transfer calibration hooks (Guideline check 08 rerun) ---
+    # Both flags are OFF by default: the canonical XHand/Shadow runs are unaffected.
+    # (1) The Shadow robot MJCF ships a FACTORY wrist camera on hand:rh_palm whose quat
+    #     points 48 deg above the tool axis / 59 deg to the side (it renders the scanned
+    #     kitchen). XHand's task instead overrides its wrist camera with a measured D405
+    #     eye-in-hand calibration; Shadow never had one. This flag applies the analogous
+    #     palm-frame mount quat. Because CameraSensor wraps the existing MJCF camera, the
+    #     sensor cfg's pos/quat are dead parameters; patching sim.model.cam_quat is the
+    #     effective route and sync_shadow() propagates it to the ray-cast shadow model.
+    parser.add_argument("--shadow-wrist-mount", default="",
+                        help="w,x,y,z palm-frame mount quat for robot/wrist_cam (Shadow rerun).")
+    # (2) The UR5e arm action is a DifferentialIK absolute site/body pose whose IK is
+    #     re-seeded from default_joint_pos every step: a ZERO action commands
+    #     "palm -> world origin", so the single env.step before each render swings the
+    #     Shadow arm 0.3-1 m off the IK anchor. XHand drifts only ~1-3 cm/step
+    #     (its occluder still blocks; its wrist view still frames the rack), but in the
+    #     Shadow domain the swing emptied every pre_occluded front view (hidden gt
+    #     labels: 0 occluded slots in 9/9 records) and blew the wrist camera into the
+    #     room. The frozen flow is step -> invalidate -> read, but obs_buf does NOT
+    #     refresh on read (the invalidation only affects the next step), so re-pinning
+    #     alone is not enough: the render must be taken directly from the sensor at
+    #     the re-pinned state (sensor._compute_data()), which is exactly the call the
+    #     obs manager makes during a step.
+    parser.add_argument("--repin-render-pose", action="store_true",
+                        help="Re-pin the arm and re-render via sensor._compute_data (Shadow rerun only).")
+    # P7 of the human-study protocol: the trial pool needs a PRE_GRASP camera frame per episode,
+    # and the dataset currently saves only the POST_RELEASE pair. The pre frames are already
+    # rendered during generation, so this only writes them to disk. It consumes no RNG, so the
+    # manifest for the same parents must come out byte-identical - verified on each run.
+    parser.add_argument("--save-pre-frames", action="store_true",
+                        help="Also write {ep}_pre_front.png and {ep}_pre_back.png.")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -304,6 +335,16 @@ def main() -> None:
 
     q_arm_init = get_arm().copy()
 
+    # Shadow rerun calibration hooks (see argparse help for the full rationale).
+    palm_bi = int(m.cam_bodyid[ci_wrist])  # robot/hand:rh_palm: action frame AND camera parent
+    if args.shadow_wrist_mount:
+        _qw = [float(v) for v in args.shadow_wrist_mount.split(",")]
+        if len(_qw) != 4:
+            raise ValueError(f"--shadow-wrist-mount expects w,x,y,z, got {args.shadow_wrist_mount!r}")
+        sim.model.cam_quat[:, ci_wrist] = torch.tensor(
+            _qw, dtype=sim.model.cam_quat.dtype, device=sim.model.cam_quat.device)
+        print(f"[calib] shadow wrist mount quat overridden (palm frame, wxyz): {_qw}", flush=True)
+
     def sync_shadow() -> None:
         sh.qpos[:] = _np(sim.data.qpos[0])
         sh.mocap_pos[:] = _np(sim.data.mocap_pos[0])
@@ -343,20 +384,33 @@ def main() -> None:
         return float(np.linalg.norm(ep))
 
     def render_cam(which: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        if args.repin_render_pose:
+            q_pre = get_arm().copy()
         env.step(zero_act)
+        if args.repin_render_pose:
+            # The zero-action DifferentialIK transient moves the Shadow arm 0.3-1 m
+            # off the IK anchor, and obs_buf (rendered during the step) does NOT
+            # refresh on read. Re-pin the arm, then render the intended state
+            # directly from the sensor, which is the same call the obs manager makes.
+            set_arm(q_pre)
         front_cam._invalidate_cache()
         wrist_cam._invalidate_cache()
         sync_shadow()
-        if which == "front":
+        if args.repin_render_pose:
+            src = front_cam if which == "front" else wrist_cam
+            rgb = src._compute_data().rgb[0].detach().cpu().numpy().copy()
+        elif which == "front":
             _ALLOWED_OBS = ("gs_front_cam_rgb", "gs_wrist_cam_rgb")
             _read = [k for k in env.obs_buf.keys() if "cam" in k.lower() and k not in _ALLOWED_OBS]
             for _k in _read:  # the LEFT camera exists in the Shadow domain and is off-limits
                 _ = env.obs_buf.pop(_k)
             rgb = env.obs_buf["gs_front_cam_rgb"][0].detach().cpu().numpy().copy()
+        else:
+            rgb = env.obs_buf["gs_wrist_cam_rgb"][0].detach().cpu().numpy().copy()
+        if which == "front":
             cp = _np(sh.cam_xpos).reshape(-1, 3)[ci_front].copy()
             rc = _np(sh.cam_xmat).reshape(-1, 9)[ci_front].reshape(3, 3).copy()
         else:
-            rgb = env.obs_buf["gs_wrist_cam_rgb"][0].detach().cpu().numpy().copy()
             cp = _np(sh.cam_xpos).reshape(-1, 3)[ci_wrist].copy()
             rc = _np(sh.cam_xmat).reshape(-1, 9)[ci_wrist].reshape(3, 3).copy()
         return rgb, cp, rc
@@ -485,6 +539,8 @@ def main() -> None:
                 set_arm(q_arm_init)
 
             rgb_pre_f, cp_pre_f, rc_pre_f = render_cam("front")
+            if args.save_pre_frames:
+                Image.fromarray(rgb_pre_f).save(img_dir / f"{ep_id}_pre_front.png")
             cloud_pre_f = extract_target_rack_cloud(
                 rgb_pre_f,
                 scalar_depth_fn(cp_pre_f, rc_pre_f, k_front),
@@ -521,6 +577,8 @@ def main() -> None:
             set_arm(q_arm_init)
             solve_ik(back_tgt_approx + np.array([0.0, 0.16, 0.26]), R_DOWN)
             rgb_pre_b, cp_pre_b, rc_pre_b = render_cam("wrist")
+            if args.save_pre_frames:
+                Image.fromarray(rgb_pre_b).save(img_dir / f"{ep_id}_pre_back.png")
             cloud_pre_b = extract_target_rack_cloud(
                 rgb_pre_b,
                 scalar_depth_fn(cp_pre_b, rc_pre_b, k_wrist),
