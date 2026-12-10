@@ -389,7 +389,7 @@ footer p { margin: 0 0 6px; }
         <p><b>工程 B · 部分。</b>带依据的 WebAR 叠加已可导出；配对用户研究未开始。</p>
         <p><b>写作组 · 完成。</b>技术主表已进论文（<code>tab:main_results</code> 等）。</p>
         <p><b>检查交付 · 阻塞。</b><code>causal_log.jsonl</code> 未交；实机逐步记录与盲评分无。</p>
-        <p class="gap">实臂阻塞：机械臂与 D435i 已到，但<b>试管与试管架未到</b>，无法做试管转运闭环。UVC 模组、盲评相机、腕部夹具、俯览支架状态待确认。</p>
+        <p class="gap">实臂阻塞：机械臂与 D435i 已到、俯览支架已到，但<b>试管与试管架未到</b>，无法做试管转运闭环。夹爪、刚性安装件、标定板、持续前视固定 RGB、评分用相机的到货状态待确认（见「硬阻塞」页的硬件清单）。</p>
       </div>
     </div>
     <div class="pad" style="grid-row:10"></div>
@@ -493,6 +493,21 @@ footer p { margin: 0 0 6px; }
 
   <!-- ================= 硬阻塞 ================= -->
   <section class="view" id="view-blockers" hidden>
+    <table>
+      <caption>首期硬件清单（指南第 150 行原文）与到货状态</caption>
+      <thead><tr><th scope="col">指南列出的硬件</th><th scope="col">用途</th><th scope="col">状态</th></tr></thead>
+      <tbody>
+        <tr><td>慢速六轴臂</td><td>执行抓放</td><td><span class="pill done">已到</span></td></tr>
+        <tr><td>D435 / D435i</td><td>单个腕载相机，在主观察位与侧位顺序取证</td><td><span class="pill done">已到</span></td></tr>
+        <tr><td>空管与试管架</td><td>被转运的对象</td><td><span class="pill block">未到</span> 阻塞检查 07 实臂闭环与检查 10 全部</td></tr>
+        <tr><td>夹爪</td><td>抓取试管</td><td><span class="pill todo">待确认</span></td></tr>
+        <tr><td>刚性安装件</td><td>把腕载相机固定到腕部</td><td><span class="pill todo">待确认</span></td></tr>
+        <tr><td>标定板</td><td>相机标定</td><td><span class="pill todo">待确认</span></td></tr>
+        <tr><td>持续前视的固定 RGB</td><td>与腕视等权开放</td><td><span class="pill todo">待确认</span> 指南写「已有固定 RGB」</td></tr>
+        <tr><td>只作评分的相机</td><td>拍最终孔位，不给 Agent</td><td><span class="pill todo">待确认</span></td></tr>
+        <tr><td>可重复定位支架</td><td>设备延迟时先取实拍材料；也可采同一静态布局的两个侧向分支</td><td><span class="pill part">俯览支架已到</span> 与指南的「可重复定位支架」是否同一件待确认</td></tr>
+      </tbody>
+    </table>
     <table>
       <caption>四个硬阻塞及其解除条件</caption>
       <thead><tr><th scope="col">阻塞</th><th scope="col">影响</th><th scope="col">解除条件</th></tr></thead>
