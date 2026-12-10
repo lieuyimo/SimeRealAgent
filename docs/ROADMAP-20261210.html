@@ -179,6 +179,30 @@ dialog.panel::backdrop { background: rgba(15,15,18,.28); }
   background: #eef0f3; border-radius: 4px; padding: 1px 5px; word-break: break-all; color: var(--ink); }
 .panel .ev .what { display: block; color: var(--ink-2); margin-top: 2px; }
 .panel .ev .none { color: var(--block-bd); font-weight: 600; }
+.panel .ev li { position: relative; }
+.panel .ev .peek { font: inherit; font-size: 11.5px; margin-left: 6px; padding: 1px 8px;
+  border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--accent);
+  cursor: pointer; vertical-align: 1px; }
+.panel .ev .peek:hover { background: #eef4ff; }
+.panel .ev .peek:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel .preview { margin-top: 14px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #fbfbfc; }
+.panel .preview header { display: flex; align-items: center; gap: 8px; padding: 7px 11px;
+  border-bottom: 1px solid #e3e5e9; background: #f4f5f7; font-size: 12px; color: var(--ink-3); }
+.panel .preview header .p { font-family: ui-monospace, Menlo, monospace; color: var(--ink);
+  word-break: break-all; flex: 1; }
+.panel .preview header button { background: none; border: 0; cursor: pointer; color: var(--ink-3); font-size: 13px; }
+.panel .preview img { display: block; width: 100%; height: auto; background: #fff; }
+.panel .preview pre { margin: 0; padding: 10px 12px; max-height: 320px; overflow: auto;
+  font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; line-height: 1.5; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+.panel .preview .note { padding: 10px 12px; font-size: 12.5px; color: var(--block-bd); }
+#peek-tip { position: fixed; z-index: 30; max-width: 420px; max-height: 260px; overflow: hidden;
+  background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 0; pointer-events: none; display: none; }
+#peek-tip .h { padding: 5px 9px; border-bottom: 1px solid #e3e5e9; background: #f4f5f7;
+  font-size: 11px; font-family: ui-monospace, Menlo, monospace; color: var(--ink-3); word-break: break-all; }
+#peek-tip img { display: block; width: 100%; height: auto; max-height: 200px; object-fit: contain; }
+#peek-tip pre { margin: 0; padding: 7px 9px; font-family: ui-monospace, Menlo, monospace;
+  font-size: 10.5px; line-height: 1.45; white-space: pre; overflow: hidden; color: var(--ink); }
 .panel .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid; margin-bottom: 10px; }
 
 /* ============ 表格页 ============ */
@@ -648,6 +672,8 @@ footer p { margin: 0 0 6px; }
       (ST[cls] || '') + '</span>' + html;
     if (!panel.matches(':popover-open')) panel.showPopover();
     body.scrollTop = 0;
+    hideTip();
+    if (FILES) decorateEvidence();
   }
 
   document.querySelectorAll('.sub').forEach(function (btn) {
@@ -655,11 +681,161 @@ footer p { margin: 0 0 6px; }
   });
   document.getElementById('panel-close').addEventListener('click', function () {
     panel.hidePopover();
+    hideTip();
   });
+
+  /* ---------- 证据预览：静态看内容，图片直接显示 ---------- */
+  var REPO_PREFIXES = ["runs/", "web/", "paper/", "docs/", "experiments/", "src/", "assets/"];
+  var IMG_EXT = { png: 1, jpg: 1, jpeg: 1, webp: 1, gif: 1, bmp: 1 };
+  var CACHE = {};
+  var FILES = null;
+  var tip = document.getElementById("peek-tip");
+  if (!tip) {
+    tip = document.createElement("div");
+    tip.id = "peek-tip";
+    tip.setAttribute("aria-hidden", "true");
+    document.body.appendChild(tip);
+  }
+
+  function isRepoPath(t) {
+    if (!t || t.charAt(0) === "\uff08") return false;
+    for (var i = 0; i < REPO_PREFIXES.length; i++) {
+      if (t.indexOf(REPO_PREFIXES[i]) === 0) return true;
+    }
+    return false;
+  }
+
+  function load(path) {
+    if (CACHE[path]) return Promise.resolve(CACHE[path]);
+    if (!FILES) return Promise.resolve({ kind: "none" });
+    var ext = (path.split(".").pop() || "").toLowerCase();
+    var isImg = !!IMG_EXT[ext];
+    return FILES.read(path, { offset: 0, length: isImg ? 8000000 : 200000 })
+      .then(function (res) {
+        var out;
+        if (isImg) {
+          var url = URL.createObjectURL(new Blob([res.bytes], { type: "image/" + (ext === "jpg" ? "jpeg" : ext) }));
+          out = { kind: "image", url: url };
+        } else {
+          var text = new TextDecoder().decode(res.bytes);
+          out = { kind: "text", text: text };
+        }
+        CACHE[path] = out;
+        return out;
+      })
+      .catch(function (e) { return { kind: "error", code: (e && e.code) || "error" }; });
+  }
+
+  function hideTip() { tip.style.display = "none"; }
+
+  function showTip(path, ev) {
+    var r = ev.currentTarget.getBoundingClientRect();
+    load(path).then(function (d) {
+      if (!d || d.kind === "none") return;
+      tip.innerHTML = "";
+      var h = document.createElement("div");
+      h.className = "h";
+      h.textContent = path;
+      tip.appendChild(h);
+      if (d.kind === "image") {
+        var img = document.createElement("img");
+        img.src = d.url;
+        tip.appendChild(img);
+      } else if (d.kind === "text") {
+        var pre = document.createElement("pre");
+        pre.textContent = d.text.split("\n").slice(0, 12).join("\n");
+        tip.appendChild(pre);
+      } else {
+        var n = document.createElement("pre");
+        n.textContent = d.code === "not_granted" ? "未授权读取该文件夹" :
+                         d.code === "not_found" ? "路径不存在" : ("读取失败：" + d.code);
+        tip.appendChild(n);
+      }
+      tip.style.display = "block";
+      var vw = window.innerWidth, vh = window.innerHeight;
+      var w = Math.min(420, vw - 24);
+      tip.style.width = w + "px";
+      var left = r.right + 12;
+      if (left + w > vw - 12) left = Math.max(12, r.left - w - 12);
+      var top = Math.min(Math.max(12, r.top - 6), vh - 270);
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    });
+  }
+
+  function renderPreview(path, host) {
+    load(path).then(function (d) {
+      var box = document.createElement("div");
+      box.className = "preview";
+      var head = document.createElement("header");
+      var pth = document.createElement("span");
+      pth.className = "p";
+      pth.textContent = path;
+      var close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "\u00d7";
+      close.setAttribute("aria-label", "关闭预览");
+      close.addEventListener("click", function () { box.remove(); });
+      head.appendChild(pth);
+      head.appendChild(close);
+      box.appendChild(head);
+      if (d.kind === "image") {
+        var img = document.createElement("img");
+        img.src = d.url;
+        img.alt = path;
+        box.appendChild(img);
+      } else if (d.kind === "text") {
+        var pre = document.createElement("pre");
+        pre.textContent = d.text.split("\n").slice(0, 200).join("\n");
+        box.appendChild(pre);
+      } else {
+        var n = document.createElement("div");
+        n.className = "note";
+        n.textContent = d.kind === "none" ? "此视图无法读取本地文件（未授权或只是分享副本）。"
+          : d.code === "not_granted" ? "未授权读取该文件夹。"
+          : d.code === "not_found" ? "路径不存在：" + path
+          : "读取失败：" + d.code;
+        box.appendChild(n);
+      }
+      var old = host.querySelector(".preview");
+      if (old) old.remove();
+      host.appendChild(box);
+      box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }
+
+  function decorateEvidence() {
+    body.querySelectorAll(".ev li").forEach(function (li) {
+      var span = li.querySelector(".path");
+      if (!span) return;
+      var path = span.textContent.trim();
+      if (!isRepoPath(path)) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "peek";
+      btn.textContent = "查看";
+      btn.addEventListener("click", function (e) { e.stopPropagation(); renderPreview(path, body); });
+      span.after(btn);
+      li.addEventListener("mouseenter", function (e) { showTip(path, e); });
+      li.addEventListener("mouseleave", hideTip);
+    });
+  }
+
+  window.addEventListener("scroll", hideTip, true);
+
+  if (window.claude && window.claude.use) {
+    window.claude.use("files").then(function (f) {
+      if (!f) return;
+      FILES = f;
+      decorateEvidence();
+      document.getElementById("panel-close").addEventListener("click", hideTip);
+    }).catch(function () { /* 未授权：保持静态证据列表 */ });
+  }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && panel.matches(':popover-open')) panel.hidePopover();
   });
 })();
 </script>
+<div id="peek-tip" aria-hidden="true"></div>
 </body>
 </html>
