@@ -232,7 +232,7 @@ footer p { margin: 0 0 6px; }
   </div>
 
   <div class="note">
-    今日 <b>2026-12-10</b>（检查 02 当日）。仿真与算法线已做到指南排期 <b>12/24</b> 的检查 08；硬件与人因线<b>零进展</b>——机械臂已到、D435i 未到，被试 N=0。
+    今日 <b>2026-12-10</b>（检查 02 当日）。<b>仿真算法线</b>与<b>论文写作</b>均大幅超前——算法已做到指南排期 <b>12/24</b> 的检查 08；论文已写到指南写作顺序的<b>第 4 周</b>内容（10 次提交、正文约 6,400 词、7 图 11 表、审计 49 项通过）。<b>硬件与人因线仍为零进展</b>：机械臂与 D435i 已到，但<b>试管与试管架未到</b>；被试 N=0。
   </div>
 
   <div class="stat">
@@ -389,7 +389,7 @@ footer p { margin: 0 0 6px; }
         <p><b>工程 B · 部分。</b>带依据的 WebAR 叠加已可导出；配对用户研究未开始。</p>
         <p><b>写作组 · 完成。</b>技术主表已进论文（<code>tab:main_results</code> 等）。</p>
         <p><b>检查交付 · 阻塞。</b><code>causal_log.jsonl</code> 未交；实机逐步记录与盲评分无。</p>
-        <p class="gap">实臂阻塞：D435i 未到，UVC 模组、盲评相机、腕部夹具、俯览支架均缺。</p>
+        <p class="gap">实臂阻塞：机械臂与 D435i 已到，但<b>试管与试管架未到</b>，无法做试管转运闭环。UVC 模组、盲评相机、腕部夹具、俯览支架状态待确认。</p>
       </div>
     </div>
     <div class="pad" style="grid-row:10"></div>
@@ -443,7 +443,7 @@ footer p { margin: 0 0 6px; }
         <button type="button" class="sub block"><span>检查交付</span><span class="st">阻塞</span></button>
       </div>
       <div class="det">
-        <p><b>工程 A · 阻塞。</b>6 个独立布局 × 3 事件 = 18 个实物事件，无法开展（无 D435i、无腕部夹具）。</p>
+        <p><b>工程 A · 阻塞。</b>6 个独立布局 × 3 事件 = 18 个实物事件，无法开展（试管与试管架未到）。</p>
         <p><b>工程 B · 阻塞。</b>正式施测完成数、补看与覆盖决定核对，无数据可核。</p>
         <p><b>写作组 · 阻塞。</b>三个分母（建议正确 / 动作真的执行 / 稳定到原孔）无法区分。</p>
         <p><b>检查交付 · 阻塞。</b><code>real_trials.csv</code> 与人因进度均无。</p>
@@ -497,7 +497,7 @@ footer p { margin: 0 0 6px; }
       <caption>四个硬阻塞及其解除条件</caption>
       <thead><tr><th scope="col">阻塞</th><th scope="col">影响</th><th scope="col">解除条件</th></tr></thead>
       <tbody>
-        <tr><td>D435i 未到</td><td>检查 07 实臂闭环、检查 10 全部</td><td>相机到货。清单已扩为两项：橙色管盖 ROI 深度有效率；实测 57 mm 架高与开槽底板 <code>seat_z</code> 重标定</td></tr>
+        <tr><td>试管与试管架未到</td><td>检查 07 实臂闭环、检查 10 全部</td><td>到货即解除。相机已到，可先做内参标定、深度尺度校验与桌面平面拟合；但<b>橙色管盖 ROI 深度有效率</b>与<b>57 mm 架高 / 开槽底板 <code>seat_z</code> 重标定</b>都要等试管和架子</td></tr>
         <tr><td>人因 P7 / P8 缺失</td><td>检查 06 锁协议、检查 10 人因进度</td><td>渲 PRE 前后视各一张 + 拉丁方 36 试次调度 → 5 人预试 → 招募</td></tr>
         <tr><td>学习策略无 checkpoints</td><td>母文表 II 复刻不可行</td><td>不可解除。V100 不支持 CUDA 13 / bf16，只能引用不复现</td></tr>
         <tr><td>Shadow 域视觉端不启动</td><td>检查 08 外测无有效测量</td><td>需改冻结阈值或 ROI 先验，指南不允许。已按「记为阻塞、保留补测」处理</td></tr>
@@ -507,6 +507,16 @@ footer p { margin: 0 0 6px; }
 
   <!-- ================= 论文图表 ================= -->
   <section class="view" id="view-paper" hidden>
+    <table>
+      <caption>对照指南第七节「写作顺序」——今天是 12/10，论文已写到第 4 周的内容</caption>
+      <thead><tr><th scope="col">指南排期</th><th scope="col">要求</th><th scope="col">现状</th></tr></thead>
+      <tbody>
+        <tr><td>第 1 周</td><td>引言、直接竞争工作、贡献假设</td><td><span class="pill done">完成</span> Introduction、Related Work、三条贡献</td></tr>
+        <tr><td>第 2 周</td><td>Methods 与统计计划</td><td><span class="pill done">完成</span> Problem Formulation、Architecture 四小节</td></tr>
+        <tr><td>第 3 周</td><td>用锁定日志起草图注与结果段</td><td><span class="pill done">完成</span> Experiments 八小节、11 张表</td></tr>
+        <tr><td>第 4 周</td><td>讨论、限制、摘要、英文润色</td><td><span class="pill part">部分</span> 限制与摘要已完成；<b>无独立 Discussion 一节</b>；英文润色未做</td></tr>
+      </tbody>
+    </table>
     <table>
       <caption>论文现有 7 张图、11 张表，但指南规划的表 1 与表 2 均不存在</caption>
       <thead><tr><th scope="col">图表</th><th scope="col">要回答的问题</th><th scope="col">现状</th></tr></thead>
@@ -524,6 +534,7 @@ footer p { margin: 0 0 6px; }
   <footer>
     <p>数据来源：<code>docs/GUIDELINE-Innov26-WebAR.md</code>（349 行）、<code>runs/check01–05/REPORT.md</code>、<code>docs/CHECK03-RULING-20261211.md</code>、<code>docs/HUMAN-STUDY-PROTOCOL-IRB.md</code>、<code>runs/check05-20261217/REPORT-SHADOW-TRANSFER.md</code>、<code>paper/latex_neuro_symbolic/main.tex</code>。</p>
     <p>状态口径：<b>完成</b>＝指南该条要求已交付；<b>部分</b>＝有实质产出但缺子项；<b>阻塞</b>＝依赖外部条件或规则不允许；<b>未开始</b>＝无交付物。工程 B 的早期报告（检查 01/02/04）记为「未开始」，已按目录实际内容更正。</p>
+    <p><b>各检查点的「写作组」一栏指的是支撑性文档</b>（指标对照表、数据字典、种子表、文献对照、排班），<b>不等于论文本身</b>；论文写作的进度见「论文图表」页首表。</p>
     <p>点任意子节点查看该条的证据与缺口。</p>
   </footer>
 </main>
