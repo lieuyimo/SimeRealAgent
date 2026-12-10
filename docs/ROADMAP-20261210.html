@@ -236,15 +236,15 @@ footer p { margin: 0 0 6px; }
   </div>
 
   <div class="stat">
-    <div><div class="big">29<span style="font-size:18px;font-weight:600;color:var(--ink-3)"> / 48</span></div><div class="cap">项已有实质产出</div></div>
+    <div><div class="big">34<span style="font-size:18px;font-weight:600;color:var(--ink-3)"> / 48</span></div><div class="cap">项已有实质产出</div></div>
     <div class="k"><span class="n" style="color:var(--done-bd)">9</span><span class="l">完成</span></div>
-    <div class="k"><span class="n" style="color:var(--part-bd)">20</span><span class="l">部分</span></div>
-    <div class="k"><span class="n" style="color:var(--block-bd)">7</span><span class="l">阻塞</span></div>
+    <div class="k"><span class="n" style="color:var(--part-bd)">25</span><span class="l">部分</span></div>
+    <div class="k"><span class="n" style="color:var(--block-bd)">5</span><span class="l">阻塞</span></div>
     <div class="k"><span class="n" style="color:var(--todo-bd)">12</span><span class="l">未开始</span></div>
   </div>
   <div class="bar">
-    <label for="pg">完成 + 部分完成 29 项，占 60%</label>
-    <progress id="pg" value="29" max="48">29 / 48</progress>
+    <label for="pg">完成 + 部分完成 34 项，占 71%</label>
+    <progress id="pg" value="34" max="48">34 / 48</progress>
     <div class="legend">
       <span><i style="background:var(--done-bg);border-color:var(--done-bd)"></i>完成</span>
       <span><i style="background:var(--part-bg);border-color:var(--part-bd)"></i>部分完成</span>
@@ -265,13 +265,13 @@ footer p { margin: 0 0 6px; }
       <div class="subs">
         <button type="button" class="sub done"><span>工程 A</span><span class="st">完成</span></button>
         <button type="button" class="sub part"><span>工程 B</span><span class="st">部分</span></button>
-        <button type="button" class="sub todo"><span>写作组</span><span class="st">未开始</span></button>
+        <button type="button" class="sub part"><span>写作组</span><span class="st">部分</span></button>
         <button type="button" class="sub part"><span>检查交付</span><span class="st">部分</span></button>
       </div>
       <div class="det">
         <p><b>工程 A · 完成。</b>仓库锁定 <code>8e0ddd88</code>、14 个 ABPP 任务全部注册、20 步物理步、高斯第一帧（480×640，均值 169.2）、<code>versions.tsv</code> 五件套逐项一致。</p>
         <p><b>工程 B · 部分。</b>AR.js 与 aiortc 目录已有内容，但跨机 WebRTC 已搁置（netbird Relayed，DTLS 双方 timeout）。</p>
-        <p><b>写作组 · 未开始。</b>任务与论文指标对照表、机械臂到货日与硬件清点，均未见交付物。</p>
+        <p><b>写作组 · 部分。</b>指标对照表已交（<code>docs/DATA-DICTIONARY-AND-METRICS.md</code> §二：指南四图两表 → 论文实物 + 54 项指标来源）；硬件清点已交（<code>CALIB-20261208-d435i.md</code> §1 + 该文档 §1.1，含 SDK 与版本）。<b>仍缺到货日期</b>。</p>
         <p><b>检查交付 · 部分。</b><code>versions.tsv</code>、注册日志、GPU 帧已交；远端录屏缺。</p>
         <p class="gap info">遗留：<code>uv sync --frozen</code> 未执行（复用现有 venv，五件套已逐项核验但逐包差异未验）。</p>
       </div>
@@ -290,7 +290,7 @@ footer p { margin: 0 0 6px; }
       <div class="det">
         <p><b>工程 A · 完成。</b>三张卡齐（XHand-Tube/lab2、Shadow-Tube/lab3、Shadow-Centrifuge/lab1），各含采集回合、官方判定、1 正例 + 3 反例、视频。查清两个此前未知的评分机制：Shadow-Tube 派生真值、Centrifuge 沿轴度量。</p>
         <p><b>工程 B · 部分。</b>上游播放器与透明叠加已移植（<code>splat_runtime</code> 1186 文件），早期报告记为未开始，已过时。</p>
-        <p><b>写作组 · 未开始。</b>十种语言指令与行列核对、视频中机位与起止帧标记，未见交付物。</p>
+        <p><b>写作组 · 未开始。</b>十种语言指令与行列核对、视频中机位与起止帧标记。<b>卡点</b>：上游任务源码里没有指令集（已查 <code>src/tasks/</code>，0 处 instruction 定义），需官方数据元信息/HF 数据卡，仓库内无。</p>
         <p><b>检查交付 · 部分。</b>卡片内容齐；现场抽取一项由 B 重放未见记录。</p>
         <p class="gap">学习策略评测链路缺失：<code>thirdparty/openpi</code> 无 checkpoints、训练需 CUDA 13、V100 不支持 bf16 ⇒ 母文表 II 的复刻不可行，只能引用。</p>
       </div>
@@ -303,13 +303,13 @@ footer p { margin: 0 0 6px; }
       <div class="subs">
         <button type="button" class="sub done"><span>工程 A</span><span class="st">完成</span></button>
         <button type="button" class="sub part"><span>工程 B</span><span class="st">部分</span></button>
-        <button type="button" class="sub todo"><span>写作组</span><span class="st">未开始</span></button>
+        <button type="button" class="sub part"><span>写作组</span><span class="st">部分</span></button>
         <button type="button" class="sub part"><span>检查交付</span><span class="st">待签收</span></button>
       </div>
       <div class="det">
         <p><b>工程 A · 完成。</b>36 条先导已跑；两个可达腕位已解出（right 5.0 mm、back 2.8 mm）。</p>
         <p><b>工程 B · 部分。</b>时序几何法与两固定腕位已跑。</p>
-        <p><b>写作组 · 未开始。</b>Gong、ARTHUR、SAMIRA 与选视文献对照，未见交付物。</p>
+        <p><b>写作组 · 部分。</b>ARTHUR 已引（<code>lunding2025vr</code>），选视/主动感知文献已引多项（<code>bajcsy2018active</code>、<code>breyer2022nbv</code>、<code>connolly1985nbv</code>、<code>settles2009active</code>、<code>charrow2015csqmi</code>）。<b>Gong 与 SAMIRA 未引</b>；真实遮挡判读录像无（无实拍）。</p>
         <p><b>检查交付 · 待 PI 签收。</b>裁定单已备好（<code>docs/CHECK03-RULING-20261211.md</code>）。</p>
         <p class="gap">结论是降级：选项 A 几何上不可能（邻管只挡孔口不挡盖面，92 mm vs 154 mm）；EVOI 领先性撤销；问题退回「何时补看」。</p>
       </div>
@@ -324,13 +324,13 @@ footer p { margin: 0 0 6px; }
       <div class="subs">
         <button type="button" class="sub done"><span>工程 A</span><span class="st">完成</span></button>
         <button type="button" class="sub done"><span>工程 B</span><span class="st">完成</span></button>
-        <button type="button" class="sub todo"><span>写作组</span><span class="st">未开始</span></button>
+        <button type="button" class="sub part"><span>写作组</span><span class="st">部分</span></button>
         <button type="button" class="sub part"><span>检查交付</span><span class="st">部分</span></button>
       </div>
       <div class="det">
         <p><b>工程 A · 完成。</b><code>calibration.yaml</code>、<code>split.csv</code>、12 父布局快照、孔距 36.000 mm；显示开发门满足（保守 σ=3 px 下 ≤5.14 mm，门限 18 mm）。</p>
         <p><b>工程 B · 完成。</b>点孔 → 逻辑目标 → 预测孔心 → 双标记已打通（<code>web/webar_rack_agent</code>）。</p>
-        <p><b>写作组 · 未开始。</b>数据字典与分组种子表未见。</p>
+        <p><b>写作组 · 部分。</b>数据字典（五种数据集字段与来源）与分组种子表（<code>cfg.seed=42+shard</code>、<code>10000+pid</code>、移架抖动范围、2 mm 噪声、20×8 网格、池种子 20261218）均已交。<b>参与者按适用程序安排未完成</b>——协议已写到伦理提交版，手续未办。</p>
         <p><b>检查交付 · 部分。</b>配准截图与孔心误差已交；夹爪可插放精度未做物理插入验证（只有 IK 残差代理 1.89–5.83 mm）。</p>
         <p class="gap info">本检查记录了「腕视高斯渲染与 MuJoCo 投影不一致」，当时未定位；该问题在检查 08 的排查中才查清。</p>
       </div>
@@ -349,7 +349,7 @@ footer p { margin: 0 0 6px; }
       <div class="det">
         <p><b>工程 A · 完成（大幅超出计划）。</b>离线线全面封板、复现闸门 14/14 位级通过、CRC / CC-VOI / R-VOI 三条路全部如实记录、深度管盖回波成为唯一帕累托改进。</p>
         <p><b>工程 B · 完成。</b>工作台完成（<code>server.py</code> / <code>app.js</code> / <code>index.html</code> / <code>styles.css</code>），headless Chromium 15/15 断言通过，补看延迟 2600 ms 三条件共用。</p>
-        <p><b>写作组 · 未开始。</b>操作题与结果盲码、浏览器缩放/镜像/时标/权限检查，未见交付物。</p>
+        <p><b>写作组 · 未开始。</b>操作题与结果盲码、浏览器缩放/镜像/时标/权限检查。此项依赖定版候选界面，与检查 06 的 4–6 人预试同批完成。</p>
         <p><b>检查交付 · 部分。</b>双端录屏与事件日志未见；「agent 选择发生在揭示图片之前」需复核。</p>
       </div>
     </div>
