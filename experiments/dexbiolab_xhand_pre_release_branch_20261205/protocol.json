@@ -41,13 +41,44 @@
       "sigma_source": "DemoTeach Virtual Reality 2026 30:128 Sec 5.6 (mean XR positioning error, 24 points, 0.43-5.15 mm)",
       "debt_record": "DEBT-aruco-observation.md",
       "noise_seed_policy": "same RNG stream as the branch, recorded per run"
-    }
+    },
+    "intrinsics": {
+      "width": 640,
+      "height": 480,
+      "fx": 604.31103515625,
+      "fy": 603.7091064453125,
+      "cx": 325.1513366699219,
+      "cy": 244.7422943115234,
+      "distortion_model": "inverse_brown_conrady",
+      "distortion_coeffs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "vfov_deg": 43.36,
+      "hfov_deg": 55.8
+    },
+    "intrinsics_provenance": {
+      "device": "Intel RealSense D435I",
+      "serial_number": "243122071808",
+      "firmware": "5.15.1.55",
+      "measured_date": "2026-12-08",
+      "method": "rs-enumerate-devices -c 与 SDK get_intrinsics，出厂标定，未做自标定",
+      "artifact": "experiments/realsense_camera_20261208/out/intrinsics.json",
+      "note": "640x480 为 4:3 裁剪，焦距与 1280x720 档不同，不可按分辨率缩放互换",
+      "cross_check": "AutoBioPlus-Benchmark env_cfgs.py 硬编码 640x480 出厂值 (607.08, 606.44, 322.63, 242.50)，与本机差 0.4~0.9%，同型号不同个体"
+    },
+    "distortion_note": "出厂畸变系数全零，inverse_brown_conrady 退化为恒等映射；128 px 残差不可能由镜头畸变解释",
+    "gate_caveat": "max_corner_reprojection_px 只对**留出**标记有效。全部共面标记参与拟合时，错误内参仍能自洽：节点测试中 fovy 用 50° 代替实测 43.36°，全角点重投影 RMS 仅 0.725 px（低于 1.0 阈值），而位姿平移已偏 67 mm；同一组数据留出 ID 3 的残差为 2.32 px 才暴露问题",
+    "gate_evidence": "tests/test_aruco_intrinsics.mjs"
   },
   "grasp_validation": "Independent physics scoring records active hand–tube contacts at the parent and during the closed segment, checks every added control interval contains a valid active hand–tube contact and checks the sample immediately before opening. A/B/C P2 verdicts are retained; absent grasp or invalid sensing is marked unknown in the branch estimand.",
   "minimum_distinct_command_mm_or_deg": 0.01,
   "no_effect_tuning": true,
   "analysis": "Report the frozen strict A/A_prime gate independently. Repeats are technical; differences in success indicators (unknown counts in denominator) are averaged per parent before any descriptive paired parent bootstrap. This is single-seed exploratory evidence when the gate fails.",
-  "protocol_version": "v8-uniform-cutoff",
+  "protocol_version": "v9-camera-intrinsics",
   "amendment_2026_12_06": "C 分支的观测源由「渲染 ArUco + PnP」改为「真值位姿 + sigma=2.05mm 高斯噪声」，原因与偿还计划见 DEBT-aruco-observation.md；父状态定义未改。",
   "minimum_effect_mm": 0.1,
   "minimum_effect_deg": 0.1,
@@ -122,6 +153,14 @@
       "parent_definition_changed": false,
       "thresholds_changed": false,
       "note": "A 臂原有 cutoff=len(native)，比其它臂短 12–17 个控制步；1.0 s 窗在两者下都完整，但为消除审稿人质疑而统一"
+    },
+    {
+      "version": "v9",
+      "change": "camera_calibration 补入 D435i 实机出厂内参（640x480: fx 604.311 fy 603.709 cx 325.151 cy 244.742）与畸变模型；新增 gate_caveat 说明 1.0 px 验收只对留出标记成立",
+      "affects": "仅观测层的相机内参定义；C 分支仍用 σ=2.05 mm 噪声替代，未恢复 ArUco 链路",
+      "parent_definition_changed": false,
+      "thresholds_changed": false,
+      "note": "阈值、horizon、父状态、分支动作均未改；status 仍为 not_used_by_C_simulated_estimate_substituted"
     }
   ]
 }

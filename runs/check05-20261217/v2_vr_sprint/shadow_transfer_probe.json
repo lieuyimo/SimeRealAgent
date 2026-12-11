@@ -1,0 +1,45 @@
+{
+  "description": "Cross-domain transfer attempt on the reserved Shadow parent layouts. The frozen XHand pipeline was run unmodified; only declared calibration and robot interfaces were swapped. Measurements are from shadow_gate_probe.py, shadow_mask_probe.py, shadow_res_probe.py and shadow_crit_probe.py.",
+  "n_parents": 20,
+  "n_episodes": 60,
+  "valid_measurements": 0,
+  "failure_end": "visual",
+  "xhand_reference": {
+    "image": [640, 480],
+    "sampled_blue_px": 3351,
+    "pass_all_gates": 3193,
+    "rack_bbox_px": [87, 16],
+    "median_rgb": [59, 89, 169],
+    "cap_r_pass_pct": 90.4,
+    "cap_g_pass_pct": 93.4,
+    "all5_pass_pct": 89.7,
+    "all5_pass_px": 1248,
+    "rack_site_z_m": 0.006
+  },
+  "shadow_320x240": {
+    "image": [320, 240],
+    "sampled_blue_px": 245,
+    "depth_valid": 78,
+    "pass_z_band": 0,
+    "pass_all_gates": 0,
+    "rack_bbox_px": [19, 4],
+    "median_rgb": [119, 159, 239],
+    "cap_r_pass_pct": 27.6,
+    "cap_g_pass_pct": 27.6,
+    "all5_pass_pct": 25.0,
+    "all5_pass_px": 19,
+    "mask_hits_in_bbox": 0,
+    "rack_site_z_m": 0.83
+  },
+  "shadow_640x480": {
+    "image": [640, 480],
+    "rack_bbox_px": [36, 7],
+    "cap_r_pass_pct": 15.5,
+    "cap_g_pass_pct": 15.5,
+    "all5_pass_pct": 15.5,
+    "all5_pass_px": 39,
+    "mask_hits_in_bbox": 0,
+    "note": "Sensors declared at the official dataset resolution. The rack bounding box grows 3.3x in area, but the mask still hits 0 pixels inside it, so resolution is not the operative cause."
+  },
+  "cap_reject_pct_range": [72, 85]
+}

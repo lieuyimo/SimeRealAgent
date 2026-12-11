@@ -604,15 +604,81 @@
     ];
   }
 
-  function makeIntrinsics(width, height, fovyDeg = 50.0) {
-    const fovyRad = (fovyDeg * Math.PI) / 180.0;
+  // Intel RealSense D435i 出厂标定（本机实测，rs-enumerate-devices -c / SDK get_intrinsics）。
+  // 每个档位单独记录：640x480 与 848x480 是 4:3 裁剪，焦距与 16:9 档位不同，
+  // 不能按分辨率从单一档位缩放得到。fx/fy 单位像素，cx/cy 为像素坐标。
+  // distortion 全为 0：本机出厂标定没有非零畸变系数，inverse_brown_conrady 退化为恒等映射。
+  const D435I_CALIBRATION = {
+    source: "rs-enumerate-devices -c @ 2026-12-08, Intel RealSense D435I",
+    distortionModel: "inverse_brown_conrady",
+    distortionCoeffs: [0.0, 0.0, 0.0, 0.0, 0.0],
+    modes: {
+      "1920x1080": { fx: 1359.6998, fy: 1358.3455, cx: 971.5905, cy: 550.6702 },
+      "1280x720": { fx: 906.4666, fy: 905.5637, cx: 647.727, cy: 367.1134 },
+      "960x540": { fx: 679.8499, fy: 679.1727, cx: 485.7952, cy: 275.3351 },
+      "848x480": { fx: 604.311, fy: 603.7091, cx: 429.1513, cy: 244.7423 },
+      "640x480": { fx: 604.311, fy: 603.7091, cx: 325.1513, cy: 244.7423 },
+      "640x360": { fx: 604.311, fy: 603.7091, cx: 325.1513, cy: 183.5567 },
+      "424x240": { fx: 604.311, fy: 603.7091, cx: 214.5756, cy: 122.3711 },
+      "320x240": { fx: 302.1555, fy: 301.8546, cx: 162.5756, cy: 122.3711 },
+      "320x180": { fx: 302.1555, fy: 301.8546, cx: 162.5756, cy: 91.7783 },
+    },
+  };
+
+  /**
+   * 取 D435i 的出厂内参；没有该档位时按宽高比例从最近档位缩放（会有误差，会打警告）。
+   * 用途：把"猜 fovy"换成本机真实内参。
+   */
+  function d435iIntrinsics(width, height) {
+    const key = `${Math.round(width)}x${Math.round(height)}`;
+    const modes = D435I_CALIBRATION.modes;
+    if (modes[key]) return { ...modes[key], width, height, source: key };
+    const ref = modes["1280x720"];
+    const sx = width / 1280.0;
+    const sy = height / 720.0;
+    return {
+      fx: ref.fx * sx,
+      fy: ref.fy * sy,
+      cx: ref.cx * sx,
+      cy: ref.cy * sy,
+      width,
+      height,
+      source: `scaled_from_1280x720(scale=${sx.toFixed(4)},${sy.toFixed(4)})`,
+      warning: "该分辨率无实测内参，按比例缩放，误差未知",
+    };
+  }
+
+  /**
+   * 内参工厂。第三参数可传：
+   *   - 数字 = 垂轴 FOV（度），旧行为，兼容保留；
+   *   - 对象 = { fx, fy, cx, cy } 直接使用，可选 width/height 做重采样。
+   * 传对象是正确用法：D435i 的 fovy 只有 43.36°，按 50° 猜会让 fx 偏小 14.8%。
+   */
+  function makeIntrinsics(width, height, fovyDegOrCalib = 50.0) {
+    if (fovyDegOrCalib && typeof fovyDegOrCalib === "object") {
+      const c = fovyDegOrCalib;
+      if (!(c.fx > 0) || !(c.fy > 0)) {
+        throw new Error("makeIntrinsics: calib.fx / calib.fy 必须为正");
+      }
+      const cw = c.width || width;
+      const ch = c.height || height;
+      const sx = width / cw;
+      const sy = height / ch;
+      return {
+        fx: c.fx * sx,
+        fy: c.fy * sy,
+        cx: (c.cx === undefined ? cw / 2.0 : c.cx) * sx,
+        cy: (c.cy === undefined ? ch / 2.0 : c.cy) * sy,
+      };
+    }
+    const fovyRad = (fovyDegOrCalib * Math.PI) / 180.0;
     const fy = (height / 2.0) / Math.tan(fovyRad / 2.0);
     return { fx: fy, fy, cx: width / 2.0, cy: height / 2.0 };
   }
 
-  function solvePlanarPnP(detections, width, height, fovyDeg = 50.0) {
+  function solvePlanarPnP(detections, width, height, fovyDegOrCalib = 50.0) {
     if (!detections || detections.length < 1) return null;
-    const K = makeIntrinsics(width, height, fovyDeg);
+    const K = makeIntrinsics(width, height, fovyDegOrCalib);
     const obj2d = [];
     const obj3d = [];
     const img2d = [];
@@ -754,10 +820,10 @@
     return [K.fx * (Xc / Zc) + K.cx, K.fy * (Yc / Zc) + K.cy];
   }
 
-  function holdoutMarkerResidual(detections, width, height, fovyDeg) {
+  function holdoutMarkerResidual(detections, width, height, fovyDegOrCalib) {
     const holdout = detections.find(marker => marker.id === 3);
     if (!holdout || detections.length < 3) return null;
-    const fitted = solvePlanarPnP(detections.filter(marker => marker.id !== 3), width, height, fovyDeg);
+    const fitted = solvePlanarPnP(detections.filter(marker => marker.id !== 3), width, height, fovyDegOrCalib);
     if (!fitted) return null;
     const projected = getMarkerWorldCorners(3).map(corner => projectWorldPoint(fitted, corner));
     if (projected.some(corner => !corner)) return null;
@@ -809,6 +875,8 @@
     DICT_4X4_50_TOP4,
     BOARD_MARKER_CENTERS,
     MARKER_HALF_MM,
+    D435I_CALIBRATION,
+    d435iIntrinsics,
     getMarkerWorldCorners,
     makeIntrinsics,
     detectArucoMarkers,

@@ -31,7 +31,8 @@
     calibZeroY: null, // canvas px
     calib100Y: null, // canvas px
     calibAppliedOffsetMm: 0.0,
-    pnpFovyDeg: 50.0,
+    pnpFovyDeg: 50.0,       // 仅作降级：拿不到实机内参时才按 FOV 猜
+    pnpCalib: null,         // D435i 出厂内参（{fx,fy,cx,cy,width,height}），按实际流分辨率取
     lastArucoDetections: [],
     lastPnpPose: null,
     lastDetectMs: 0,
@@ -499,6 +500,14 @@
     }
   }
 
+  /**
+   * 交给 WebARArucoPnP 的内参参数：有实机内参就传对象（会按画布分辨率自动缩放），
+   * 否则退回 pnpFovyDeg。D435i 的 vfov 是 43.36°，按默认 50° 猜会让 fx 偏小 14.8%。
+   */
+  function pnpIntrinsicsArg() {
+    return state.pnpCalib || state.pnpFovyDeg;
+  }
+
   function renderFrame() {
     displayedFrame = null;
     const isLiveWebcam = state.cameraSource === "live_webcam" && state.webcamStream !== null;
@@ -529,7 +538,7 @@
           state.lastArucoDetections = dets;
           state.lastPnpPose =
             dets.length >= 1
-              ? WebARArucoPnP.solvePlanarPnP(dets, canvas.width, canvas.height, state.pnpFovyDeg)
+              ? WebARArucoPnP.solvePlanarPnP(dets, canvas.width, canvas.height, pnpIntrinsicsArg())
               : null;
           if (state.lastPnpPose) {
             $("calibStatusBadge").textContent = `ArUco PnP (${state.lastPnpPose.markerCount}/4, err=${state.lastPnpPose.reprojRmsPx.toFixed(2)}px)`;
@@ -608,7 +617,7 @@
     ) {
       const image = measurementContext.getImageData(0, 0, canvas.width, canvas.height);
       const markers = WebARArucoPnP.detectArucoMarkers(image.data, canvas.width, canvas.height);
-      const pose = markers.length ? WebARArucoPnP.solvePlanarPnP(markers, canvas.width, canvas.height, state.pnpFovyDeg) : null;
+      const pose = markers.length ? WebARArucoPnP.solvePlanarPnP(markers, canvas.width, canvas.height, pnpIntrinsicsArg()) : null;
       const projection = pose && WebARArucoPnP.projectClickToTubeHeight(pose, cx, cy, ANCHORS.tubeRadiusMm);
       state.lastPnpPose = pose;
       state.lastArucoDetections = markers;
@@ -622,7 +631,7 @@
         marker_id_count: markers.length,
         markers,
         pose: pose && { R: pose.R, t_mm: pose.t, K: pose.K, camera_world_mm: pose.camWorldMm },
-        holdout_marker: pose && WebARArucoPnP.holdoutMarkerResidual(markers, canvas.width, canvas.height, state.pnpFovyDeg),
+        holdout_marker: pose && WebARArucoPnP.holdoutMarkerResidual(markers, canvas.width, canvas.height, pnpIntrinsicsArg()),
         pnp_reproj_err_px: pose?.reprojRmsPx ?? null,
         elev_deg: pose?.elevDeg ?? null,
         failure_reason: failureReason,
@@ -917,15 +926,39 @@
 
   $("btnStartWebcam").addEventListener("click", async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 960 } });
+      // 1920x1080 / 1280x720 / 960x540 / 848x480 / 640x480 是 D435i 的 UVC 档位。
+      // 补充3 要求与 AutoBio+ 官方一致：640x480 4:3、30 fps。
+      // 注意 640x480 是 4:3 裁剪（hfov 55.8°），与 1280x720 的 70.4° 不是同一视场，
+      // 所以内参必须按实际档位查表，不能从别的档位缩放。
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+      });
       state.webcamStream?.getTracks().forEach(track => track.stop());
       state.webcamStream = stream;
+
+      const track = stream.getVideoTracks()[0];
+      const settings = track.getSettings();
+      const sw = Math.round(settings.width || 0);
+      const sh = Math.round(settings.height || 0);
+      if (sw > 0 && sh > 0 && typeof WebARArucoPnP !== "undefined") {
+        state.pnpCalib = WebARArucoPnP.d435iIntrinsics(sw, sh);
+      } else {
+        state.pnpCalib = null;
+      }
+
       state.routeAClick = null;
       video.srcObject = stream;
       video.classList.remove("hidden");
       video.classList.add("video-bg-stream");
       updatePnpReadouts();
       updateHonestyBanner();
+
+      const calibNote = state.pnpCalib
+        ? `内参 ${state.pnpCalib.source}${state.pnpCalib.warning ? "（缩放，误差未知）" : "（出厂标定）"}`
+        : "内参退化为 fovy 猜测";
+      $("submitFeedback").className = "feedback-msg";
+      $("submitFeedback").textContent =
+        `Webcam ${sw}x${sh} @ ${(settings.frameRate || 0).toFixed(0)}fps (${track.label || "unknown"}); ${calibNote}.`;
     } catch (err) {
       $("submitFeedback").className = "feedback-msg error";
       $("submitFeedback").textContent = `Webcam unavailable (${err.message}); staying in safe synthetic mode.`;
@@ -938,6 +971,7 @@
       state.webcamStream = null;
       state.lastArucoDetections = [];
       state.lastPnpPose = null;
+      state.pnpCalib = null;
       state.routeAClick = null;
       video.classList.add("hidden");
       video.classList.remove("video-bg-stream");

@@ -1,10 +1,13 @@
 import argparse
 import asyncio
+import glob
 import json
 import logging
 import os
 import platform
 import ssl
+import subprocess
+import sys
 from typing import Optional
 
 from aiohttp import web
@@ -23,6 +26,51 @@ relay = None
 webcam = None
 
 
+def resolve_d435i() -> str:
+    """按 by-id 找 D435i 的 RGB 节点。
+
+    严禁硬编码 /dev/video0：D435i 一次注册 6 个节点，插拔后编号必跳。
+    RGB 在 by-id 的 -video-index0；深度节点没有 by-id 链接，只能按 serial 走 SDK。
+    """
+    matches = sorted(glob.glob("/dev/v4l/by-id/*RealSense*435i*-video-index0"))
+    if not matches:
+        raise SystemExit(
+            "找不到 D435i 的 RGB 节点。用 v4l2-ctl --list-devices 确认已插好，"
+            "或用 --video-device 显式指定。"
+        )
+    return matches[0]
+
+
+def lock_camera_controls(device: str, exposure_us: int) -> None:
+    """锁 AE/AWB/gain/50Hz。
+
+    不锁的话，自动曝光与自动白平衡会让远端画面持续跳变，直接毁掉冻结的
+    占用判别头。注意顺序：先把 auto_exposure 切手动，exposure_time_absolute 才可写。
+    """
+    real = os.path.realpath(device)
+    steps = [
+        ["-c", "auto_exposure=1"],
+        ["-c", f"exposure_time_absolute={exposure_us}"],
+        ["-c", "white_balance_automatic=0"],
+        ["-c", "white_balance_temperature=4600"],
+        ["-c", "power_line_frequency=1"],
+        ["-c", "gain=32"],
+    ]
+    for step in steps:
+        proc = subprocess.run(
+            ["v4l2-ctl", "-d", real, *step], capture_output=True, text=True
+        )
+        # gain 在 AE 刚切手动时偶尔 EPERM，重试一次即可
+        if proc.returncode != 0 and "gain" in step[1]:
+            subprocess.run(["v4l2-ctl", "-d", real, *step], capture_output=True, text=True)
+    check = subprocess.run(
+        ["v4l2-ctl", "-d", real, "--get-ctrl",
+         "auto_exposure,exposure_time_absolute,white_balance_automatic,gain"],
+        capture_output=True, text=True,
+    )
+    print("[camera] 已锁 AE/AWB:", " ".join(check.stdout.split()), flush=True)
+
+
 def create_local_tracks(
     play_from: str, decode: bool
 ) -> tuple[Optional[MediaStreamTrack], Optional[MediaStreamTrack]]:
@@ -33,12 +81,12 @@ def create_local_tracks(
         player = MediaPlayer(play_from, decode=decode)
         return player.audio, player.video
     else:
-        # Otherwise, play from the system's default webcam.
+        # Otherwise, play from the workstation camera.
         #
         # In order to serve the same webcam to multiple users we make use of
         # a `MediaRelay`. The webcam will stay open, so it is our responsability
         # to stop the webcam when the application shuts down in `on_shutdown`.
-        options = {"framerate": "30", "video_size": "640x480"}
+        options = {"framerate": str(args.framerate), "video_size": args.video_size}
         if relay is None:
             if platform.system() == "Darwin":
                 webcam = MediaPlayer(
@@ -49,7 +97,15 @@ def create_local_tracks(
                     "video=Integrated Camera", format="dshow", options=options
                 )
             else:
-                webcam = MediaPlayer("/dev/video0", format="v4l2", options=options)
+                device = args.video_device or resolve_d435i()
+                if not args.no_camera_lock:
+                    lock_camera_controls(device, args.exposure_us)
+                print(
+                    f"[camera] {device} -> {os.path.realpath(device)} "
+                    f"@{args.video_size} {args.framerate}fps",
+                    flush=True,
+                )
+                webcam = MediaPlayer(device, format="v4l2", options=options)
             relay = MediaRelay()
         return None, relay.subscribe(webcam.video)
 
@@ -150,6 +206,22 @@ if __name__ == "__main__":
         "--port", type=int, default=8080, help="Port for HTTP server (default: 8080)"
     )
     parser.add_argument("--verbose", "-v", action="count")
+    parser.add_argument(
+        "--video-device",
+        help="采集节点。默认按 /dev/v4l/by-id 自动找 D435i 的 -video-index0。",
+    )
+    parser.add_argument(
+        "--video-size", default="640x480", help="采集尺寸（默认 640x480，与 AutoBio+ 一致）"
+    )
+    parser.add_argument("--framerate", type=int, default=30, help="采集帧率（默认 30）")
+    parser.add_argument(
+        "--exposure-us", type=int, default=300, help="手动曝光时间微秒（默认 300）"
+    )
+    parser.add_argument(
+        "--no-camera-lock",
+        action="store_true",
+        help="不自动锁 AE/AWB（默认会锁，避免远端画面跳变）",
+    )
     parser.add_argument(
         "--audio-codec", help="Force a specific audio codec (e.g. audio/opus)"
     )

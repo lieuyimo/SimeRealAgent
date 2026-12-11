@@ -1,0 +1,119 @@
+{
+  "seed": 17,
+  "nworld_per_gpu": 16,
+  "native_horizon_control_steps": 900,
+  "frozen_wait_steps": 12,
+  "alignment_ramp_steps": 8,
+  "max_alignment_xy_m": 0.002,
+  "max_alignment_swing_deg": 1.5,
+  "post_open_control_steps": 64,
+  "continued_scoring_window_s": 1.0,
+  "validation_parent": "Lowest admissible original lane, fixed before branch outcomes",
+  "parent": "Last completed control boundary before the native first opening command with closed grasp command, prior LIFT evidence and a nonzero count of active hand–tube pairs at the boundary",
+  "branch_budget": "Every slot runs 12 + native closed suffix steps + 64 control steps. Score through each slot's own opening + 64 controls. A and A_prime run padding after their scoring cutoff. The simulator retains its native 900-step horizon.",
+  "slot_rotation": "For each parent, four blocks of four simultaneous slots use (slot + parent_lane + gpu) modulo 4 to assign A, A_prime, B and C. Each block is one technical repeat. Parent lanes are distributed by lane modulo 4 after validation.",
+  "A": "Original live-stock palm pose and finger action suffix",
+  "A_prime": "Same suffix, physical checkpoint, RNG and inputs as A",
+  "B": "First original open palm setpoint with last closed finger setpoints for 12 steps, then the original suffix",
+  "C": "Hold grasp and re-align the tube axis to the target hole using a SIMULATED fiducial pose estimate: true rack pose plus isotropic Gaussian noise with sigma = 2.05 mm (mean XR/fiducial alignment error measured in DemoTeach 2026, 30:128, Sec. 5.6; 24 reference points, range 0.43-5.15 mm). Correct XY and swing, keep palm Z fixed. Ramp correction along 8 steps then hold for 4 steps (12 steps total, identical budget to B). Carry the correction through the original world-translation retreat and opening/finger schedule. No rack or tube ground-truth pose enters the adjustment; the noisy estimate is the only observation C receives. See DEBT-aruco-observation.md.",
+  "camera_calibration": {
+    "tag_id": 3,
+    "tag_side_m": 0.036,
+    "tag_center_rack_m": [
+      0.115,
+      0.0,
+      0.035
+    ],
+    "marker_family": "DICT_4X4_50",
+    "image_width": 640,
+    "image_height": 480,
+    "nominal_lookat_m": [
+      -0.2,
+      -0.74,
+      0.02
+    ],
+    "distance_m": 0.46,
+    "max_corner_reprojection_px": 1.0,
+    "status": "not_used_by_C_simulated_estimate_substituted",
+    "substitution": {
+      "mode": "true_pose_plus_gaussian_noise",
+      "sigma_mm": 2.05,
+      "sigma_source": "DemoTeach Virtual Reality 2026 30:128 Sec 5.6 (mean XR positioning error, 24 points, 0.43-5.15 mm)",
+      "debt_record": "DEBT-aruco-observation.md",
+      "noise_seed_policy": "same RNG stream as the branch, recorded per run"
+    }
+  },
+  "grasp_validation": "Independent physics scoring records active hand–tube contacts at the parent and during the closed segment, checks every added control interval contains a valid active hand–tube contact and checks the sample immediately before opening. A/B/C P2 verdicts are retained; absent grasp or invalid sensing is marked unknown in the branch estimand.",
+  "minimum_distinct_command_mm_or_deg": 0.01,
+  "no_effect_tuning": true,
+  "analysis": "Report the frozen strict A/A_prime gate independently. Repeats are technical; differences in success indicators (unknown counts in denominator) are averaged per parent before any descriptive paired parent bootstrap. This is single-seed exploratory evidence when the gate fails.",
+  "protocol_version": "v7-arm-E3-calibrated-grasp",
+  "amendment_2026_12_06": "C 分支的观测源由「渲染 ArUco + PnP」改为「真值位姿 + sigma=2.05mm 高斯噪声」，原因与偿还计划见 DEBT-aruco-observation.md；父状态定义未改。",
+  "minimum_effect_mm": 0.1,
+  "minimum_effect_deg": 0.1,
+  "strict_replay_difference_bound_mm": 0.02,
+  "strict_replay_difference_bound_deg": 0.02,
+  "gate_basis": "最小分支效应取最严位置/漂移容差的 1/10 与倾角容差的 1/20；重放只许占其 1/5。",
+  "max_alignment_z_m": 0.002,
+  "C_note_2026_12_06": "C 同时修正 XY、摆角与轴向(Z)，各自限幅：max_alignment_xy_m=0.002, max_alignment_z_m=0.002, max_alignment_swing_deg=1.5。",
+  "tilt_geometry": {
+    "hole_opening_mm": 30.0,
+    "tube_diameter_mm": 26.0,
+    "clearance_per_side_mm": 2.0,
+    "max_tilt_deg_geometric": 3.81,
+    "derivation": "atan(clearance_per_side / rack_height) = atan(2.0/30) 为保守下界；按管长与孔深实测可取到约 3.8°"
+  },
+  "push_down_m": 0.0015,
+  "push_ramp_steps": 8,
+  "D_note": "D：保持抓持，沿 -Z 斜坡下压 push_down_m（默认 2 mm，8 步斜坡），在 wait 窗口内完成，然后按原释放后缀张开。用于检验「插入深度不足」假设。",
+  "release_hold_steps": 5,
+  "upright_enabled": true,
+  "max_upright_swing_deg": 2.5,
+  "arms": [
+    "A",
+    "A_prime",
+    "B",
+    "E"
+  ],
+  "uniform_cutoff": false,
+  "amendments": [
+    {
+      "version": "v2",
+      "change": "C 分支观测源改为真值 + σ=2.05 mm 噪声（ArUco 在 mjlab 渲染不出）",
+      "affects": "C 分支观测",
+      "debt": "DEBT-aruco-observation.md"
+    },
+    {
+      "version": "v3",
+      "change": "新增 D 臂：保持抓持沿 -Z 下压 push_down_m；ARMS 由 C 换成 D",
+      "affects": "分支集合与 D 臂动作",
+      "parent_definition_changed": false
+    },
+    {
+      "version": "v4",
+      "change": "新增 E 臂：下压后手位姿保持不动再张开；no-op 判据改为 max(平面, 垂直)",
+      "affects": "分支集合、E 臂动作、有效性判据",
+      "parent_definition_changed": false
+    },
+    {
+      "version": "v5",
+      "change": "E2：hold 窗口内手指维度改用 native[0,7:]，使夹爪在 hold 内完成张开；hold 由 4 改 5",
+      "affects": "E 臂动作",
+      "parent_definition_changed": false
+    },
+    {
+      "version": "v6",
+      "change": "新增 E3 摆正（max_upright_swing_deg=2.5）；初版误用标称抓持常数",
+      "affects": "E 臂动作",
+      "parent_definition_changed": false
+    },
+    {
+      "version": "v7",
+      "change": "抓持变换改为父状态边界实测标定；摆正量改用实测值；build_inputs 重构为按臂分派并加入「张开命令 = 手指维归零」硬校验；simulated_correction 改为仅在 arms 含 C 时调用；timings 字段更名",
+      "affects": "E/C 臂修正量的来源与代码结构",
+      "parent_definition_changed": false,
+      "thresholds_changed": false,
+      "note": "P2 四项阈值、horizon、父状态定义均未改"
+    }
+  ]
+}
